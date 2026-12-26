@@ -28,7 +28,10 @@ export async function visitor(browser: Browser) {
   const context = await browser.newContext();
   open.push(context);
   const from = Array.from({ length: 4 }, () => randomInt(1, 255)).join(".");
-  await context.route("http://localhost:3000/**", (r) => (r.request().method() === "POST" ? r.continue({ headers: { ...r.request().headers(), "x-forwarded-for": from } }) : r.continue()));
+  // Uploads are left alone: Safari can lose a file when the test tool passes the request on.
+  await context.route((u) => u.origin === "http://localhost:3000" && u.pathname !== "/api/photos", (r) => (r.request().method() === "POST" ? r.continue({ headers: { ...r.request().headers(), "x-forwarded-for": from } }) : r.continue()));
+  // Wikipedia's photos are swapped for a small local one.
+  await context.route(/^https:\/\/(upload|thumb)\.wikimedia\.org\//, async (r) => r.fulfill({ contentType: "image/jpeg", body: await photo() }));
   const page = await context.newPage();
   const problems: string[] = [];
   page.on("pageerror", (e) => problems.push(`${page.url()}: ${e.message}`));
@@ -50,6 +53,16 @@ export async function join(page: Page, name = "Asha Test") {
 }
 export const crown = (id: string) => sql("update \"user\" set role = 'owner' where id = $1", [id]);
 export const photo = () => sharp({ create: { width: 900, height: 700, channels: 3, background: { r: randomInt(255), g: 90, b: 60 } } }).jpeg().toBuffer();
+
+export const openWhere = (page: Page) => page.locator("button.city").click();
+/** Moves the app to a city by searching for it. */
+export async function travel(page: Page, search: string, name: RegExp) {
+  await openWhere(page);
+  await page.getByRole("dialog").getByRole("searchbox").fill(search);
+  await page.getByRole("dialog").getByRole("button", { name }).first().click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(page.locator("button.city")).toContainText(name);
+}
 
 /** Fills in a new event, up to the last step. */
 export async function fill(page: Page, title: string) {
