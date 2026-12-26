@@ -1,3 +1,4 @@
+import { getViewer } from "@/lib/auth";
 import { findEvent } from "@/lib/data";
 import { SITE } from "@/lib/env";
 
@@ -12,6 +13,7 @@ function fold(l: string) {
 }
 
 export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
+  if (!(await getViewer())) return new Response("Please sign in first", { status: 401 });
   const found = await findEvent((await params).id, null, false);
   if (!found) return new Response("Not found", { status: 404 });
   const { event: e } = found;
