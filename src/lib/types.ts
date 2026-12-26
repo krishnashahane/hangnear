@@ -19,10 +19,23 @@ export type EventItem = {
   id: string; city: string; cc: string; country: string; tz: string; currency: string; category: CategoryId; title: string; details: string;
   placeId: string | null; venue: string; address: string; lat: number; lng: number;
   startsAt: string; endsAt: string; price: number; link: string | null;
-  photo: string; thumb: string; color: string; host: string; interested: number;
+  photo: string; thumb: string; color: string; host: string; hostId: string; verified: boolean; interested: number;
+  /** How many can come (null: no limit) and how many are coming. */
+  spots: number | null; going: number; seriesId: string | null;
 };
 
-export type EventStatus = "approved" | "rejected";
+export type EventStatus = "approved" | "hidden" | "rejected";
 export type MyEvent = EventItem & { status: EventStatus; note: string | null };
 export type Result = { ok: true; id?: string } | { ok: false; error: string; field?: string; stale?: true };
+/** Someone else, as shown to a member. Never their email. */
+export type Person = { id: string; name: string; verified: boolean };
+export type Tie = "none" | "asked" | "asks" | "friends";
+export type FollowKind = "host" | "place" | "city";
+export type Follow = { kind: FollowKind; target: string; label: string };
+export type Rsvp = { state: "going" | "waiting"; code: string; checkedIn: boolean; ahead: number } | null;
+export type Notice = { id: string; title: string; body: string; href: string; at: string; unread: boolean };
+export type Memory = { id: string; url: string; thumb: string; by: Person; mine: boolean };
+export type Review = { id: string; stars: number; body: string; by: string; at: string };
+export type Score = { average: number; count: number };
+export type ChatLine = { id: string; body: string; at: string; person: Person; mine: boolean };
 export type Point = { lat: number; lng: number };
