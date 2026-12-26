@@ -51,7 +51,7 @@ export async function join(page: Page, name = "Asha Test") {
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
   await page.waitForURL("**/calendar");
-  const [row] = await sql<{ id: string }>('select id from "user" where email = $1', [email]);
+  const [row] = await sql<{ id: string }>('update "user" set email_verified = true where email = $1 returning id', [email]); // mail.spec.ts does this the real way
   return { email, id: row!.id };
 }
 export const crown = (id: string) => sql("update \"user\" set role = 'owner' where id = $1", [id]);
