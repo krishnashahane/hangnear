@@ -43,7 +43,7 @@ export function useAreas(text: string) {
   return { areas: q ? found.areas : [], done: found.q === q };
 }
 
-export function AreaRows({ areas, onGo, then }: { areas: Match[]; onGo?: () => void; then?: string }) {
+export function AreaRows({ areas, onGo, then, onPick }: { areas: Match[]; onGo?: () => void; then?: string; onPick?: (m: Match) => void }) {
   const { go, busy } = useGo();
   return (
     <ul className="where-list">
@@ -51,7 +51,7 @@ export function AreaRows({ areas, onGo, then }: { areas: Match[]; onGo?: () => v
         const inside = <><span className="row-icon"><Icon name={ICON[a.type]} size={22} /></span><span><b>{a.name}</b><small>{a.sub}</small></span></>;
         return (
           <li key={a.type + a.id}>
-            {a.type === "city" ? <button type="button" disabled={busy} onClick={() => { go(a.id, then); onGo?.(); }}>{inside}</button> : <Link href={`/world/${a.id}`} onClick={onGo}>{inside}</Link>}
+            {a.type === "city" ? <button type="button" disabled={busy} onClick={() => { if (onPick) onPick(a); else go(a.id, then); onGo?.(); }}>{inside}</button> : <Link href={`/world/${a.id}`} onClick={onGo}>{inside}</Link>}
           </li>
         );
       })}
