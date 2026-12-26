@@ -2,12 +2,20 @@
 
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { Map as MapGL, Marker } from "maplibre-gl";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { directions, km, wrap } from "@/lib/geo";
+import { spotKey } from "@/lib/spot-key";
+import type { Point } from "@/lib/types";
 import { Icon } from "./icons";
 import { calm, loadMap } from "./map-core";
+import { nameSpot, type Spot } from "./spot";
 import { type Pin, useStore } from "./store";
+import { useGo } from "./where";
 
+/** A street needs a closer look than a city. */
+const near0 = (id: string) => (id.startsWith("p") ? 14.5 : 12);
 type Stack = { pins: Pin[]; lat: number; lng: number };
 
 /** Groups pins that would overlap on screen. */
@@ -46,7 +54,11 @@ function draw(s: Stack) {
 }
 
 export default function MapView() {
-  const { pins, hot, city, here, locate, setArea } = useStore();
+  const { pins, hot, area, here, locate, setPicked } = useStore();
+  const { go, busy } = useGo();
+  const path = usePathname();
+  const [spot, setSpot] = useState<Spot | null>(null);
+  const [away, setAway] = useState<Point | null>(null);
   const router = useRouter();
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<MapGL | null>(null);
@@ -62,7 +74,7 @@ export default function MapView() {
     const lats = s.pins.map((p) => p.lat), lngs = s.pins.map((p) => p.lng);
     const wide = Math.max(...lats) - Math.min(...lats) + Math.max(...lngs) - Math.min(...lngs);
     if (wide > 0.002 && m.getZoom() < 16) m.fitBounds([[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]], { padding: 110, maxZoom: 17 });
-    else if (location.pathname === "/map") setArea(s.pins.map((p) => p.key));
+    else if (location.pathname === "/map") setPicked(s.pins.map((p) => p.key));
     else router.push(s.pins[0]!.href);
   });
 
@@ -87,31 +99,41 @@ export default function MapView() {
     if (!m) return;
     const one = pins.length === 1 ? pins[0]! : null;
     if (one) { m.flyTo({ center: [one.lng, one.lat], zoom: 15, animate: !still }); return; }
+    if (area.id.startsWith("p")) { m.easeTo({ center: [area.lng, area.lat], zoom: near0(area.id), animate: !still }); return; }
     // Frame the middle of the city; a far-off hill fort should not zoom everything out.
-    const near = pins.filter((p) => Math.abs(p.lat - city.lat) < 0.09 && Math.abs(p.lng - city.lng) < 0.09);
-    if (!near.length) { m.easeTo({ center: [city.lng, city.lat], zoom: 12, animate: !still }); return; }
+    const near = pins.filter((p) => Math.abs(p.lat - area.lat) < 0.09 && Math.abs(p.lng - area.lng) < 0.09);
+    if (!near.length) { m.easeTo({ center: [area.lng, area.lat], zoom: near0(area.id), animate: !still }); return; }
     const lats = near.map((p) => p.lat), lngs = near.map((p) => p.lng);
     m.fitBounds([[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]], { padding: { top: 150, bottom: 130, left: 56, right: 56 }, maxZoom: 15, animate: !still });
   });
 
-  const start = useEffectEvent(() => ({ center: [city.lng, city.lat] as [number, number], zoom: 12 }));
+  const moved = useEffectEvent((c: Point) => setAway(km(c, area) > 12 ? c : null));
+  const start = useEffectEvent(() => ({ center: [area.lng, area.lat] as [number, number], zoom: near0(area.id) }));
   useEffect(() => {
     let dead = false;
     const drawn = marks.current;
     loadMap().then(({ ml, style }) => {
       if (dead || !box.current) return;
-      const m = new ml.Map({ container: box.current, style, ...start(), minZoom: 8, maxZoom: 18, attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false });
+      const m = new ml.Map({ container: box.current, style, ...start(), minZoom: 1, maxZoom: 18, attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false });
       m.touchZoomRotate.disableRotation();
       map.current = m;
       calm(m);
       m.once("idle", () => { if (box.current) box.current.dataset.drawn = "true"; });
-      m.on("moveend", () => place());
+      m.on("moveend", (e) => {
+        place();
+        if (!("originalEvent" in e) || !e.originalEvent) return;
+        const c = m.getCenter();
+        moved({ lat: c.lat, lng: wrap(c.lng) });
+      });
+      m.on("click", (e) => setSpot(nameSpot(m, e.point.x, e.point.y)));
       m.once("style.load", () => { if (!dead) { setState("ready"); frame(true); place(); } });
     }).catch(() => { if (!dead) setState("failed"); });
     return () => { dead = true; drawn.clear(); me.current = null; map.current?.remove(); map.current = null; };
   }, [round]);
 
-  useEffect(() => { if (state === "ready") { frame(false); place(); } }, [pins, state, resets]);
+  useEffect(() => { if (state === "ready") { frame(false); place(); } }, [pins, state, resets, area.id]);
+  const [shown, setShown] = useState(area.id + path);
+  if (shown !== area.id + path) { setShown(area.id + path); setSpot(null); setAway(null); }
   useEffect(() => {
     if (!box.current) return;
     for (const el of box.current.querySelectorAll<HTMLElement>(".pin")) el.classList.toggle("hot", !!hot && !!el.dataset.keys?.split(" ").includes(hot));
@@ -131,6 +153,18 @@ export default function MapView() {
     <div className="map">
       <div ref={box} className="map-box" data-state={state} />
       {state === "failed" && <div className="map-failed" role="alert"><p>The map didn&apos;t load.</p><button type="button" className="btn small" onClick={() => { setState("wait"); setRound(round + 1); }}>Try again</button></div>}
+      {away && !spot && <button type="button" className="btn small explore-here" disabled={busy} onClick={() => go(away)}>{busy ? "Moving…" : "Explore this area"}</button>}
+      {spot && (
+        <div className="spot" role="dialog" aria-label={spot.name}>
+          <div><b>{spot.name}</b><small>{spot.sub}</small></div>
+          <button type="button" className="round flat" onClick={() => setSpot(null)} aria-label="Close"><Icon name="close" /></button>
+          <div className="wrap">
+            <button type="button" className="btn small" disabled={busy} onClick={() => go({ lat: spot.lat, lng: spot.lng, label: spot.name })}>Explore here</button>
+            <Link href={`/post?at=${encodeURIComponent(spotKey(spot, spot.name, 5))}`} className="btn small light">Post here</Link>
+            <a href={directions(spot)} target="_blank" rel="noopener noreferrer" className="btn small light">Directions</a>
+          </div>
+        </div>
+      )}
       <div className="map-tools">
         <button type="button" className="round" onClick={() => setResets(resets + 1)} aria-label="Reset the map"><Icon name="reset" /></button>
         <button type="button" className="round" onClick={locate} aria-label="Show where I am"><Icon name="arrow" /></button>
