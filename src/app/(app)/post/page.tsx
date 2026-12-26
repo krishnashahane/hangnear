@@ -1,9 +1,14 @@
 import type { Metadata } from "next";
 import { PostForm } from "@/components/post-form";
 import { needViewer } from "@/lib/guard";
+import { findPlace } from "@/lib/outside";
+import { areaAt, areaFrom } from "@/lib/world";
 
 export const metadata: Metadata = { title: "Post an event" };
-export default async function Page() {
-  await needViewer("/post");
-  return <PostForm id={null} />;
+export default async function Page({ searchParams }: { searchParams: Promise<{ at?: string | string[]; place?: string | string[] }> }) {
+  await needViewer();
+  const { at, place } = await searchParams;
+  const spot = typeof place === "string" ? await findPlace(place) : null;
+  const area = spot ? await areaAt(spot.lat, spot.lng) : typeof at === "string" ? await areaFrom(at) : null;
+  return <PostForm key={`${area?.id}${spot?.id}`} id={null} at={area} place={spot} />;
 }
