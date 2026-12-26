@@ -1,0 +1,18 @@
+name: reminders
+# Vercel's free plan runs timers once a day, which is too rare for "starting soon".
+on:
+  schedule: [{ cron: "7,22,37,52 * * * *" }]
+  workflow_dispatch:
+permissions: {}
+concurrency: { group: reminders, cancel-in-progress: false }
+jobs:
+  tick:
+    if: github.repository == 'krishnashahane/hangnear'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Send reminders that are due
+        env: { CRON_SECRET: "${{ secrets.CRON_SECRET }}" }
+        run: |
+          test -n "$CRON_SECRET" || { echo "CRON_SECRET is not set"; exit 1; }
+          printf 'header = "Authorization: Bearer %s"' "$CRON_SECRET" | curl --config - --fail --silent --show-error --max-time 90 --retry 2 https://hangnear.vercel.app/api/tick
