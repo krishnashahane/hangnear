@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useEffectEvent, useRef, useState, useTransition } from "react";
 import { addMemory, rate, removeMemory } from "@/lib/after-actions";
 import { attempt } from "@/lib/online";
 import { sendPhoto } from "@/lib/send-photo";
@@ -13,13 +13,17 @@ export const Stars = ({ score }: { score: Score }) => <span><Icon name="starred"
 export function Memories({ eventId, list, canAdd, host }: { eventId: string; list: Memory[]; canAdd: boolean; host: boolean }) {
   const { say, me } = useStore();
   const [busy, start] = useTransition();
-  if (!list.length && !canAdd) return null;
+  const picker = useRef<HTMLInputElement>(null);
   const add = (file: File | undefined) => file && start(async () => {
     const up = await sendPhoto(file);
     if (!up.ok) { say(up.error); return; }
     const r = await attempt(addMemory(eventId, up.id));
     say(r.ok ? "Added" : r.error);
   });
+  // A photo picked before the page finished loading its code would otherwise be lost without a word.
+  const early = useEffectEvent(() => { const input = picker.current; if (input?.files?.[0]) { add(input.files[0]); input.value = ""; } });
+  useEffect(() => early(), []);
+  if (!list.length && !canAdd) return null;
   return (
     <section><h2>Photo memories</h2>
       <ul className="photos">
@@ -27,7 +31,7 @@ export function Memories({ eventId, list, canAdd, host }: { eventId: string; lis
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={m.thumb} alt={`Photo by ${m.by.name}`} width={320} height={320} loading="lazy" /></a>
           {(m.mine || host || me?.owner) && <button type="button" disabled={busy} aria-label={`Remove photo by ${m.by.name}`} onClick={() => start(async () => { const r = await attempt(removeMemory(m.id)); say(r.ok ? "Removed" : r.error); })}><Icon name="trash" size={17} /></button>}</li>)}
-        {canAdd && <li><label className="add"><span><Icon name="camera" size={26} /><br />{busy ? "Adding…" : "Add photo"}</span><input type="file" accept="image/jpeg,image/png,image/webp,image/heic" disabled={busy} onChange={(e) => { add(e.target.files?.[0]); e.target.value = ""; }} /></label></li>}
+        {canAdd && <li><label className="add"><span><Icon name="camera" size={26} /><br />{busy ? "Adding…" : "Add photo"}</span><input ref={picker} type="file" accept="image/jpeg,image/png,image/webp,image/heic" disabled={busy} onChange={(e) => { add(e.target.files?.[0]); e.target.value = ""; }} /></label></li>}
       </ul>
       {canAdd && <p className="hint">Only people who were there can add photos. Everyone on hangnear can see them, so ask before posting someone&apos;s face.</p>}
     </section>
