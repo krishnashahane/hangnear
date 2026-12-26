@@ -1,0 +1,37 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { PGlite } from "@electric-sql/pglite";
+import { expect, test } from "vitest";
+import { newSealKeys } from "@/lib/crypto";
+import { backup, read, restore, TABLES } from "../../scripts/backup";
+
+const LEFT_OUT = ["session", "verification", "hits", "countries", "states", "areas", "area_names", "spots", "answers"];
+async function fresh() {
+  const db = await PGlite.create();
+  for (const f of readdirSync("src/db/migrations").filter((f) => f.endsWith(".sql")).sort()) await db.exec(readFileSync(`src/db/migrations/${f}`, "utf8"));
+  return { db, run: (t: string, v?: unknown[]) => db.query<Record<string, unknown>>(t, v) };
+}
+test("a backup opens only with the private keys, restores exactly, and never over existing data", async () => {
+  const a = await fresh(), b = await fresh(), keys = newSealKeys();
+  // A table added later must be either backed up or left out on purpose.
+  const all = (await a.run("select table_name t from information_schema.tables where table_schema = 'public'")).rows.map((r) => r.t as string);
+  expect(all.sort()).toEqual([...TABLES, ...LEFT_OUT].sort());
+
+  await a.run(`insert into "user"(id, name, email) values ('u1', 'Zoë', 'z@test.invalid'), ('u2', 'Ravi', 'r@test.invalid')`);
+  await a.run("insert into mfa(user_id, secret, recovery) values ('u1', 'v1.k.a.b', '[\"x\"]')");
+  await a.run("insert into audit_log(seq, at, action, detail, prev, hash) values (1, '2026-12-27T01:02:03.456Z', 'x', '{\"a\":1}', 'p', 'h')");
+  await a.run("insert into session(id, token, user_id, expires_at) values ('s', 'secret-token', 'u1', now())");
+  const { box, counts } = await backup(a.run, keys.public);
+  expect(counts).toMatchObject({ user: 2, mfa: 1, audit_log: 1 });
+  expect(box.includes("test.invalid")).toBe(false);
+  expect(() => read(box, newSealKeys().secret)).toThrow();
+  const bad = Buffer.from(box); bad[bad.length - 5]! ^= 1;
+  expect(() => read(bad, keys.secret)).toThrow();
+
+  const got = read(box, keys.secret);
+  expect(JSON.stringify(got.tables)).not.toContain("secret-token");
+  await restore(b.run, got.tables);
+  for (const t of TABLES) expect((await b.run(`select to_jsonb(t) r from "${t}" t order by 1`)).rows, t).toEqual((await a.run(`select to_jsonb(t) r from "${t}" t order by 1`)).rows);
+  await expect(restore(b.run, got.tables)).rejects.toThrow("empty database");
+
+  for (const q of ["update audit_log set action = 'y'", "delete from audit_log", "truncate audit_log"]) await expect(b.run(q), q).rejects.toThrow("only be added to");
+}, 60_000);
