@@ -1,6 +1,6 @@
 # hangnear
 
-Things to do around you, on a calendar and a map. Pune, Mumbai, Bengaluru and Delhi.
+Things to do around you, on a calendar and a map, in any country, city, town or street in the world.
 
 **Live:** https://hangnear.vercel.app
 
@@ -8,7 +8,10 @@ Things to do around you, on a calendar and a map. Pune, Mumbai, Bengaluru and De
 - Phone layout with a tab bar; on a PC the list sits beside a live map
 - Search understands phrases such as "free this weekend"
 - You need a free account to look around
-- Any member can post an event; the site owner reads each one before it goes public
+- Any member can post an event and it is public straight away; members can report one, and the owner can take it down
+- Swear words, sexual words and slurs can't be posted, and using one locks the account for two minutes
+- About 238,000 cities and towns, searchable in any alphabet, plus street search and a map you can tap anywhere
+- Times and prices are always in the event's own time zone and currency
 - No invented events or numbers. The places are real, with [credited photos](https://hangnear.vercel.app/credits)
 
 ## Run it
@@ -37,6 +40,7 @@ With `DATABASE_URL` set to the real database:
 
 ```sh
 pnpm admin migrate             # apply database changes
+pnpm admin world               # load or refresh the world list (needs unzip)
 pnpm admin people              # newest accounts and their ids
 pnpm admin owner <id>          # let one account handle reports
 pnpm admin password <id>       # reset a forgotten password
@@ -44,7 +48,7 @@ pnpm admin password <id>       # reset a forgotten password
 
 ## How it is built
 
-Next.js, React, Postgres (Drizzle), Better Auth, MapLibre with OpenFreeMap, and Vercel Blob.
+Next.js, React, Postgres (Drizzle), Better Auth, MapLibre with OpenFreeMap, and Vercel Blob. Cities come from GeoNames, famous places from Wikipedia, and street search from Photon.
 
 | Folder | What is in it |
 |---|---|
@@ -52,7 +56,7 @@ Next.js, React, Postgres (Drizzle), Better Auth, MapLibre with OpenFreeMap, and 
 | `src/components` | Interface |
 | `src/lib` | Rules, data access, accounts, search and dates |
 | `src/db` | Schema and migrations |
-| `src/data` | Real places with sources and licences |
+| `src/data` | Hand-written places with sources and licences |
 | `tests` | Unit, end-to-end, attack and link tests |
 
 Security notes are in [SECURITY.md](SECURITY.md).
