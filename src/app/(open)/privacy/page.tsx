@@ -10,16 +10,23 @@ export default function Page() {
       <h2>What we store</h2>
       <ul>
         <li><b>Your account:</b> name, email address and a scrambled (hashed) password we can&apos;t read.</li>
-        <li><b>What you do here:</b> events and photos you post, events you mark as interested, and reports you send.</li>
+        <li><b>What you do here:</b> events and photos you post, events you mark as interested or say you&apos;re going to, group chat messages, and reports you send.</li>
+        <li><b>People:</b> your friends and friend requests, who and what you follow, and who you block.</li>
         <li><b>Sign-in sessions:</b> a random key and your browser type, for up to 30 days.</li>
         <li><b>Attempt counts:</b> a scrambled form of your internet address, email or account number, used to stop password guessing and spam. Old counts are cleared.</li>
       </ul>
       <h2>What others can see</h2>
-      <p>Your name appears on events you post. Your email never does. People see how many are interested in an event, not who. The site owner can read reports.</p>
+      <p>Your name appears on events you post. Your email never does. People see how many are interested in or going to an event, not who, with two exceptions: friends can see what you&apos;re into, unless you turn that off in your account, and an event&apos;s host sees the names on its guest list. Group chat messages are seen by the host and everyone who is going. People you block can&apos;t see you, and we don&apos;t tell them. The site owner can read reports.</p>
+      <h2>Finding friends</h2>
+      <p>If you choose contacts from your phone, we compare their email addresses with members who agreed to be found and confirmed their address. We do that once and don&apos;t save the addresses. You are only found this way if you turn on &ldquo;Let contacts find me&rdquo;.</p>
       <h2>Location</h2>
       <p>&ldquo;Show distances from me&rdquo; uses your location on your device only. &ldquo;Explore around me&rdquo; sends us your area, rounded to about 1 km, and it is kept in a cookie on your device, not in your account. Until you choose a place, we guess your city from your internet address and don&apos;t store that guess. The map does load tiles for the area you are looking at from OpenFreeMap, which can see your internet address and that area.</p>
       <h2>Other services</h2>
       <p>Photos of famous places load from Wikimedia, which can see your internet address. When you press &ldquo;Search streets and addresses&rdquo;, our server passes the words you typed and your rough area to Photon, without your name or address. We keep the words and the answer for about 30 days, not linked to you, so we don&apos;t have to ask again.</p>
+      <h2>Reminders and email</h2>
+      <p>If you turn on reminders, your browser gives us an address for sending them, which goes through your browser maker (Google, Apple, Mozilla or Microsoft). The message is encrypted on the way. Turning reminders off or signing out removes it. Notifications in the app are cleared after 60 days. We only email you to confirm your address and about your password.</p>
+      <h2>After an event</h2>
+      <p>Photo memories can be seen by every member. A rating shows your name on the host&apos;s profile. You can remove your photos, and deleting your account removes both.</p>
       <h2>Photos</h2>
       <p>We redraw every photo you upload, which removes hidden details such as where it was taken. A photo&apos;s web address is long and random, but anyone who has it can open the photo without signing in.</p>
       <h2>Cookies</h2>
@@ -27,7 +34,7 @@ export default function Page() {
       <h2>Who helps us run this</h2>
       <p>Vercel hosts the site and photos, Neon hosts the database, and OpenFreeMap provides the map. Vercel also keeps short-term technical logs. Directions open in Google Maps only when you tap them.</p>
       <h2>Your choices</h2>
-      <p>You can download your data or delete your account at any time from <Link className="link" href="/account">your account</Link>. Deleting erases your account, events, photos and saved list straight away. Copies may stay in our providers&apos; backups and caches for a short time.</p>
+      <p>You can download your data or delete your account at any time from <Link className="link" href="/account">your account</Link>. Deleting erases your account, events, photos, messages, friends and lists straight away. A group chat closes a day after its event. Copies may stay in our providers&apos; backups and caches for a short time.</p>
       <h2>Questions</h2>
       <p>Open an issue on <a className="link" href="https://github.com/krishnashahane/hangnear/issues" target="_blank" rel="noopener noreferrer">our GitHub page</a>. Issues are public, so please don&apos;t include private details.</p>
     </div>
