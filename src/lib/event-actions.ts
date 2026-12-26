@@ -8,11 +8,12 @@ import { events, interests, photos, reports } from "@/db/schema";
 import { getViewer } from "./auth";
 import { isCity } from "./catalog";
 import { allow } from "./limit";
+import { lockIfBad } from "./lock";
 import { discard } from "./photos";
 import { placeById } from "./places";
 import { fromLocal } from "./time";
 import type { Result } from "./types";
-import { eventInput, firstIssue, id as idSchema, reportInput, reviewInput } from "./validate";
+import { eventInput, firstIssue, id as idSchema, reportInput } from "./validate";
 
 const fail = (error: string, field?: string): Result => ({ ok: false, error, field });
 const SLOW = fail("That's a lot at once. Please wait a little.");
@@ -42,10 +43,20 @@ export async function setInterest(eventId: string, on: boolean): Promise<Result>
   return { ok: true };
 }
 
-/** Creates an event, or updates one of your own. Either way it goes back to the review queue. */
+/** Asked by the form when it spots a word that isn't allowed. The server looks for itself before locking anything. */
+export async function checkWords(text: string): Promise<Result> {
+  const me = await getViewer();
+  if (!me) return SIGN_IN;
+  await lockIfBad(me.id, text);
+  return { ok: true };
+}
+
+/** Creates an event, or updates one of your own. It is public straight away. */
 export async function saveEvent(eventId: string | null, input: unknown): Promise<Result> {
   const me = await getViewer();
   if (!me) return SIGN_IN;
+  const raw = (typeof input === "object" && input ? input : {}) as Record<string, unknown>;
+  await lockIfBad(me.id, raw.title, raw.details, raw.link, raw.venue, raw.address);
   const parsed = eventInput.safeParse(input);
   if (!parsed.success) return firstIssue(parsed.error);
   if (eventId !== null && !idSchema.safeParse(eventId).success) return GONE;
@@ -58,14 +69,19 @@ export async function saveEvent(eventId: string | null, input: unknown): Promise
   const values = {
     title: v.title, category: v.category, details: v.details, city: v.city, placeId: place?.id ?? null, ...where,
     startsAt: fromLocal(v.startsAt), endsAt: fromLocal(v.endsAt), price: v.price, link: v.link || null, photoId: v.photoId,
-    status: "pending" as const, note: null, updatedAt: now,
+    updatedAt: now,
   };
+  if (eventId) {
+    const [old] = await db.select({ status: events.status }).from(events).where(and(eq(events.id, eventId), eq(events.ownerId, me.id)));
+    if (!old) return GONE;
+    if (old.status === "rejected") return fail("This event was taken down, so it can't be changed.");
+  }
   const [photo] = await db.select({ id: photos.id }).from(photos).where(and(eq(photos.id, v.photoId), eq(photos.ownerId, me.id)));
   if (!photo) return fail("Add the photo again", "photoId");
   try {
     const [saved] = eventId
-      ? await db.update(events).set(values).where(and(eq(events.id, eventId), eq(events.ownerId, me.id))).returning({ id: events.id })
-      : await db.insert(events).values({ ...values, ownerId: me.id, createdAt: now }).returning({ id: events.id });
+      ? await db.update(events).set(values).where(and(eq(events.id, eventId), eq(events.ownerId, me.id), eq(events.status, "approved"))).returning({ id: events.id })
+      : await db.insert(events).values({ ...values, status: "approved", ownerId: me.id, createdAt: now }).returning({ id: events.id });
     if (!saved) return GONE;
     revalidatePath("/", "layout");
     return { ok: true, id: saved.id };
@@ -100,19 +116,6 @@ export async function reportEvent(input: unknown): Promise<Result> {
 
 /* Site owner only */
 const NOT_ALLOWED = fail("You don't have access to that.");
-
-export async function reviewEvent(input: unknown): Promise<Result> {
-  const me = await getViewer();
-  if (!me?.owner) return NOT_ALLOWED;
-  const v = reviewInput.safeParse(input);
-  if (!v.success) return firstIssue(v.error);
-  const { eventId, updatedAt, decision, note } = v.data;
-  // Matching updatedAt means an event edited since it was read cannot be approved unseen.
-  const [done] = await db.update(events).set({ status: decision, note: decision === "rejected" ? note || null : null })
-    .where(and(eq(events.id, eventId), eq(events.status, "pending"), eq(events.updatedAt, new Date(updatedAt)))).returning({ id: events.id });
-  revalidatePath("/", "layout");
-  return done ? { ok: true } : fail("This event changed while you were reading it. Please look again.");
-}
 
 export async function closeReport(reportId: string, takeDown: boolean): Promise<Result> {
   const me = await getViewer();
