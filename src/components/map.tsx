@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
-import { when } from "@/lib/time";
+import { dayOf, when } from "@/lib/time";
 import { Empty, EventCard, PlaceCard } from "./cards";
 import { FilterChips, useFiltered } from "./filters";
 import { Icon } from "./icons";
@@ -10,23 +10,23 @@ import { TopBar } from "./shell";
 import { eventPin, placePin, useMapPins, useStore } from "./store";
 
 export function MapPanel() {
-  const { events, places, today, area, setArea, categories, free, span } = useStore();
+  const { events, places, now, picked, setPicked, categories, free, span } = useStore();
   const [open, setOpen] = useState(false);
   const { base, shown } = useFiltered(events, true);
   const spots = free || span !== "any" ? [] : places.filter((p) => !categories.length || categories.some((c) => p.tags.includes(c)));
-  useMapPins([...shown.map((e) => eventPin(e, when(e.startsAt, today))), ...spots.map(placePin)]);
-  const near = area && new Set(area);
+  useMapPins([...shown.map((e) => eventPin(e, when(e, dayOf(now, e.tz)))), ...spots.map(placePin)]);
+  const near = picked && new Set(picked);
   const ev = near ? shown.filter((e) => near.has(e.id)) : shown;
   const pl = near ? spots.filter((p) => near.has(p.id)) : spots;
   const body = (
     <>
-      <div className="list-head"><h2>{near ? "At this spot" : "On the map"}</h2>{near && <button type="button" className="btn small light" onClick={() => setArea(null)}>Show all</button>}</div>
+      <div className="list-head"><h2>{near ? "At this spot" : "On the map"}</h2>{near && <button type="button" className="btn small light" onClick={() => setPicked(null)}>Show all</button>}</div>
       <ul className="cards">{ev.map((e) => <li key={e.id}><EventCard event={e} /></li>)}{pl.map((p) => <li key={p.id}><PlaceCard place={p} /></li>)}</ul>
       {!ev.length && !pl.length && <Empty title="Nothing here"><p>Try a different day or category.</p></Empty>}
     </>
   );
   const sheet = open || !!near;
-  const close = () => { setOpen(false); setArea(null); };
+  const close = () => { setOpen(false); setPicked(null); };
   return (
     <>
       <TopBar />
