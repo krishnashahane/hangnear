@@ -3,11 +3,13 @@ import { and, asc, count, desc, eq, gt, isNull, type SQL, sql } from "drizzle-or
 import { cache } from "react";
 import { db } from "@/db";
 import { events, interests, photos, reports, user } from "@/db/schema";
+import { km } from "./geo";
+import { inBox } from "./world";
 import { id as idSchema } from "./validate";
-import type { CategoryId, CityId, EventItem, MyEvent } from "./types";
+import type { CategoryId, EventItem, MyEvent, Point } from "./types";
 
 const fields = {
-  id: events.id, city: events.city, category: events.category, title: events.title, details: events.details,
+  id: events.id, city: events.city, cc: events.cc, country: events.country, tz: events.tz, currency: events.currency, category: events.category, title: events.title, details: events.details,
   placeId: events.placeId, venue: events.venue, address: events.address, lat: events.lat, lng: events.lng,
   startsAt: events.startsAt, endsAt: events.endsAt, price: events.price, link: events.link,
   photo: photos.url, thumb: photos.thumbUrl, color: photos.color, host: user.name,
@@ -20,18 +22,26 @@ const select = (where: SQL | undefined) => db.select(fields).from(events)
 type Row = Awaited<ReturnType<typeof select>>[number];
 
 const toItem = (r: Row): EventItem => ({
-  id: r.id, city: r.city as CityId, category: r.category as CategoryId, title: r.title, details: r.details,
+  id: r.id, city: r.city, cc: r.cc, country: r.country, tz: r.tz, currency: r.currency, category: r.category as CategoryId, title: r.title, details: r.details,
   placeId: r.placeId, venue: r.venue, address: r.address, lat: r.lat, lng: r.lng,
   startsAt: r.startsAt.toISOString(), endsAt: r.endsAt.toISOString(), price: r.price, link: r.link,
   photo: r.photo, thumb: r.thumb, color: r.color, host: r.host, interested: r.interested,
 });
 const toMine = (r: Row): MyEvent => ({ ...toItem(r), status: r.status, note: r.note });
 
-export async function cityEvents(city: CityId) {
-  const rows = await select(and(eq(events.city, city), eq(events.status, "approved"), gt(events.endsAt, new Date())))
-    .orderBy(asc(events.startsAt)).limit(500);
-  return rows.map(toItem);
+const upcoming = () => and(eq(events.status, "approved"), gt(events.endsAt, new Date()));
+
+/** How far around the chosen spot counts as nearby. */
+export const NEARBY_KM = 50;
+export async function eventsNear(at: Point) {
+  const rows = await select(and(upcoming(), inBox(events.lat, events.lng, at, NEARBY_KM))).orderBy(asc(events.startsAt)).limit(500);
+  return rows.map(toItem).filter((e) => km(e, at) <= NEARBY_KM);
 }
+export const eventsAtPlace = async (placeId: string) => (await select(and(upcoming(), eq(events.placeId, placeId))).orderBy(asc(events.startsAt)).limit(100)).map(toItem);
+export const eventsIn = async (cc: string, state: string | null) =>
+  (await select(and(upcoming(), eq(events.cc, cc), state ? eq(events.state, state) : undefined)).orderBy(asc(events.startsAt)).limit(24)).map(toItem);
+/** Upcoming events in each country, for the world page. */
+export const eventCounts = () => db.select({ cc: events.cc, n: count() }).from(events).where(upcoming()).groupBy(events.cc);
 
 export async function savedIds(userId: string) {
   return (await db.select({ id: interests.eventId }).from(interests).where(eq(interests.userId, userId))).map((r) => r.id);
