@@ -1,21 +1,22 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PlaceView } from "@/components/place-view";
-import { cityEvents } from "@/lib/data";
+import { eventsAtPlace } from "@/lib/data";
+import { getViewer } from "@/lib/auth";
 import { needViewer } from "@/lib/guard";
-import { placeById, placePhoto } from "@/lib/places";
+import { findPlace } from "@/lib/outside";
 
 type Props = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const p = placeById((await params).slug);
+  const p = (await getViewer()) && (await findPlace((await params).slug));
   if (!p) return { title: "Place not found" };
-  return { title: p.name, description: p.about, openGraph: { title: p.name, description: p.about, images: [placePhoto(p.id)] }, twitter: { card: "summary_large_image" } };
+  return { title: p.name, description: p.about, openGraph: { title: p.name, description: p.about, images: [p.image] }, twitter: { card: "summary_large_image" } };
 }
 
 export default async function Page({ params }: Props) {
   await needViewer();
-  const p = placeById((await params).slug);
+  const p = await findPlace((await params).slug);
   if (!p) notFound();
-  return <PlaceView place={p} events={(await cityEvents(p.city)).filter((e) => e.placeId === p.id)} />;
+  return <PlaceView place={p} events={await eventsAtPlace(p.id)} />;
 }
