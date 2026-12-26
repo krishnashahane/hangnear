@@ -7,10 +7,11 @@ import { db } from "@/db";
 import { photos, user } from "@/db/schema";
 import { auth, getViewer, lockedFor, sessionHeaders } from "./auth";
 import { address, allow } from "./limit";
+import { mailOn } from "./mail";
 import { lockIfBad } from "./lock";
 import { discard } from "./photos";
 import type { Result } from "./types";
-import { firstIssue, nameField, newPassword, safeNext, signInInput, signUpInput } from "./validate";
+import { emailField, firstIssue, nameField, newPassword, safeNext, signInInput, signUpInput } from "./validate";
 
 const fail = (error: string, field?: string): Result => ({ ok: false, error, field });
 const SLOW = fail("Too many tries. Please wait a few minutes.");
@@ -47,6 +48,41 @@ export async function signIn(_: Result | null, form: FormData): Promise<Result> 
     return fail("That email and password don't match.");
   }
   redirect(safeNext(form.get("next")));
+}
+
+const NO_MAIL = fail("hangnear can't send email yet. Ask the site owner to reset your password.");
+/** Always gives the same answer, so it can't be used to find out who has an account. */
+export async function forgot(_: Result | null, form: FormData): Promise<Result> {
+  if (!mailOn) return NO_MAIL;
+  const v = emailField.safeParse(text(form, "email"));
+  if (!v.success) return { ...firstIssue(v.error), field: "email" };
+  if (!(await allow("forgot-ip", await address(), 8, 3600))) return SLOW;
+  if (await allow("forgot-email", v.data, 3, 3600)) await auth.api.requestPasswordReset({ body: { email: v.data } }).catch(() => {});
+  return { ok: true };
+}
+export async function resetPassword(_: Result | null, form: FormData): Promise<Result> {
+  if (!mailOn) return NO_MAIL;
+  const next = newPassword.safeParse(text(form, "next"));
+  if (!next.success) return { ...firstIssue(next.error), field: "next" };
+  if (!(await allow("reset", await address(), 10, 3600))) return SLOW;
+  try { await auth.api.resetPassword({ body: { newPassword: next.data, token: text(form, "token").slice(0, 200) } }); }
+  catch { return fail("That link has expired or was already used. Ask for a new one."); }
+  redirect("/signin?reset=1");
+}
+export async function confirmEmail(_: Result | null, form: FormData): Promise<Result> {
+  if (!(await allow("confirm", await address(), 20, 3600))) return SLOW;
+  try { await auth.api.verifyEmail({ query: { token: text(form, "token").slice(0, 2000) } }); }
+  catch { return fail("That link has expired. Sign in and ask for a new one from your account."); }
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+export async function sendConfirmAgain(): Promise<Result> {
+  const me = await getViewer();
+  if (!me) return SIGN_IN;
+  if (!mailOn || me.confirmed) return { ok: true };
+  if (!(await allow("confirm-send", me.id, 3, 3600))) return fail("We've sent a few already. Check your spam folder, or try again in an hour.");
+  await auth.api.sendVerificationEmail({ body: { email: me.email } }).catch(() => {});
+  return { ok: true };
 }
 
 export async function signOut(): Promise<Result> {
