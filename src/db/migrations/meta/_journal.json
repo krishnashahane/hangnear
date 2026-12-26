@@ -15,6 +15,13 @@
       "when": 1798297749177,
       "tag": "0001_post_straight_away",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798298559094,
+      "tag": "0002_world",
+      "breakpoints": true
     }
   ]
 }
