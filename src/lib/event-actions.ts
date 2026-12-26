@@ -6,6 +6,8 @@ import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { db } from "@/db";
 import { events, going, interests, memories, photos, reports, user } from "@/db/schema";
+import { allowed } from "./access";
+import { record } from "./audit";
 import { getViewer, mustConfirm } from "./auth";
 import { allow } from "./limit";
 import { lockIfBad } from "./lock";
@@ -18,6 +20,7 @@ import { moveUp } from "./rsvp";
 import { fromLocal, repeats } from "./time";
 import type { Result } from "./types";
 import { eventInput, firstIssue, id as idSchema, reportInput, timeProblem } from "./validate";
+import { count } from "./watch";
 import { areaAt } from "./world";
 
 const fail = (error: string, field?: string): Result => ({ ok: false, error, field });
@@ -143,6 +146,7 @@ export async function reportEvent(input: unknown): Promise<Result> {
   const [e] = await db.select({ id: events.id }).from(events).where(and(eq(events.id, v.data.eventId), eq(events.status, "approved")));
   if (!e) return GONE;
   await db.insert(reports).values({ ...v.data, reporterId: me.id }).onConflictDoNothing();
+  await count("report");
   // Enough separate people, on accounts at least a day old so nobody can make a few just for this.
   const [n] = await db.select({ n: sql<number>`count(*)::int` }).from(reports).innerJoin(user, eq(user.id, reports.reporterId))
     .where(and(eq(reports.eventId, e.id), isNull(reports.resolvedAt), lt(user.createdAt, sql`now() - interval '1 day'`)));
@@ -153,13 +157,13 @@ export async function reportEvent(input: unknown): Promise<Result> {
   return { ok: true };
 }
 
-/* Site owner only */
-const NOT_ALLOWED = fail("You don't have access to that.");
-
+/* Site owner and moderators */
 export async function closeReport(reportId: string, takeDown: boolean): Promise<Result> {
-  const me = await getViewer();
-  if (!me?.owner) return NOT_ALLOWED;
   if (!idSchema.safeParse(reportId).success || typeof takeDown !== "boolean") return GONE;
+  const [about] = await db.select({ ownerId: events.ownerId }).from(reports).innerJoin(events, eq(events.id, reports.eventId)).where(eq(reports.id, reportId));
+  const { me, no } = await allowed("reports.decide", { ownerId: about?.ownerId });
+  if (no) return no;
+  await record("report.decided", me.id, { report: reportId, takeDown });
   await db.transaction(async (tx) => {
     const [r] = await tx.update(reports).set({ resolvedAt: new Date() }).where(and(eq(reports.id, reportId), isNull(reports.resolvedAt))).returning({ eventId: reports.eventId });
     if (!r) return;
