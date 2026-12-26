@@ -9,6 +9,12 @@ let inApp = 0;
 /** Counts pages shown inside the app, so Back knows whether it has somewhere to go. */
 export function useVisits(path: string) { useEffect(() => { inApp++; }, [path]); }
 
+/**
+ * The photo grows out of the card that was tapped. On a page's first load there is no card, and animating while the
+ * page is still arriving makes Safari ignore every tap, so the server leaves the animation out.
+ */
+const Morph = ({ name, children }: { name: string; children: React.ReactNode }) => (typeof window === "undefined" ? children : <ViewTransition name={name} share="morph" default="none">{children}</ViewTransition>);
+
 export function Hero({ id, photo, color, alt, menu }: { id: string; photo: string; color: string; alt: string; menu?: React.ReactNode }) {
   const router = useRouter();
   return (
@@ -19,10 +25,10 @@ export function Hero({ id, photo, color, alt, menu }: { id: string; photo: strin
         <button type="button" className="round glass" onClick={() => (inApp > 1 ? router.back() : router.push("/explore"))} aria-label="Back"><Icon name="back" /></button>
         {menu}
       </div>
-      <ViewTransition name={`photo-${id}`} share="morph" default="none">
+      <Morph name={`photo-${id}`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="hero-photo" src={photo} alt={alt} width={640} height={640} fetchPriority="high" />
-      </ViewTransition>
+      </Morph>
     </div>
   );
 }
