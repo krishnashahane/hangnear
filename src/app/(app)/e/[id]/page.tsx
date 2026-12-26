@@ -4,6 +4,7 @@ import { EventView } from "@/components/event-view";
 import { getViewer } from "@/lib/auth";
 import { cityById } from "@/lib/catalog";
 import { findEvent } from "@/lib/data";
+import { needViewer } from "@/lib/guard";
 import { when, dayOf } from "@/lib/time";
 
 type Props = { params: Promise<{ id: string }> };
@@ -15,7 +16,7 @@ async function load({ params }: Props) {
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const found = await load(props);
-  if (!found) return { title: "Event not found" };
+  if (!found || !(await getViewer())) return { title: "Event not found" };
   const { event: e } = found;
   if (e.status !== "approved") return { title: e.title, robots: { index: false } };
   const description = `${when(e.startsAt, dayOf(new Date(0)))} at ${e.venue}, ${cityById(e.city)!.name}. ${e.details.slice(0, 120)}`;
@@ -23,6 +24,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 }
 
 export default async function Page(props: Props) {
+  await needViewer();
   const found = await load(props);
   if (!found) notFound();
   const { event, mine } = found;
