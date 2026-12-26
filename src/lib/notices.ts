@@ -1,0 +1,69 @@
+import "server-only";
+import { and, count, desc, eq, gt, isNull, lt, ne, or, sql } from "drizzle-orm";
+import { db } from "@/db";
+import { events, follows, going, interests, notices } from "@/db/schema";
+import { clearOldChats } from "./chat";
+import { allow } from "./limit";
+import { notBlocked } from "./people";
+import { pushUnsent } from "./push";
+import { clock, relativeDay, dayOf } from "./time";
+import type { Notice } from "./types";
+
+type Note = { userId: string; key: string; title: string; body: string; href: string };
+/** Saves notices; anyone already told about the same thing is skipped. */
+export async function tell(list: Note[]) {
+  for (let i = 0; i < list.length; i += 500) await db.insert(notices).values(list.slice(i, i + 500)).onConflictDoNothing();
+}
+type Ev = { id: string; title: string; startsAt: Date; tz: string; venue: string };
+const at = (e: Ev) => `${relativeDay(dayOf(e.startsAt, e.tz), dayOf(new Date(), e.tz))}, ${clock(e.startsAt, e.tz)}`;
+
+/** Everyone coming to or interested in an event. */
+export async function audience(eventId: string) {
+  const [a, b] = await Promise.all([db.select({ id: going.userId }).from(going).where(eq(going.eventId, eventId)), db.select({ id: interests.userId }).from(interests).where(eq(interests.eventId, eventId))]);
+  return [...new Set([...a, ...b].map((x) => x.id))];
+}
+export const tellChanged = async (e: Ev, what: string) => tell((await audience(e.id)).map((userId) => ({ userId, key: `changed:${e.id}:${e.startsAt.getTime()}:${e.venue}`, title: `${e.title} has changed`, body: `${what} It's now ${at(e)} at ${e.venue}.`, href: `/e/${e.id}` })));
+export const tellCancelled = (e: Ev, people: string[]) => tell(people.map((userId) => ({ userId, key: `cancelled:${e.id}`, title: `${e.title} was cancelled`, body: `It was planned for ${at(e)} at ${e.venue}.`, href: "/calendar" })));
+export async function tellSpot(eventId: string, people: string[]) {
+  if (!people.length) return;
+  const [e] = await db.select().from(events).where(eq(events.id, eventId));
+  if (e) await tell(people.map((userId) => ({ userId, key: `spot:${e.id}:${Date.now()}`, title: "You got a spot!", body: `You're off the waitlist for ${e.title}, ${at(e)}.`, href: `/e/${e.id}` })));
+}
+/** Tells followers about something new from a host, or at a place they follow. */
+export async function tellFollowers(e: Ev & { ownerId: string; placeId: string | null; city: string }, host: string) {
+  const people = await db.selectDistinct({ id: follows.userId }).from(follows)
+    .where(and(ne(follows.userId, e.ownerId), notBlocked(e.ownerId, sql`${follows.userId}`), or(and(eq(follows.kind, "host"), eq(follows.target, e.ownerId)), e.placeId ? and(eq(follows.kind, "place"), eq(follows.target, e.placeId)) : undefined))).limit(5000);
+  await tell(people.map(({ id }) => ({ userId: id, key: `new:${e.id}`, title: `New from ${host}`, body: `${e.title}, ${at(e)} in ${e.city}.`, href: `/e/${e.id}` })));
+}
+
+/** Reminders a day and an hour before. Safe to run as often as you like, even twice at once. */
+export async function tick() {
+  const now = Date.now();
+  const soon = await db.select({ id: events.id, title: events.title, startsAt: events.startsAt, tz: events.tz, venue: events.venue }).from(events)
+    .where(and(eq(events.status, "approved"), gt(events.startsAt, new Date(now)), lt(events.startsAt, new Date(now + 86_400_000)))).limit(5000);
+  for (const e of soon) {
+    const hour = e.startsAt.getTime() - now <= 75 * 60_000, key = `${hour ? "hour" : "day"}:${e.id}:${e.startsAt.getTime()}`;
+    const people = await audience(e.id);
+    await tell(people.map((userId) => ({ userId, key, title: hour ? `Starting soon: ${e.title}` : `Coming up: ${e.title}`, body: `${at(e)} at ${e.venue}.`, href: `/e/${e.id}` })));
+  }
+  await db.delete(notices).where(lt(notices.createdAt, new Date(now - 60 * 86_400_000)));
+  await clearOldChats();
+  return { events: soon.length, pushed: await pushUnsent() };
+}
+
+export async function myNotices(me: string): Promise<Notice[]> {
+  const rows = await db.select().from(notices).where(eq(notices.userId, me)).orderBy(desc(notices.createdAt)).limit(60);
+  return rows.map((n) => ({ id: n.id, title: n.title, body: n.body, href: n.href, at: n.createdAt.toISOString(), unread: !n.readAt }));
+}
+export async function unread(me: string) {
+  const [r] = await db.select({ n: count() }).from(notices).where(and(eq(notices.userId, me), isNull(notices.readAt)));
+  return r?.n ?? 0;
+}
+
+let last = 0;
+/** At most once every five minutes across all servers, however busy the site is. */
+export async function tickSometimes() {
+  if (Date.now() - last < 300_000) return;
+  last = Date.now();
+  if (await allow("tick", "all", 1, 300)) await tick().catch((e) => console.error("reminders failed", e instanceof Error ? e.name : "unknown"));
+}
