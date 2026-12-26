@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 import { steady } from "@/lib/online";
 import { signIn, signUp } from "@/lib/account-actions";
-import { Mark } from "./icons";
 import { Field } from "./ui";
 
 export function AuthForm({ mode, next }: { mode: "in" | "up"; next: string }) {
@@ -16,9 +15,8 @@ export function AuthForm({ mode, next }: { mode: "in" | "up"; next: string }) {
   const at = (f: string) => error?.field === f && error.error;
   return (
     <div className="auth">
-      <Mark size={56} />
       <h1>{up ? "Join hangnear" : "Welcome back"}</h1>
-      <p className="hint">{up ? "Save things you like and post your own." : "Sign in to save and post events."}</p>
+      <p className="hint">{up ? "A free account lets you see what's on, save things you like and post your own." : "Sign in to see what's on around you."}</p>
       <form className="form" action={action}>
         <input type="hidden" name="next" value={next} />
         {up && <Field label="Name" name="name" error={at("name")} hint="Shown on events you post.">{(p) => <input {...p} autoComplete="name" maxLength={40} required value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} />}</Field>}
