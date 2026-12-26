@@ -8,5 +8,5 @@ import { useStore } from "@/components/store";
 export default function Loading() {
   const { id } = useParams<{ id: string }>();
   const event = useStore().events.find((e) => e.id === id);
-  return event ? <EventView event={event} /> : <div className="hero wait" role="status"><span className="sr">Loading</span></div>;
+  return event ? <EventView event={event} pending /> : <div className="hero wait" role="status"><span className="sr">Loading</span></div>;
 }
