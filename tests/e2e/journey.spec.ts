@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { expect, test } from "@playwright/test";
-import { fill, join, openWhere, PASSWORD, post, sql, visitor } from "./help";
+import { expect } from "@playwright/test";
+import { fill, join, openWhere, PASSWORD, post, sql, visitor, test } from "./help";
 
 test("post, discover, save, share and leave", async ({ browser }) => {
   const title = `Kite meet ${randomUUID().slice(0, 8)}`;
