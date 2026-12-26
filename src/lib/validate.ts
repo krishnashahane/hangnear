@@ -1,8 +1,7 @@
 import { z } from "zod";
-import { CATEGORIES, CITIES, cityById, REPORT_REASONS } from "./catalog";
-import { km } from "./geo";
+import { CATEGORIES, REPORT_REASONS } from "./catalog";
 import { fromLocal } from "./time";
-import type { CategoryId, CityId } from "./types";
+import type { CategoryId } from "./types";
 import { badWord } from "./words";
 
 /* Control characters and invisible direction-changing marks can disguise text, so they are refused. */
@@ -28,7 +27,7 @@ export const signUpInput = z.object({ name: nameField, email: emailField, passwo
 export const signInInput = z.object({ email: emailField, password: z.string().min(1, "Enter your password").max(128) });
 
 const localTime = z.string().regex(/^\d{4}-\d\d-\d\dT\d\d:\d\d$/, "Choose a date and time")
-  .refine((s) => !isNaN(fromLocal(s).getTime()), "Choose a date and time");
+  .refine((s) => !isNaN(fromLocal(s, "UTC").getTime()), "Choose a date and time");
 
 const link = z.string().trim().max(300, "Link is too long").refine((s) => {
   if (!s) return true;
@@ -43,7 +42,6 @@ export const eventInput = z.object({
   category: z.enum(CATEGORIES.map((c) => c.id) as [CategoryId, ...CategoryId[]], "Choose a category"),
   details: z.string().trim().min(20, "Tell people a little more (20 characters or longer)").max(2000, "Details are too long")
     .refine((s) => !HIDDEN.test(s.replace(/\r\n/g, "\n")), "Details have characters that can't be used").superRefine(decent),
-  city: z.enum(CITIES.map((c) => c.id) as [CityId, ...CityId[]]),
   placeId: z.string().max(60).nullable(),
   venue: line("Venue", 2, 80),
   address: line("Address", 4, 160),
@@ -51,19 +49,21 @@ export const eventInput = z.object({
   lng: z.number().min(-180).max(180),
   startsAt: localTime,
   endsAt: localTime,
-  price: z.number("Enter a price in rupees").int("Use whole rupees").min(0).max(100_000, "That price is too high"),
+  price: z.number("Enter a price").int("Use a whole number").min(0).max(100_000_000, "That price is too high"),
   link,
   photoId: z.uuid("Add a photo"),
-}).superRefine((v, c) => {
-  const bad = (path: string, message: string) => c.addIssue({ code: "custom", path: [path], message });
-  const a = fromLocal(v.startsAt).getTime(), b = fromLocal(v.endsAt).getTime(), now = Date.now();
-  if (a < now) bad("startsAt", "Choose a start time in the future");
-  if (a > now + 366 * 86_400_000) bad("startsAt", "Events can be posted up to a year ahead");
-  if (b <= a) bad("endsAt", "The end must be after the start");
-  if (b - a > 31 * 86_400_000) bad("endsAt", "Events can last up to 31 days");
-  if (km(v, cityById(v.city)!) > 80) bad("lat", "That spot is too far from the city");
-});
+}).refine((v) => v.endsAt > v.startsAt, { path: ["endsAt"], message: "The end must be after the start" });
 export type EventInput = z.infer<typeof eventInput>;
+
+/** Checked once the place is known, because only then is it clear which moment "7 PM" means. */
+export function timeProblem(start: Date, end: Date, now = Date.now()): { field: "startsAt" | "endsAt"; error: string } | null {
+  const a = start.getTime(), b = end.getTime();
+  if (!(a >= now)) return { field: "startsAt", error: "Choose a start time in the future" };
+  if (a > now + 366 * 86_400_000) return { field: "startsAt", error: "Events can be posted up to a year ahead" };
+  if (!(b > a)) return { field: "endsAt", error: "The end must be after the start" };
+  if (b - a > 31 * 86_400_000) return { field: "endsAt", error: "Events can last up to 31 days" };
+  return null;
+}
 
 export const reportInput = z.object({ eventId: id, reason: z.enum(REPORT_REASONS), details: z.string().trim().max(500) });
 
