@@ -68,7 +68,7 @@ export function TopBar({ children }: { children?: React.ReactNode }) {
         <Link href="/post" className="round only-small" aria-label="Post an event"><Icon name="plus" /></Link>
         <Link href={me ? "/account" : "/signin"} className="round only-small" aria-label={me ? "Your account" : "Sign in"}>
           {me ? <span className="initial">{[...me.name][0]?.toUpperCase()}</span> : <Icon name="user" />}
-          {!!me?.waiting && <span className="badge"><span className="sr">Waiting for review: </span>{me.waiting}</span>}
+          {!!me?.waiting && <span className="badge"><span className="sr">Reports to read: </span>{me.waiting}</span>}
         </Link>
       </span>
       <Dialog open={open} onClose={() => setOpen(false)} title="Where to?">
