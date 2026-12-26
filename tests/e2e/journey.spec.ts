@@ -96,10 +96,12 @@ test("the map really draws, and its pins open", async ({ browser }) => {
 });
 
 test("a tap the moment an event appears isn't swallowed by the photo's animation", async ({ browser }) => {
-  const { page } = await visitor(browser);
+  const { page, context } = await visitor(browser);
   await join(page);
   const e = await post(page, `Quick ${randomUUID().slice(0, 8)}`);
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 4; i++) {
+    // Twice with the app's code held back, as on a slow phone: Safari used to ignore taps for as long as that took.
+    if (i === 2) { await page.waitForLoadState("networkidle"); await context.route("**/_next/static/chunks/*.js", async (r) => { await new Promise((ok) => setTimeout(ok, 1200)); await r.continue().catch(() => {}); }); }
     await page.goto(`/e/${e.id}`, { waitUntil: "commit" });
     const more = page.locator('button[aria-label="More options"]:enabled');
     await more.waitFor();
@@ -107,6 +109,17 @@ test("a tap the moment an event appears isn't swallowed by the photo's animation
     await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2); // a bare tap: no waiting for things to settle
     await expect(page.getByRole("dialog")).toBeVisible();
   }
+});
+
+test("moving between days still animates cleanly after the server has replied with a newer key", async ({ browser }) => {
+  const { page, problems } = await visitor(browser);
+  await join(page); // and no reload after it: the page keeps the key it was opened with
+  await openWhere(page);
+  await page.getByRole("dialog").getByRole("searchbox").fill("paris france");
+  await page.getByRole("dialog").getByRole("button", { name: /^Paris/ }).first().click();
+  await expect(page.locator("button.city")).toContainText("Paris");
+  for (let i = 0; i < 2; i++) { await page.getByRole("button", { name: "Next day" }).click(); await page.waitForTimeout(500); }
+  expect(problems).toEqual([]);
 });
 
 test("a lost connection keeps the page and says so", async ({ browser }) => {
