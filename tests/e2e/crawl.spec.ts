@@ -3,15 +3,20 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { crown, join, post, sql, visitor } from "./help";
 
+/** Other tests delete their events and photos while these run. A photo that should still be there counts as broken. */
+async function deleted(text: string) {
+  const event = /\/e\/([0-9a-f-]{36})/.exec(text)?.[1], photo = /\/api\/photos\/([0-9a-f-]{36})/.exec(text)?.[1];
+  if (event) return !(await sql("select 1 from events where id = $1", [event])).length;
+  return !!photo && !(await sql("select 1 from photos where url like $1", [`%${photo}%`])).length;
+}
+
 /** Follows every link on the site as one kind of visitor. */
 async function crawl(page: import("@playwright/test").Page, starts: string[]) {
   const seen = new Set(starts), broken: string[] = [], outside = new Set<string>();
   for (const url of seen) {
     const r = await page.request.get(url);
     if (!r.ok()) {
-      // Other tests delete their events while this one runs.
-      const event = /^\/e\/([0-9a-f-]{36})/.exec(url)?.[1];
-      if (event && !(await sql("select 1 from events where id = $1", [event])).length) continue;
+      if (await deleted(url)) continue;
       broken.push(`${r.status()} ${url}`); continue; }
     if (!r.headers()["content-type"]?.includes("text/html")) continue;
     const html = await r.text();
@@ -36,7 +41,7 @@ test("no broken links for anyone", async ({ browser }, info) => {
   const e = await post(inn.page, `Crawl ${randomUUID().slice(0, 8)}`);
   expect((await crawl(inn.page, ["/calendar", "/map", "/explore", "/search", "/account", "/post", `/e/${e.id}`, `/post/${e.id}`, "/api/me/export"])).broken).toEqual([]);
   await crown(me.id);
-  expect((await crawl(inn.page, ["/review", "/account"])).broken).toEqual([]);
+  expect((await crawl(inn.page, ["/reports", "/account"])).broken).toEqual([]);
 });
 
 const PAGES = ["/calendar", "/map", "/explore", "/search?q=museum", "/p/marine-drive", "/post", "/account", "/nothing-here"];
@@ -54,5 +59,7 @@ test("every page is accessible, fits the screen and logs no errors", async ({ br
     const { violations } = await new AxeBuilder({ page }).exclude(".maplibregl-canvas-container").analyze();
     expect(violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${url} ${v.id}: ${v.nodes.map((n) => n.target).slice(0, 3).join(" | ")}`)).toEqual([]);
   }
-  expect(problems.filter((p) => !p.includes("/nothing-here"))).toEqual([]);
+  const real = [];
+  for (const p of problems) if (!p.includes("/nothing-here") && !(await deleted(p))) real.push(p);
+  expect(real).toEqual([]);
 });
