@@ -1,0 +1,127 @@
+"use server";
+
+import { and, eq, isNull } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
+import { db } from "@/db";
+import { events, interests, photos, reports } from "@/db/schema";
+import { getViewer } from "./auth";
+import { isCity } from "./catalog";
+import { allow } from "./limit";
+import { discard } from "./photos";
+import { placeById } from "./places";
+import { fromLocal } from "./time";
+import type { Result } from "./types";
+import { eventInput, firstIssue, id as idSchema, reportInput, reviewInput } from "./validate";
+
+const fail = (error: string, field?: string): Result => ({ ok: false, error, field });
+const SLOW = fail("That's a lot at once. Please wait a little.");
+const SIGN_IN = fail("Please sign in first.");
+const GONE = fail("That event isn't available any more.");
+
+export async function chooseCity(city: string): Promise<Result> {
+  if (!isCity(city)) return fail("Pick a city from the list.");
+  (await cookies()).set("city", city, { path: "/", maxAge: 31_536_000, sameSite: "lax", httpOnly: true, secure: process.env.VERCEL === "1" });
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+export async function setInterest(eventId: string, on: boolean): Promise<Result> {
+  const me = await getViewer();
+  if (!me) return SIGN_IN;
+  if (!idSchema.safeParse(eventId).success || typeof on !== "boolean") return GONE;
+  if (!(await allow("interest", me.id, 60, 60))) return SLOW;
+  if (on) {
+    const [e] = await db.select({ id: events.id }).from(events).where(and(eq(events.id, eventId), eq(events.status, "approved")));
+    if (!e) return GONE;
+    await db.insert(interests).values({ userId: me.id, eventId }).onConflictDoNothing();
+  } else {
+    await db.delete(interests).where(and(eq(interests.userId, me.id), eq(interests.eventId, eventId)));
+  }
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+/** Creates an event, or updates one of your own. Either way it goes back to the review queue. */
+export async function saveEvent(eventId: string | null, input: unknown): Promise<Result> {
+  const me = await getViewer();
+  if (!me) return SIGN_IN;
+  const parsed = eventInput.safeParse(input);
+  if (!parsed.success) return firstIssue(parsed.error);
+  if (eventId !== null && !idSchema.safeParse(eventId).success) return GONE;
+  if (!(await allow("save-event", me.id, 20, 86_400))) return SLOW;
+  const v = parsed.data;
+  const place = v.placeId ? placeById(v.placeId) : null;
+  if (v.placeId && place?.city !== v.city) return fail("Choose a place in this city", "venue");
+  const where = place ? { venue: place.name, address: place.area, lat: place.lat, lng: place.lng } : { venue: v.venue, address: v.address, lat: v.lat, lng: v.lng };
+  const now = new Date();
+  const values = {
+    title: v.title, category: v.category, details: v.details, city: v.city, placeId: place?.id ?? null, ...where,
+    startsAt: fromLocal(v.startsAt), endsAt: fromLocal(v.endsAt), price: v.price, link: v.link || null, photoId: v.photoId,
+    status: "pending" as const, note: null, updatedAt: now,
+  };
+  const [photo] = await db.select({ id: photos.id }).from(photos).where(and(eq(photos.id, v.photoId), eq(photos.ownerId, me.id)));
+  if (!photo) return fail("Add the photo again", "photoId");
+  try {
+    const [saved] = eventId
+      ? await db.update(events).set(values).where(and(eq(events.id, eventId), eq(events.ownerId, me.id))).returning({ id: events.id })
+      : await db.insert(events).values({ ...values, ownerId: me.id, createdAt: now }).returning({ id: events.id });
+    if (!saved) return GONE;
+    revalidatePath("/", "layout");
+    return { ok: true, id: saved.id };
+  } catch (e) {
+    console.error("save event failed", e instanceof Error ? e.name : "unknown");
+    return fail("We couldn't save that. If this photo is on another event, add a different one.", "photoId");
+  }
+}
+
+export async function deleteEvent(eventId: string): Promise<Result> {
+  const me = await getViewer();
+  if (!me) return SIGN_IN;
+  if (!idSchema.safeParse(eventId).success) return GONE;
+  const [gone] = await db.delete(events).where(and(eq(events.id, eventId), eq(events.ownerId, me.id))).returning({ photoId: events.photoId });
+  if (!gone) return GONE;
+  await discard(await db.delete(photos).where(eq(photos.id, gone.photoId)).returning({ url: photos.url, thumbUrl: photos.thumbUrl }));
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+export async function reportEvent(input: unknown): Promise<Result> {
+  const me = await getViewer();
+  if (!me) return SIGN_IN;
+  const v = reportInput.safeParse(input);
+  if (!v.success) return firstIssue(v.error);
+  if (!(await allow("report", me.id, 10, 3600))) return SLOW;
+  const [e] = await db.select({ id: events.id }).from(events).where(and(eq(events.id, v.data.eventId), eq(events.status, "approved")));
+  if (!e) return GONE;
+  await db.insert(reports).values({ ...v.data, reporterId: me.id }).onConflictDoNothing();
+  return { ok: true };
+}
+
+/* Site owner only */
+const NOT_ALLOWED = fail("You don't have access to that.");
+
+export async function reviewEvent(input: unknown): Promise<Result> {
+  const me = await getViewer();
+  if (!me?.owner) return NOT_ALLOWED;
+  const v = reviewInput.safeParse(input);
+  if (!v.success) return firstIssue(v.error);
+  const { eventId, updatedAt, decision, note } = v.data;
+  // Matching updatedAt means an event edited since it was read cannot be approved unseen.
+  const [done] = await db.update(events).set({ status: decision, note: decision === "rejected" ? note || null : null })
+    .where(and(eq(events.id, eventId), eq(events.status, "pending"), eq(events.updatedAt, new Date(updatedAt)))).returning({ id: events.id });
+  revalidatePath("/", "layout");
+  return done ? { ok: true } : fail("This event changed while you were reading it. Please look again.");
+}
+
+export async function closeReport(reportId: string, takeDown: boolean): Promise<Result> {
+  const me = await getViewer();
+  if (!me?.owner) return NOT_ALLOWED;
+  if (!idSchema.safeParse(reportId).success || typeof takeDown !== "boolean") return GONE;
+  await db.transaction(async (tx) => {
+    const [r] = await tx.update(reports).set({ resolvedAt: new Date() }).where(and(eq(reports.id, reportId), isNull(reports.resolvedAt))).returning({ eventId: reports.eventId });
+    if (r && takeDown) await tx.update(events).set({ status: "rejected", note: "Taken down after a report." }).where(eq(events.id, r.eventId));
+  });
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
