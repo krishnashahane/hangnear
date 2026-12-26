@@ -6,6 +6,10 @@ const local = process.env.VERCEL !== "1";
 export const SITE = process.env.SITE_URL
   ?? (process.env.VERCEL_ENV === "preview" && process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "https://hangnear.vercel.app");
 
+/** Outside services, swappable for a self-hosted or paid copy, and for stand-ins in tests. */
+export const WIKI = process.env.WIKI_URL ?? "https://en.wikipedia.org/w/api.php";
+export const GEOCODER = process.env.GEOCODER_URL ?? "https://photon.komoot.io";
+
 export function secret() {
   const s = process.env.APP_SECRET;
   if (!s || s.length < 32) throw new Error("APP_SECRET must be at least 32 characters");
