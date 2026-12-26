@@ -15,8 +15,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function Page({ params }: Props) {
-  await needViewer();
+  const me = await needViewer();
   const p = await findPlace((await params).slug);
   if (!p) notFound();
-  return <PlaceView place={p} events={await eventsAtPlace(p.id)} />;
+  return <PlaceView place={p} events={await eventsAtPlace(p.id, me.id)} />;
 }
