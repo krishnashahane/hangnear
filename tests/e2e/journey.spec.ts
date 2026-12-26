@@ -10,7 +10,11 @@ test("post, approve, discover, save, share and leave", async ({ browser }) => {
   expect(event.status).toBe("pending");
   await expect(host.page.getByText("Sent for review.")).toBeVisible();
 
-  // Nobody else can see it yet.
+  // Signed-out visitors only ever get the sign-in page. Members can't see it until it is approved.
+  await guest.page.goto(`/e/${event.id}`);
+  await expect(guest.page).toHaveURL(/\/signin\?next=/);
+  await expect(guest.page.getByText(title)).toHaveCount(0);
+  await join(guest.page, "Guest Person");
   expect((await guest.page.goto(`/e/${event.id}`))!.status()).toBe(404);
   await guest.page.goto(`/search?q=${encodeURIComponent(title)}`);
   await expect(guest.page.getByText("No events match").or(guest.page.getByText("No matches")).or(guest.page.getByText("No events are posted"))).toBeVisible();
@@ -37,16 +41,6 @@ test("post, approve, discover, save, share and leave", async ({ browser }) => {
   await expect(g.getByRole("heading", { level: 1 })).toHaveText(title);
   await expect(g.getByText("<b>Not bold</b>")).toBeVisible();
 
-  // Saving asks for an account, then comes straight back here.
-  await g.getByRole("button", { name: "Interested" }).click();
-  await g.waitForURL("**/signin?next=*");
-  await g.getByRole("link", { name: "Create an account" }).click();
-  await g.waitForURL("**/signup?next=*");
-  await g.getByLabel("Name").fill("Guest Person");
-  await g.getByLabel("Email").fill(`t-${randomUUID()}@test.invalid`);
-  await g.getByLabel("Password", { exact: true }).fill(PASSWORD);
-  await g.getByRole("button", { name: "Create account" }).click();
-  await g.waitForURL(`**/e/${event.id}`);
   await g.getByRole("button", { name: "Interested" }).click();
   await expect(g.getByText("1 interested")).toBeVisible();
   await g.reload();
@@ -72,6 +66,7 @@ test("post, approve, discover, save, share and leave", async ({ browser }) => {
 
 test("moving around by touch, mouse and keyboard", async ({ browser }) => {
   const { page, problems } = await visitor(browser);
+  await join(page);
   await page.goto("/calendar");
   const title = page.getByRole("heading", { level: 2 }).first();
   const today = await title.textContent();
@@ -95,6 +90,7 @@ test("moving around by touch, mouse and keyboard", async ({ browser }) => {
 
 test("the map really draws, and its pins open", async ({ browser }) => {
   const { page, problems } = await visitor(browser);
+  await join(page);
   await page.goto("/map");
   await expect(page.locator(".map-box")).toHaveAttribute("data-drawn", "true", { timeout: 45_000 });
   await expect(page.locator(".pin").first()).toBeVisible();
@@ -123,10 +119,35 @@ test("a lost connection keeps the page and says so", async ({ browser }) => {
 
 test("a tap made before the page has finished waking up still counts", async ({ browser }) => {
   const { page, context } = await visitor(browser);
+  await join(page);
   // Hold the app's code back, as a slow phone would.
   await context.route("**/_next/static/chunks/*.js", async (r) => { await new Promise((ok) => setTimeout(ok, 2500)); await r.continue(); });
   await page.goto("/calendar", { waitUntil: "commit" });
   await page.getByRole("button", { name: /Change city|Pune/ }).first().click();
   await expect(page.getByRole("dialog")).toBeHidden(); // proves the tap really was early
   await expect(page.getByRole("dialog")).toBeVisible({ timeout: 15_000 });
+});
+
+test("without an account, only signing in and signing up are possible", async ({ browser }) => {
+  const { page, problems } = await visitor(browser);
+  await page.goto("/");
+  await page.getByRole("link", { name: "Open hangnear" }).click();
+  await expect(page).toHaveURL(/\/signin/);
+  await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0);
+  for (const u of ["/calendar", "/map", "/explore", "/search?q=museum", "/p/marine-drive", `/e/${randomUUID()}`, "/post", "/account", "/review", "/nothing-here"]) {
+    const r = await page.request.get(u, { maxRedirects: 0 });
+    expect(r.status(), u).toBe(307);
+    expect(r.headers().location, u).toContain("/signin?next=");
+    const inside = await page.request.get(u, { maxRedirects: 0, headers: { RSC: "1" } });
+    expect(await inside.text(), u).not.toMatch(/Shaniwar|startsAt/);
+  }
+  // Signing up goes back to the page they asked for.
+  await page.goto("/search?q=museum");
+  await page.getByRole("link", { name: "Create an account" }).click();
+  await page.getByLabel("Name").fill("New Person");
+  await page.getByLabel("Email").fill(`t-${randomUUID()}@test.invalid`);
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await page.getByRole("button", { name: "Create account" }).click();
+  await page.waitForURL("**/search?q=museum");
+  expect(problems).toEqual([]);
 });
