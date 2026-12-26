@@ -38,7 +38,7 @@ With `DATABASE_URL` set to the real database:
 ```sh
 pnpm admin migrate             # apply database changes
 pnpm admin people              # newest accounts and their ids
-pnpm admin owner <id>          # give one account the review queue
+pnpm admin owner <id>          # let one account handle reports
 pnpm admin password <id>       # reset a forgotten password
 ```
 
