@@ -3,10 +3,10 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect } from "@playwright/test";
 import { crown, join, post, sql, visitor, test } from "./help";
 
-/** Other tests delete their events and photos while these run. A photo that should still be there counts as broken. */
+/** Other tests delete their events and photos, or have them taken down, while these run. A photo that should still be there counts as broken. */
 async function deleted(text: string) {
   const event = /\/e\/([0-9a-f-]{36})/.exec(text)?.[1], photo = /\/api\/photos\/([0-9a-f-]{36})/.exec(text)?.[1];
-  if (event) return !(await sql("select 1 from events where id = $1", [event])).length;
+  if (event) return !(await sql("select 1 from events where id = $1 and status = 'approved'", [event])).length;
   return !!photo && !(await sql("select 1 from photos where url like $1", [`%${photo}%`])).length;
 }
 
@@ -39,13 +39,13 @@ test("no broken links for anyone", async ({ browser }, info) => {
   const inn = await visitor(browser);
   const me = await join(inn.page);
   const e = await post(inn.page, `Crawl ${randomUUID().slice(0, 8)}`);
-  expect((await crawl(inn.page, ["/calendar", "/map", "/explore", "/search", "/world", "/account", "/post", `/e/${e.id}`, `/post/${e.id}`, "/api/me/export"])).broken).toEqual([]);
+  expect((await crawl(inn.page, ["/calendar", "/map", "/explore", "/search", "/world", "/account", "/friends", "/notices", "/trip", `/u/${me.id}`, "/post", `/e/${e.id}`, `/e/${e.id}/guests`, `/post/${e.id}`, "/api/me/export"])).broken).toEqual([]);
   await crown(me.id);
   expect((await crawl(inn.page, ["/reports", "/account"])).broken).toEqual([]);
 });
 
-const PAGES = ["/calendar", "/map", "/explore", "/search?q=museum", "/p/marine-drive", "/world", "/world/fr", "/world/in/16", "/post", "/account", "/nothing-here"];
-const OPEN = ["/", "/signin", "/signup", "/credits", "/privacy", "/terms"];
+const PAGES = ["/calendar", "/map", "/explore", "/search?q=museum", "/p/marine-drive", "/world", "/world/fr", "/world/in/16", "/post", "/account", "/friends", "/notices", "/trip", "/nothing-here"];
+const OPEN = ["/", "/signin", "/signup", "/credits", "/privacy", "/terms", "/forgot", "/reset?token=x", "/confirm?token=x"];
 test("every page is accessible, fits the screen and logs no errors", async ({ browser }) => {
   const { page, problems } = await visitor(browser);
   for (const url of [...OPEN, ...PAGES]) {
