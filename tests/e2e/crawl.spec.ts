@@ -1,14 +1,7 @@
 import { randomUUID } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { expect } from "@playwright/test";
-import { crown, join, post, sql, visitor, test } from "./help";
-
-/** Other tests delete their events and photos, or have them taken down, while these run. A photo that should still be there counts as broken. */
-async function deleted(text: string) {
-  const event = /\/e\/([0-9a-f-]{36})/.exec(text)?.[1], photo = /\/api\/photos\/([0-9a-f-]{36})/.exec(text)?.[1];
-  if (event) return !(await sql("select 1 from events where id = $1 and status = 'approved'", [event])).length;
-  return !!photo && !(await sql("select 1 from photos where url like $1", [`%${photo}%`])).length;
-}
+import { crown, deleted, join, post, visitor, test } from "./help";
 
 /** Follows every link on the site as one kind of visitor. */
 async function crawl(page: import("@playwright/test").Page, starts: string[]) {
