@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useState, useSyncExternalStore, useTransition } from "react";
 import { categoryById, REPORT_REASONS } from "@/lib/catalog";
 import { deleteEvent, reportEvent } from "@/lib/event-actions";
 import { directions, distance } from "@/lib/geo";
-import { when, whenRange } from "@/lib/time";
+import { dayOf, isZone, toLocal, when, whenRange } from "@/lib/time";
 import type { EventItem, EventStatus } from "@/lib/types";
-import { rupees } from "./cards";
+import { price } from "@/lib/money";
 import { Hero, useShare } from "./hero";
 import { CategoryIcon, Icon } from "./icons";
 import { MiniMap } from "./mini-map";
@@ -17,16 +17,19 @@ import { Dialog } from "./ui";
 import { attempt } from "@/lib/online";
 
 export function EventView({ event: e, mine, status = "approved", note, ended }: { event: EventItem; mine?: boolean; status?: EventStatus; note?: string | null; ended?: boolean }) {
-  const { today, away, isSaved, toggle, me, say } = useStore();
+  const { now, away, isSaved, toggle, me, say } = useStore();
   const router = useRouter();
   const share = useShare();
   const [menu, setMenu] = useState(false);
   const [report, setReport] = useState(false);
   const [remove, setRemove] = useState(false);
   const [busy, start] = useTransition();
-  useMapPins([eventPin(e, when(e.startsAt, today))]);
+  useMapPins([eventPin(e, when(e, dayOf(now, e.tz)))]);
   const d = away(e);
   const on = isSaved(e.id);
+  // Only the browser knows the visitor's own time zone.
+  const zone = useSyncExternalStore(() => () => {}, () => Intl.DateTimeFormat().resolvedOptions().timeZone, () => e.tz);
+  const yours = isZone(zone) && toLocal(e.startsAt, zone) !== toLocal(e.startsAt, e.tz) && when({ ...e, tz: zone }, dayOf(now, zone));
   const live = status === "approved";
   return (
     <article className="detail">
@@ -34,16 +37,17 @@ export function EventView({ event: e, mine, status = "approved", note, ended }: 
         menu={<button type="button" className="round glass" onClick={() => setMenu(true)} aria-label="More options" aria-haspopup="dialog"><Icon name="more" /></button>} />
       <h1>{e.title}</h1>
       <p className="facts">
-        <span><Icon name="calendar" size={18} />{whenRange(e.startsAt, e.endsAt, today)}</span>
+        <span><Icon name="calendar" size={18} />{whenRange(e, dayOf(now, e.tz))}</span>
         {e.interested > 0 && <span><Icon name="flame" size={18} />{e.interested} interested</span>}
         {d !== null && <span><Icon name="pin" size={18} />{distance(d)}</span>}
       </p>
+      {yours && <p className="hint">Local time in {e.city}. That&apos;s {yours} for you.</p>}
       {!live && <p className="notice">This event isn&apos;t public.{note && <><br />{note}</>}</p>}
       {ended && <p className="notice">This event has finished.</p>}
-      <div className="row-card"><span className="row-icon"><CategoryIcon id={e.category} size={28} /></span><span><b>Posted by {e.host}</b><small>{categoryById(e.category).name} · {rupees(e.price)}</small></span></div>
+      <div className="row-card"><span className="row-icon"><CategoryIcon id={e.category} size={28} /></span><span><b>Posted by {e.host}</b><small>{categoryById(e.category).name} · {price(e.price, e.currency)}</small></span></div>
       <div className="row-card">
         <span className="row-icon"><Icon name="pin" size={28} /></span>
-        <span>{e.placeId ? <Link href={`/p/${e.placeId}`}><b>{e.venue}</b></Link> : <b>{e.venue}</b>}<small>{e.address}</small></span>
+        <span>{e.placeId ? <Link href={`/p/${e.placeId}`}><b>{e.venue}</b></Link> : <b>{e.venue}</b>}<small>{e.address}{!e.address.includes(e.city) && `, ${e.city}`}{!e.address.includes(e.country) && `, ${e.country}`}</small></span>
         <a className="round" href={directions(e)} target="_blank" rel="noopener noreferrer" aria-label={`Directions to ${e.venue} (opens Google Maps)`}><Icon name="arrow" /></a>
       </div>
       <h2>Details</h2>
