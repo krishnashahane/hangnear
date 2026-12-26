@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
-  boolean, char, check, doublePrecision, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid,
+  bigint, boolean, char, check, doublePrecision, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid,
 } from "drizzle-orm/pg-core";
 
 const time = (name: string) => timestamp(name, { withTimezone: true });
@@ -12,7 +12,7 @@ export const user = pgTable("user", {
   email: text("email").notNull().unique(),
   emailVerified: boolean("email_verified").notNull().default(false),
   image: text("image"),
-  role: text("role", { enum: ["member", "owner"] }).notNull().default("member"),
+  role: text("role", { enum: ["member", "moderator", "owner"] }).notNull().default("member"),
   lockedUntil: time("locked_until"),
   /** Given by the site owner to hosts they have checked. */
   verifiedHost: boolean("verified_host").notNull().default(false),
@@ -22,7 +22,7 @@ export const user = pgTable("user", {
   findable: boolean("findable").notNull().default(false),
   createdAt: time("created_at").notNull().defaultNow(),
   updatedAt: time("updated_at").notNull().defaultNow(),
-}, (t) => [check("user_role", sql`${t.role} in ('member','owner')`)]);
+}, (t) => [check("user_role", sql`${t.role} in ('member','moderator','owner')`)]);
 
 export const session = pgTable("session", {
   id: text("id").primaryKey(),
@@ -283,3 +283,68 @@ export const answers = pgTable("answers", {
   value: jsonb("value").notNull(),
   fetchedAt: time("fetched_at").notNull().defaultNow(),
 });
+
+/* Security */
+/** Keys that lock stored secrets. Each is itself locked with the root key, which is never in the database. */
+export const vaultKeys = pgTable("vault_keys", {
+  id: text("id").primaryKey(),
+  locked: text("locked").notNull(),
+  createdAt: time("created_at").notNull().defaultNow(),
+  retiredAt: time("retired_at"),
+}, (t) => [uniqueIndex("vault_one_active").on(sql`(true)`).where(sql`${t.retiredAt} is null`)]);
+
+/** Authenticator apps. The secret is locked; recovery codes are kept only as keyed hashes. */
+export const mfa = pgTable("mfa", {
+  userId: text("user_id").primaryKey().references(() => user.id, { onDelete: "cascade" }),
+  secret: text("secret").notNull(),
+  recovery: jsonb("recovery").$type<string[]>().notNull().default([]),
+  /** Not in force until a first code proves the app is set up. */
+  confirmedAt: time("confirmed_at"),
+  /** The last 30-second step used, so a code seen over someone's shoulder can't be used again. */
+  lastStep: integer("last_step").notNull().default(0),
+});
+
+/** Append-only. Each line holds the hash of the one before; the database refuses changes and deletions. */
+export const auditLog = pgTable("audit_log", {
+  seq: bigint("seq", { mode: "number" }).primaryKey(),
+  at: time("at").notNull(),
+  action: text("action").notNull(),
+  /** A keyed code, not an account id: it can't be traced to a person once their account is gone. */
+  actor: text("actor"),
+  detail: jsonb("detail").$type<Record<string, string | number | boolean>>().notNull(),
+  prev: text("prev").notNull(),
+  hash: text("hash").notNull(),
+}, (t) => [index("audit_action").on(t.action, t.at)]);
+
+/** Signed statements of how long the log was and how it ended. */
+export const auditSeals = pgTable("audit_seals", {
+  seq: bigint("seq", { mode: "number" }).primaryKey(),
+  hash: text("hash").notNull(),
+  at: time("at").notNull(),
+  key: text("key").notNull(),
+  signature: text("signature").notNull(),
+});
+
+/** Browsers an account has signed in from, as a keyed hash of a random cookie. */
+export const devices = pgTable("devices", {
+  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  hash: text("hash").notNull(),
+  lastAt: time("last_at").notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.userId, t.hash] })]);
+
+/** How often something happened each hour, with nothing about who. */
+export const signals = pgTable("signals", {
+  kind: text("kind").notNull(),
+  hour: time("hour").notNull(),
+  n: integer("n").notNull(),
+}, (t) => [primaryKey({ columns: [t.kind, t.hour] })]);
+
+export const alerts = pgTable("alerts", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  key: text("key").notNull().unique(),
+  what: text("what").notNull(),
+  createdAt: time("created_at").notNull().defaultNow(),
+  resolvedAt: time("resolved_at"),
+});
+/** Emergency switches, such as "lockdown". */
+export const switches = pgTable("switches", { name: text("name").primaryKey(), on: boolean("on").notNull(), at: time("at").notNull().defaultNow() });
