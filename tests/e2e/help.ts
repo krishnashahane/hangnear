@@ -1,5 +1,5 @@
 import { randomInt, randomUUID } from "node:crypto";
-import { type Browser, type BrowserContext, expect, type Page, test } from "@playwright/test";
+import { test as base, type Browser, type BrowserContext, expect, type Page } from "@playwright/test";
 import { Client } from "pg";
 import sharp from "sharp";
 
@@ -21,7 +21,10 @@ export async function sql<T extends object>(text: string, values: unknown[] = []
 const CANCELLED = [/^TypeError: Load failed$/, /^Error: Worker failed to load\. Check that the worker URL is correct\.$/];
 
 const open: BrowserContext[] = [];
-test.afterEach(async () => { await Promise.all(open.splice(0).map((c) => c.close())); });
+/** Closes every visitor after every test. A plain afterEach here would only run for the first test file a worker loads. */
+export const test = base.extend<{ tidy: void }>({
+  tidy: [async ({}, use) => { await use(); await Promise.all(open.splice(0).map((c) => c.close())); }, { auto: true }],
+});
 
 /** A separate visitor with their own cookies and address. */
 export async function visitor(browser: Browser) {
