@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
 import { Pool } from "pg";
-import { outside } from "./test-outside";
+import { mailbox, outside } from "./test-outside";
 import { loadWorld } from "./world";
 
 const port = Number(process.env.TEST_DB_PORT ?? 55432);
@@ -15,4 +15,5 @@ const file = (f: string) => readFileSync(`tests/world/${f}.txt`, "utf8");
 await loadWorld(pool, { countries: file("countries"), states: file("states"), cities: file("cities") }); // a pocket-sized world
 await pool.end();
 outside(port + 1);
+mailbox(Number(process.env.MAIL_PORT ?? 55434));
 console.log(`test database ready on ${port}`);
