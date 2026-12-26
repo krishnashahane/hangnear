@@ -1,13 +1,27 @@
-/** Every hangnear city is on India Standard Time, which has no daylight saving. */
-const IST = 330 * 60_000;
 const DAY = 86_400_000;
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
-const shifted = (d: Date | string | number) => new Date(new Date(d).getTime() + IST);
+const formats = new Map<string, Intl.DateTimeFormat>();
+function format(tz: string) {
+  let f = formats.get(tz);
+  if (!f) {
+    f = new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    formats.set(tz, f);
+  }
+  return f;
+}
+export const isZone = (tz: unknown): tz is string => { try { return typeof tz === "string" && !!format(tz); } catch { return false; } };
+
+/** Moves a moment so that its UTC fields read as the wall clock in that time zone. */
+function wall(d: Date | string | number, tz: string) {
+  const p: Record<string, string> = {};
+  for (const x of format(tz).formatToParts(new Date(d))) p[x.type] = x.value;
+  return new Date(Date.UTC(+p.year!, +p.month! - 1, +p.day!, +p.hour!, +p.minute!, +p.second!));
+}
 const noon = (day: string) => new Date(`${day}T12:00:00Z`);
 
-export const dayOf = (d: Date | string | number) => shifted(d).toISOString().slice(0, 10);
+export const dayOf = (d: Date | string | number, tz: string) => wall(d, tz).toISOString().slice(0, 10);
 export const isDay = (s: unknown): s is string => typeof s === "string" && /^\d{4}-\d\d-\d\d$/.test(s) && !isNaN(noon(s).getTime()) && noon(s).toISOString().startsWith(s);
 export const addDays = (day: string, n: number) => new Date(noon(day).getTime() + n * DAY).toISOString().slice(0, 10);
 export const daysBetween = (a: string, b: string) => Math.round((noon(b).getTime() - noon(a).getTime()) / DAY);
@@ -21,8 +35,8 @@ export const weekOf = (day: string) => {
 };
 export const longDay = (day: string) => `${WEEKDAYS[weekday(day)]}, ${dayNumber(day)} ${MONTHS[noon(day).getUTCMonth()]}`;
 
-export function clock(d: string | Date) {
-  const s = shifted(d), h = s.getUTCHours(), m = s.getUTCMinutes();
+export function clock(d: string | Date, tz: string) {
+  const s = wall(d, tz), h = s.getUTCHours(), m = s.getUTCMinutes();
   return `${h % 12 || 12}${m ? `:${String(m).padStart(2, "0")}` : ""} ${h < 12 ? "AM" : "PM"}`;
 }
 
@@ -34,22 +48,35 @@ export function relativeDay(day: string, today: string) {
   return `${dayNumber(day)} ${MONTHS[noon(day).getUTCMonth()]!.slice(0, 3)}`;
 }
 
-export const when = (start: string, today: string) => `${relativeDay(dayOf(start), today)}, ${clock(start)}`;
+/** An event's times are always shown on the clock of the place it happens in. */
+export type Timed = { startsAt: string; endsAt: string; tz: string };
+export const startDay = (e: Timed) => dayOf(e.startsAt, e.tz);
+export const startClock = (e: Timed) => clock(e.startsAt, e.tz);
+export const when = (e: Timed, today: string) => `${relativeDay(startDay(e), today)}, ${startClock(e)}`;
 
-export function whenRange(start: string, end: string, today: string) {
-  const a = dayOf(start), b = dayOf(end);
-  return a === b || (daysBetween(a, b) === 1 && shifted(end).getUTCHours() < 6)
-    ? `${relativeDay(a, today)}, ${clock(start)} – ${clock(end)}`
-    : `${relativeDay(a, today)}, ${clock(start)} – ${relativeDay(b, today)}, ${clock(end)}`;
+export function whenRange(e: Timed, today: string) {
+  const a = startDay(e), b = dayOf(e.endsAt, e.tz), end = clock(e.endsAt, e.tz);
+  return a === b || (daysBetween(a, b) === 1 && wall(e.endsAt, e.tz).getUTCHours() < 6)
+    ? `${relativeDay(a, today)}, ${startClock(e)} – ${end}`
+    : `${relativeDay(a, today)}, ${startClock(e)} – ${relativeDay(b, today)}, ${end}`;
 }
 
-/** Reads what a datetime-local box holds as Indian time. */
-export const fromLocal = (s: string) => new Date(`${s}:00+05:30`);
-export const toLocal = (d: string | Date) => shifted(d).toISOString().slice(0, 16);
+/** Reads what a datetime-local box holds as that place's time. In the hour a clock change skips, moves on past it. */
+export function fromLocal(s: string, tz: string) {
+  const target = /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(s) ? Date.parse(`${s}:00Z`) : NaN;
+  if (isNaN(target)) return new Date(NaN);
+  const offset = (t: number) => wall(t, tz).getTime() - t;
+  const first = target - offset(target - DAY), second = target - offset(target + DAY);
+  for (const t of [first, second]) if (wall(t, tz).getTime() === target) return new Date(t);
+  return new Date(first);
+}
+export const toLocal = (d: string | Date, tz: string) => wall(d, tz).toISOString().slice(0, 16);
+/** Adds hours to a datetime-local value as written on the clock. */
+export const shiftLocal = (s: string, ms: number) => new Date(Date.parse(`${s}:00Z`) + ms).toISOString().slice(0, 16);
 
 /** True if the event is on at any point during that day. A late night ending before 6 AM belongs to the evening before. */
-export function onDay(e: { startsAt: string; endsAt: string }, day: string) {
-  const first = dayOf(e.startsAt);
-  const last = dayOf(new Date(e.endsAt).getTime() - 6 * 3_600_000);
+export function onDay(e: Timed, day: string) {
+  const first = startDay(e);
+  const last = dayOf(new Date(e.endsAt).getTime() - 6 * 3_600_000, e.tz);
   return day === first || (day > first && day <= last);
 }
