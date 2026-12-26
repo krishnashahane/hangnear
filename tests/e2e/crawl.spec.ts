@@ -39,12 +39,12 @@ test("no broken links for anyone", async ({ browser }, info) => {
   const inn = await visitor(browser);
   const me = await join(inn.page);
   const e = await post(inn.page, `Crawl ${randomUUID().slice(0, 8)}`);
-  expect((await crawl(inn.page, ["/calendar", "/map", "/explore", "/search", "/account", "/post", `/e/${e.id}`, `/post/${e.id}`, "/api/me/export"])).broken).toEqual([]);
+  expect((await crawl(inn.page, ["/calendar", "/map", "/explore", "/search", "/world", "/account", "/post", `/e/${e.id}`, `/post/${e.id}`, "/api/me/export"])).broken).toEqual([]);
   await crown(me.id);
   expect((await crawl(inn.page, ["/reports", "/account"])).broken).toEqual([]);
 });
 
-const PAGES = ["/calendar", "/map", "/explore", "/search?q=museum", "/p/marine-drive", "/post", "/account", "/nothing-here"];
+const PAGES = ["/calendar", "/map", "/explore", "/search?q=museum", "/p/marine-drive", "/world", "/world/fr", "/world/in/16", "/post", "/account", "/nothing-here"];
 const OPEN = ["/", "/signin", "/signup", "/credits", "/privacy", "/terms"];
 test("every page is accessible, fits the screen and logs no errors", async ({ browser }) => {
   const { page, problems } = await visitor(browser);
