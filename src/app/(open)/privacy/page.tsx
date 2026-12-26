@@ -17,11 +17,13 @@ export default function Page() {
       <h2>What others can see</h2>
       <p>Your name appears on events you post. Your email never does. People see how many are interested in an event, not who. The site owner can read reports.</p>
       <h2>Location</h2>
-      <p>If you share your location, it is used on your device to show distances and is never sent to us. The map does load tiles for the area you are looking at from OpenFreeMap, which can see your internet address and that area.</p>
+      <p>&ldquo;Show distances from me&rdquo; uses your location on your device only. &ldquo;Explore around me&rdquo; sends us your area, rounded to about 1 km, and it is kept in a cookie on your device, not in your account. Until you choose a place, we guess your city from your internet address and don&apos;t store that guess. The map does load tiles for the area you are looking at from OpenFreeMap, which can see your internet address and that area.</p>
+      <h2>Other services</h2>
+      <p>Photos of famous places load from Wikimedia, which can see your internet address. When you press &ldquo;Search streets and addresses&rdquo;, our server passes the words you typed and your rough area to Photon, without your name or address. We keep the words and the answer for about 30 days, not linked to you, so we don&apos;t have to ask again.</p>
       <h2>Photos</h2>
       <p>We redraw every photo you upload, which removes hidden details such as where it was taken. A photo&apos;s web address is long and random, but anyone who has it can open the photo without signing in.</p>
       <h2>Cookies</h2>
-      <p>One keeps you signed in and one remembers your city. There are no advertising or tracking cookies.</p>
+      <p>One keeps you signed in and one remembers the place you are exploring. There are no advertising or tracking cookies.</p>
       <h2>Who helps us run this</h2>
       <p>Vercel hosts the site and photos, Neon hosts the database, and OpenFreeMap provides the map. Vercel also keeps short-term technical logs. Directions open in Google Maps only when you tap them.</p>
       <h2>Your choices</h2>
