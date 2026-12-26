@@ -8,7 +8,7 @@ import { eventInput, newPassword, safeNext, timeProblem } from "@/lib/validate";
 const at = (h: number) => toLocal(new Date(Date.now() + h * 3_600_000), "UTC");
 const good = {
   title: "Sunday sketch walk", category: "learning", details: "Bring a pencil and some paper with you.", placeId: null, venue: "Main gate", address: "Shivajinagar",
-  lat: 18.52, lng: 73.85, startsAt: at(24), endsAt: at(26), price: 0, link: "", photoId: "0b9c1d1e-6f0a-4a55-9d3e-2f6a5c1b7e10",
+  lat: 18.52, lng: 73.85, startsAt: at(24), endsAt: at(26), price: 0, spots: null, repeat: null, link: "", photoId: "0b9c1d1e-6f0a-4a55-9d3e-2f6a5c1b7e10",
 };
 const ok = (p: object) => eventInput.safeParse({ ...good, ...p }).success;
 
