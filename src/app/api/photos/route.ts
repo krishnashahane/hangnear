@@ -1,6 +1,6 @@
 import { and, eq, isNull, lt, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { events, photos } from "@/db/schema";
+import { events, memories, photos } from "@/db/schema";
 import { getViewer } from "@/lib/auth";
 import { SITE } from "@/lib/env";
 import { allow } from "@/lib/limit";
@@ -28,7 +28,8 @@ export async function POST(request: Request) {
 
   // Photos uploaded but never used on an event are cleared after a day.
   const stale = await db.delete(photos).where(and(eq(photos.ownerId, me.id), lt(photos.createdAt, sql`now() - interval '1 day'`),
-    isNull(db.select({ id: events.id }).from(events).where(eq(events.photoId, photos.id)).limit(1)))).returning({ url: photos.url, thumbUrl: photos.thumbUrl });
+    isNull(db.select({ id: events.id }).from(events).where(eq(events.photoId, photos.id)).limit(1)),
+    isNull(db.select({ id: memories.id }).from(memories).where(eq(memories.photoId, photos.id)).limit(1)))).returning({ url: photos.url, thumbUrl: photos.thumbUrl });
   await discard(stale);
   return Response.json({ id: row!.id, url: saved.url, color: pic.color });
 }
