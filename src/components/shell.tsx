@@ -23,7 +23,11 @@ const useWide = () => useSyncExternalStore(
   () => matchMedia(WIDE).matches, () => false,
 );
 
-export function AppShell({ nonce, children }: { nonce?: string; children: React.ReactNode }) {
+/** The key this document was opened with. Later replies from the server carry newer ones, which the browser would refuse. */
+const useNonce = (first?: string) => useSyncExternalStore(() => () => {}, () => document.querySelector<HTMLScriptElement>("script[nonce]")?.nonce || first, () => first);
+
+export function AppShell({ nonce: given, children }: { nonce?: string; children: React.ReactNode }) {
+  const nonce = useNonce(given);
   const path = usePathname();
   useVisits(path);
   const wide = useWide();
