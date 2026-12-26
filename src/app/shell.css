@@ -52,3 +52,23 @@
 
 .open { min-height: 100dvh; padding: calc(18px + env(safe-area-inset-top)) 20px 40px; } .open main { outline: 0; }
 .open-brand { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font: 700 22px var(--font-head); letter-spacing: -.02em; text-decoration: none; }
+
+/* Choosing anywhere in the world */
+.city { min-width: 0; } .city > span:last-child { min-width: 0; } .top-end, .city-pin, .city b svg { flex: none; }
+.city-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; max-width: 260px; }
+.where { display: grid; gap: 12px; } .where .search-box { box-shadow: inset 0 0 0 1px var(--line); margin: 0; }
+.where-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.where-list button, .where-list a { display: flex; align-items: center; gap: 13px; width: 100%; padding: 8px 12px 8px 8px; border-radius: 20px; background: var(--card); text-align: left; text-decoration: none; }
+.where-list button:hover, .where-list a:hover { background: #faf6f2; }
+.where-list .row-icon { width: 44px; height: 44px; border-radius: 15px; flex: none; } .where-list span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.where-list b { display: block; line-height: 1.25; } .where-list small { color: var(--soft); font-size: 14px; }
+.streets { display: grid; gap: 8px; }
+.world { max-width: 980px; margin: 0 auto; } .back { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.tiles a, .tiles button { display: flex; flex-direction: column; justify-content: center; width: 100%; height: 100%; min-height: 54px; padding: 9px 16px; border-radius: 19px; background: var(--card); text-align: left; text-decoration: none; font-weight: 620; line-height: 1.25; overflow-wrap: anywhere; transition: transform .2s var(--ease); }
+.tiles a:hover, .tiles button:hover { background: #fff7e6; } .tiles a:active, .tiles button:active { transform: scale(.97); } .tiles small { color: var(--soft); font-weight: 500; }
+.finding { padding: 18px 4px; }
+.explore-here { position: absolute; z-index: 5; top: 18px; left: 50%; transform: translateX(-50%); box-shadow: var(--shadow); }
+.spot { position: absolute; z-index: 7; left: 16px; right: 76px; bottom: 46px; max-width: 400px; display: grid; grid-template-columns: 1fr auto; gap: 10px; padding: 14px 10px 14px 18px; border-radius: 26px; background: var(--card); box-shadow: var(--shadow); }
+.spot b { display: block; font: 700 18px/1.25 var(--font-head); overflow-wrap: anywhere; } .spot small { color: var(--soft); } .spot .wrap { grid-column: 1 / -1; }
+@media (max-width: 999px) { .explore-here { top: 148px; } .spot { bottom: 150px; right: 16px; } }
