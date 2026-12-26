@@ -18,7 +18,7 @@ export default function Page() {
       <h2>Reports</h2>
       <p>Events are public as soon as they are posted, and nobody checks them first. We don&apos;t run these events or check the people behind them. If something looks wrong, use Report on the event. We can remove any event.</p>
       <h2>Staying safe</h2>
-      <p>Meet in public places, tell someone where you are going, and be careful before paying anyone in advance. In an emergency in India, call 112.</p>
+      <p>Meet in public places, tell someone where you are going, and be careful before paying anyone in advance. In an emergency, call the local emergency number.</p>
       <h2>Your content</h2>
       <p>What you post stays yours. You let us show it on hangnear until you delete it.</p>
       <h2>No promises</h2>
