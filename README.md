@@ -7,8 +7,15 @@ Things to do around you, on a calendar and a map, in any country, city, town or 
 - Calendar, map, explore and search, sharing one set of filters
 - Phone layout with a tab bar; on a PC the list sits beside a live map
 - Search understands phrases such as "free this weekend"
+- Friends, follows and blocking; friends can see what you're into, if you let them
+- Say you're going, with limited spots, a waitlist, QR tickets and door check-in
+- Repeating events, and a group chat that closes a day after the event
+- Reminders a day and an hour before, and when an event changes or is cancelled
+- Photo memories and ratings from people who were there, and a badge for checked hosts
+- Trip planning by city and dates, and weekend picks based on what you like
+- Email confirmation and password reset, once a mail account is connected
 - You need a free account to look around
-- Any member can post an event and it is public straight away; members can report one, and the owner can take it down
+- Any member can post an event and it is public straight away; members can report one, several reports hide it, and the owner decides
 - Swear words, sexual words and slurs can't be posted, and using one locks the account for two minutes
 - About 238,000 cities and towns, searchable in any alphabet, plus street search and a map you can tap anywhere
 - Times and prices are always in the event's own time zone and currency
