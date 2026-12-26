@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
-import { crown, join, post, sql, visitor } from "./help";
+import { expect } from "@playwright/test";
+import { crown, join, post, sql, visitor, test } from "./help";
 
 /** Other tests delete their events and photos while these run. A photo that should still be there counts as broken. */
 async function deleted(text: string) {
