@@ -1,0 +1,35 @@
+.landing { min-height: 100dvh; display: grid; grid-template-rows: 1fr auto; background: var(--night); color: #f5eee7; overflow-x: clip; }
+.landing main { display: grid; gap: 34px; align-items: center; justify-items: center; padding: calc(36px + env(safe-area-inset-top)) 24px 20px; outline: 0; }
+.pitch { text-align: center; max-width: 520px; display: grid; gap: 18px; justify-items: center; }
+.wordmark { display: flex; align-items: center; gap: 10px; font: 800 38px/1 var(--font-head); letter-spacing: -.045em; }
+.pitch h1 { font-size: clamp(36px, 5.400vw, 66px); line-height: 1.02; letter-spacing: -.035em; }
+.lede { color: #c5bcb3; font-size: 18px; max-width: 40ch; }
+.cta { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.btn.ghost { background: none; box-shadow: inset 0 0 0 1.500px #6d665f; }
+.cities, .landing footer { color: #a49c94; font-size: 15px; }
+.bye { background: #ffffff1a; padding: 12px 18px; border-radius: 18px; }
+.landing footer { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 22px; padding: 16px 20px calc(20px + env(safe-area-inset-bottom)); }
+.landing footer a { text-decoration: none; padding: 10px 0; } .landing footer a:hover { color: #fff; }
+.deck-wrap { perspective: 1400px; display: grid; justify-items: center; gap: 26px; padding: 0 20px; }
+.deck { position: relative; width: 310px; height: 640px; transform-style: preserve-3d; touch-action: pan-y; }
+.phone { position: absolute; inset: 0; border-radius: 48px; overflow: hidden; background: #000; color: var(--ink); display: flex; flex-direction: column; box-shadow: 0 0 0 1px #ffffff26, 0 40px 80px #000a; cursor: grab; user-select: none; }
+.phone:active { cursor: grabbing; }
+.p-body { flex: 1; min-height: 0; overflow: hidden; background: var(--paper); border-radius: 0 0 38px 38px; padding: 26px 16px 0; position: relative; }
+.p-top { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; position: relative; z-index: 1; } .p-top .city-pin { width: 42px; height: 42px; border-radius: 15px; }
+.p-top b { display: block; font: 700 17px/1.1 var(--font-head); } .phone small { display: block; color: var(--soft); font-size: 12px; }
+.phone h3 { font-size: 18px; margin: 16px 0 10px; }
+.p-week { display: flex; justify-content: space-between; text-align: center; } .p-week b { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; margin-top: 4px; } .p-week [data-on="true"] b { background: var(--ink); color: #fff; }
+.p-sheet { background: #fff; border-radius: 34px 34px 0 0; margin: 16px -16px 0; padding: 12px 14px 60px; text-align: center; } .p-sheet > i { display: block; width: 34px; height: 4px; border-radius: 2px; background: #ddd2c8; margin: auto; } .p-sheet > p { color: var(--soft); font-size: 13px; margin-bottom: 6px; }
+.p-row { display: flex; gap: 12px; align-items: center; text-align: left; padding: 7px; background: #fff; border-radius: 22px; margin-bottom: 6px; } .p-row img { width: 60px; height: 60px; border-radius: 18px; object-fit: cover; } .p-row b { font-size: 14.500px; line-height: 1.2; display: block; }
+.p-tabs { display: flex; justify-content: space-around; padding: 12px 8px 20px; color: #a49c94; font-size: 11px; font-weight: 600; } .p-tabs span { display: grid; justify-items: center; gap: 3px; } .p-tabs [data-on="true"] { color: #fff; } .p-tabs [data-on="true"] svg { color: var(--sun); }
+.p-chips { display: flex; flex-wrap: wrap; gap: 6px; max-height: 76px; overflow: hidden; } .p-chips span { display: flex; gap: 5px; align-items: center; background: #fff; border-radius: 14px; padding: 8px 10px; font-size: 12.500px; font-weight: 620; }
+.p-posters { display: flex; gap: 8px; margin-right: -80px; } .p-posters span { position: relative; width: 122px; height: 146px; border-radius: 24px; overflow: hidden; flex: none; color: #fff; } .p-posters img { width: 100%; height: 100%; object-fit: cover; } .p-posters span::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#0000 40%, #000b); } .p-posters b { position: absolute; z-index: 1; left: 11px; right: 8px; bottom: 10px; font-size: 13px; line-height: 1.15; }
+.p-map { background: #f7f0e9 url("/landing-map.webp") 0 0 / 100% 100%; } .p-pin { position: absolute; translate: -50% -25px; display: grid; justify-items: center; gap: 3px; width: 96px; text-align: center; } .p-pin img { width: 50px; height: 50px; border-radius: 16px; border: 3px solid #fff; box-shadow: 0 4px 12px #0003; } .p-pin b { font-size: 11.500px; line-height: 1.15; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff; } .p-map em { position: absolute; left: 22px; bottom: 9px; font-size: 9px; font-style: normal; color: #6b645e; }
+.p-place { border-radius: 0; background: linear-gradient(var(--tint), var(--tint) 10%, var(--paper) 42%); text-align: center; padding-top: 34px; } .p-place > img { width: 210px; height: 210px; object-fit: cover; border-radius: 40px; margin: 0 auto; box-shadow: var(--shadow); } .p-place h3 { font-size: 25px; margin-bottom: 4px; } .p-place > p { color: var(--soft); font-size: 13px; }
+.p-quick { display: flex; gap: 8px; margin: 16px 0; } .p-quick span { flex: 1; display: grid; justify-items: center; gap: 3px; background: #fff; border-radius: 22px; padding: 11px; font-size: 13px; font-weight: 650; } .p-place > .p-about { text-align: left; font-size: 13.500px; margin-bottom: 14px; } .p-minimap { height: 160px; border-radius: 26px; background: url("/landing-map.webp") center / cover; display: grid; place-items: center; }
+.deck-dots { display: flex; } .deck-dots button { width: 36px; height: 44px; display: grid; place-items: center; } .deck-dots button::before { content: ""; width: 9px; height: 9px; border-radius: 5px; background: #6d665f; transition: width .3s var(--ease), background .3s; } .deck-dots [aria-pressed="true"]::before { width: 26px; background: var(--sun); }
+@media (min-width: 900px) {
+  .landing main { grid-template-columns: 1.150fr 1fr; padding: 30px clamp(40px, 7vw, 130px); gap: 60px; }
+  .pitch { justify-self: end; text-align: left; justify-items: start; } .cta { justify-content: flex-start; }
+}
+@media (min-width: 900px) and (min-height: 860px) { .deck { width: 344px; height: 710px; } }
