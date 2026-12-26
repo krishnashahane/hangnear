@@ -5,6 +5,8 @@ import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { db } from "@/db";
 import { blocks, events, follows, friends, going, interests, user } from "@/db/schema";
+import { allowed } from "./access";
+import { record } from "./audit";
 import { getViewer, mustConfirm } from "./auth";
 import { allow } from "./limit";
 import { findPlace } from "./outside";
@@ -108,9 +110,10 @@ export async function setPrivacy(what: "shareActivity" | "findable", on: boolean
 
 /** Site owner only: marks a host as checked. */
 export async function setVerified(id: string, on: boolean): Promise<Result> {
-  const me = await getViewer();
-  if (!me?.owner) return fail("You don't have access to that.");
+  const { me, no } = await allowed("host.verify");
+  if (no) return no;
   if (!isId(id) || typeof on !== "boolean" || await blockedEither(me.id, id)) return GONE;
+  await record("host.verify", me.id, { on });
   await db.update(user).set({ verifiedHost: on }).where(eq(user.id, id));
   return done();
 }
