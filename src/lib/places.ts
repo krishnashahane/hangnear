@@ -1,10 +1,11 @@
 import data from "@/data/places.json";
-import type { CityId, Place } from "./types";
+import { km } from "./geo";
+import type { Place, Point } from "./types";
 
-/** Real public places. Coordinates come from Wikipedia and Wikidata; each photo's author and licence is kept with it. */
-export const PLACES = data as Place[];
+type Row = Omit<Place, "thumb" | "image" | "credit"> & { city: string; photo: NonNullable<Place["credit"]> };
+
+/** Places written up by hand, with coordinates from Wikipedia and Wikidata. Everywhere else comes from Wikipedia directly. */
+export const PLACES = (data as Row[]).map(({ photo, ...p }) => ({ ...p, thumb: `/places/${p.id}-s.webp`, image: `/places/${p.id}.webp`, credit: photo }));
 const byId = new Map(PLACES.map((p) => [p.id, p]));
-export const placeById = (id: string) => byId.get(id) ?? null;
-export const placesIn = (city: CityId) => PLACES.filter((p) => p.city === city);
-export const placePhoto = (id: string) => `/places/${id}.webp`;
-export const placeThumb = (id: string) => `/places/${id}-s.webp`;
+export const placeById = (id: string): Place | null => byId.get(id) ?? null;
+export const placesNear = (at: Point, within: number): Place[] => PLACES.filter((p) => km(p, at) <= within);
