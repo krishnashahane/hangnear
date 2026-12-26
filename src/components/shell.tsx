@@ -28,8 +28,8 @@ export function AppShell({ nonce, children }: { nonce?: string; children: React.
   useVisits(path);
   const wide = useWide();
   const { me } = useStore();
-  const detail = /^\/(e|p)\//.test(path);
-  const split = detail || TABS.some((t) => t.href === path);
+  const detail = /^\/(e|p)\/[^/]+$/.test(path);
+  const split = detail || /^\/u\/[^/]+$/.test(path) || TABS.some((t) => t.href === path);
   const onMap = path === "/map";
   return (
     <MotionConfig reducedMotion="user" nonce={nonce}>
@@ -62,10 +62,11 @@ export function TopBar({ children }: { children?: React.ReactNode }) {
       </button>
       <span className="top-end">
         {children}
+        <Link href="/notices" className="round" aria-label={me?.unread ? `Notifications, ${me.unread} new` : "Notifications"}><Icon name="bell" />{!!me?.unread && <span className="badge" aria-hidden="true">{Math.min(me.unread, 99)}</span>}</Link>
         <Link href="/post" className="round only-small" aria-label="Post an event"><Icon name="plus" /></Link>
         <Link href={me ? "/account" : "/signin"} className="round only-small" aria-label={me ? "Your account" : "Sign in"}>
           {me ? <span className="initial">{[...me.name][0]?.toUpperCase()}</span> : <Icon name="user" />}
-          {!!me?.waiting && <span className="badge"><span className="sr">Reports to read: </span>{me.waiting}</span>}
+          {!!me && me.waiting + me.asks > 0 && <span className="badge"><span className="sr">Waiting for you: </span>{me.waiting + me.asks}</span>}
         </Link>
       </span>
       <Dialog open={open} onClose={() => setOpen(false)} title="Where to?">
