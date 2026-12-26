@@ -31,6 +31,8 @@ jobs:
     strategy: { fail-fast: false, matrix: { app: [chrome, safari] } }
     env:
       APP_SECRET: only-for-automated-checks-not-a-real-secret
+      VAULT_ROOT: b25seS1mb3ItYXV0b21hdGVkLWNoZWNrcy1ub3QtYSE # gitleaks:allow (made up, for tests only)
+      AUDIT_SIGNING_KEY: b25seS1mb3ItYXV0b21hdGVkLWNoZWNrcy1ub3QtYSE # gitleaks:allow (made up, for tests only)
       DATABASE_URL: postgres://postgres:postgres@127.0.0.1:55432/postgres?sslmode=disable
       DATABASE_POOL: 1
       SITE_URL: http://localhost:3000
@@ -54,6 +56,7 @@ jobs:
           pnpm start &
           timeout 60 sh -c 'until curl -sf localhost:3000/calendar -o /dev/null; do sleep 1; done'
       - run: pnpm e2e --workers 2 --project "${{ matrix.app }}-phone" --project "${{ matrix.app }}-pc"
+      - run: pnpm e2e:security --project ${{ matrix.app }}
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: "failed-${{ matrix.app }}", path: test-results, retention-days: 3, if-no-files-found: ignore }
