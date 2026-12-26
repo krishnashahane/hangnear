@@ -95,6 +95,20 @@ test("the map really draws, and its pins open", async ({ browser }) => {
   expect(real).toEqual([]);
 });
 
+test("nothing moves under a finger when the page finishes loading", async ({ browser }) => {
+  const host = await visitor(browser), { page, context } = await visitor(browser);
+  await join(host.page); await join(page);
+  const e = await post(host.page, `Steady ${randomUUID().slice(0, 8)}`);
+  await context.route("**/_next/static/chunks/*.js", async (r) => { await new Promise((ok) => setTimeout(ok, 1500)); await r.continue().catch(() => {}); });
+  await page.goto(`/e/${e.id}`, { waitUntil: "commit" });
+  const going = page.getByRole("button", { name: "I'm going" });
+  await going.waitFor();
+  await expect(page.locator(".yours")).toHaveCount(0); // seen before the app's code arrived
+  const before = await going.boundingBox();
+  await expect(page.locator(".yours")).toContainText("your time");
+  expect(await going.boundingBox()).toEqual(before);
+});
+
 test("a tap the moment an event appears isn't swallowed by the photo's animation", async ({ browser }) => {
   const { page, context } = await visitor(browser);
   await join(page);
