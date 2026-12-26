@@ -15,11 +15,11 @@ export default function Page() {
         <li><b>Attempt counts:</b> a scrambled form of your internet address, email or account number, used to stop password guessing and spam. Old counts are cleared.</li>
       </ul>
       <h2>What others can see</h2>
-      <p>Your name appears on events you post. Your email never does. People see how many are interested in an event, not who. The site owner can read events waiting for review, and reports.</p>
+      <p>Your name appears on events you post. Your email never does. People see how many are interested in an event, not who. The site owner can read reports.</p>
       <h2>Location</h2>
       <p>If you share your location, it is used on your device to show distances and is never sent to us. The map does load tiles for the area you are looking at from OpenFreeMap, which can see your internet address and that area.</p>
       <h2>Photos</h2>
-      <p>We redraw every photo you upload, which removes hidden details such as where it was taken. A photo&apos;s web address is long and random, but anyone who has it can open the photo, even before the event is approved.</p>
+      <p>We redraw every photo you upload, which removes hidden details such as where it was taken. A photo&apos;s web address is long and random, but anyone who has it can open the photo without signing in.</p>
       <h2>Cookies</h2>
       <p>One keeps you signed in and one remembers your city. There are no advertising or tracking cookies.</p>
       <h2>Who helps us run this</h2>
