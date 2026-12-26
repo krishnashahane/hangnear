@@ -10,7 +10,7 @@ export type Place = {
   wikidata: string;
 };
 
-/** What anyone may see about an approved event. */
+/** What anyone may see about a public event. */
 export type EventItem = {
   id: string; city: CityId; category: CategoryId; title: string; details: string;
   placeId: string | null; venue: string; address: string; lat: number; lng: number;
@@ -18,7 +18,7 @@ export type EventItem = {
   photo: string; thumb: string; color: string; host: string; interested: number;
 };
 
-export type EventStatus = "pending" | "approved" | "rejected";
+export type EventStatus = "approved" | "rejected";
 export type MyEvent = EventItem & { status: EventStatus; note: string | null };
-export type Result = { ok: true; id?: string } | { ok: false; error: string; field?: string };
+export type Result = { ok: true; id?: string } | { ok: false; error: string; field?: string; stale?: true };
 export type Point = { lat: number; lng: number };
