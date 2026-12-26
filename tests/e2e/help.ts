@@ -1,0 +1,71 @@
+import { randomInt, randomUUID } from "node:crypto";
+import { type Browser, type BrowserContext, expect, type Page, test } from "@playwright/test";
+import { Client } from "pg";
+import sharp from "sharp";
+
+export const PASSWORD = "monsoon-lantern-42";
+
+/** Talks only to the local test database; refuses anything else. */
+export async function sql<T extends object>(text: string, values: unknown[] = []) {
+  const url = process.env.TEST_DATABASE_URL ?? "postgres://postgres:postgres@127.0.0.1:55432/postgres?sslmode=disable";
+  if (!/@(127\.0\.0\.1|localhost):/.test(url)) throw new Error("Tests only run against a local database");
+  const c = new Client(url);
+  await c.connect();
+  try { return (await c.query<T>(text, values)).rows; } finally { await c.end(); }
+}
+
+/**
+ * Safari alone reports downloads it cancels when a page is left early. These exact messages are ignored there;
+ * the "map really draws" test still fails if the map or its worker is truly broken.
+ */
+const CANCELLED = [/^TypeError: Load failed$/, /^Error: Worker failed to load\. Check that the worker URL is correct\.$/];
+
+const open: BrowserContext[] = [];
+test.afterEach(async () => { await Promise.all(open.splice(0).map((c) => c.close())); });
+
+/** A separate visitor with their own cookies and address. */
+export async function visitor(browser: Browser) {
+  const context = await browser.newContext();
+  open.push(context);
+  const from = Array.from({ length: 4 }, () => randomInt(1, 255)).join(".");
+  await context.route("http://localhost:3000/**", (r) => (r.request().method() === "POST" ? r.continue({ headers: { ...r.request().headers(), "x-forwarded-for": from } }) : r.continue()));
+  const page = await context.newPage();
+  const problems: string[] = [];
+  page.on("pageerror", (e) => problems.push(`${page.url()}: ${e.message}`));
+  const safari = browser.browserType().name() === "webkit";
+  page.on("console", (m) => { if (m.type() === "error" && !(safari && CANCELLED.some((c) => c.test(m.text())))) problems.push(`${page.url()}: ${m.text()} (${m.location().url})`); });
+  return { context, page, problems };
+}
+
+export async function join(page: Page, name = "Asha Test") {
+  const email = `t-${randomUUID()}@test.invalid`;
+  await page.goto("/signup");
+  await page.getByLabel("Name").fill(name);
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await page.getByRole("button", { name: "Create account" }).click();
+  await page.waitForURL("**/calendar");
+  const [row] = await sql<{ id: string }>('select id from "user" where email = $1', [email]);
+  return { email, id: row!.id };
+}
+export const crown = (id: string) => sql("update \"user\" set role = 'owner' where id = $1", [id]);
+export const photo = () => sharp({ create: { width: 900, height: 700, channels: 3, background: { r: randomInt(255), g: 90, b: 60 } } }).jpeg().toBuffer();
+
+export async function post(page: Page, title: string) {
+  await page.goto("/post");
+  await page.getByLabel("Title").fill(title);
+  await page.getByRole("button", { name: "Community" }).click();
+  await page.getByLabel("Details").fill("A friendly get-together for testing. <b>Not bold</b>");
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("heading", { name: "When is it?" }).waitFor();
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByLabel("Place", { exact: true }).selectOption("sarasbaug");
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.locator("input[type=file]").setInputFiles({ name: "p.jpg", mimeType: "image/jpeg", buffer: await photo() });
+  await expect(page.getByAltText("Your event photo")).toBeVisible();
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: "Send for review" }).click();
+  await page.waitForURL("**/account?posted=1");
+  const [e] = await sql<{ id: string; status: string; starts_at: Date }>("select id, status, starts_at from events where title = $1", [title]);
+  return e!;
+}
