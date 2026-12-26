@@ -21,7 +21,7 @@ export function ReportsView({ reports }: { reports: Report[] }) {
       <h1 className="page-title">Reports</h1>
       {!reports.length && <Empty title="All clear"><p>If someone reports an event, it will show up here.</p></Empty>}
       {reports.map((r) => (
-        <article key={r.id} className="panel"><p><b>{r.reason}</b> on <Link className="link" href={`/e/${r.eventId}`}>{r.title}</Link></p>{r.details && <p className="prose">{r.details}</p>}
+        <article key={r.id} className="panel"><p><b>{r.reason}</b> on <Link className="link" href={`/e/${r.eventId}`}>{r.title}</Link>{r.status === "hidden" && " (hidden for now)"}</p>{r.details && <p className="prose">{r.details}</p>}
           <div className="pair"><button type="button" className="btn small light" disabled={busy} onClick={() => close(r.id, false)}>Leave it up</button><button type="button" className="btn small bad" disabled={busy} onClick={() => close(r.id, true)}>Take it down</button></div></article>
       ))}
     </div>
