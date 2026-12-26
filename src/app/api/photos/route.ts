@@ -15,7 +15,8 @@ export async function POST(request: Request) {
   if (Number(request.headers.get("content-length") ?? Infinity) > MAX_BYTES) return no("That photo is too large.", 413);
   if (!(await allow("photo", me.id, 30, 86_400))) return no("That's a lot of photos for one day. Try again tomorrow.", 429);
   const input = Buffer.from(await request.arrayBuffer());
-  if (!input.length || input.length > MAX_BYTES) return no("That photo is too large.", 413);
+  if (!input.length) return no("That photo didn't arrive. Please try again.", 400);
+  if (input.length > MAX_BYTES) return no("That photo is too large.", 413);
 
   let pic;
   try { pic = await clean(input); } catch { return no("Use a JPG, PNG or WebP photo at least 300 pixels wide.", 415); }
