@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { expect, test } from "@playwright/test";
-import { join, openWhere, photo, sql, travel, visitor } from "./help";
+import { expect } from "@playwright/test";
+import { join, openWhere, photo, sql, travel, visitor, test } from "./help";
 
 test("go to another country, look around, and post there in local time and money", async ({ browser }) => {
   const host = await visitor(browser), near = await visitor(browser), far = await visitor(browser);
@@ -12,7 +12,7 @@ test("go to another country, look around, and post there in local time and money
   await expect(p.getByRole("link", { name: /Eiffel Tower/ }).first()).toBeVisible();
   await expect(p.getByText("Example Bank")).toHaveCount(0);
   await expect(p.getByText("Old attack")).toHaveCount(0);
-  await p.getByRole("link", { name: /Louvre/ }).first().click();
+  await p.locator('a[href="/p/w19004"]').first().click(); // the place itself, not an event held there
   await p.waitForURL("**/p/w19004");
   await p.getByRole("tab", { name: "About" }).click();
   await expect(p.getByText("A famous <b>place</b> in Paris.")).toBeVisible(); // shown as text, never as HTML
