@@ -16,10 +16,6 @@ import { eventPin, useMapPins, useStore } from "./store";
 import { Dialog } from "./ui";
 import { attempt } from "@/lib/online";
 
-const STATUS: Record<EventStatus, string> = {
-  pending: "Waiting for review. Only you can see this for now.", approved: "", rejected: "This event isn't public.",
-};
-
 export function EventView({ event: e, mine, status = "approved", note, ended }: { event: EventItem; mine?: boolean; status?: EventStatus; note?: string | null; ended?: boolean }) {
   const { today, away, isSaved, toggle, me, say } = useStore();
   const router = useRouter();
@@ -42,7 +38,7 @@ export function EventView({ event: e, mine, status = "approved", note, ended }: 
         {e.interested > 0 && <span><Icon name="flame" size={18} />{e.interested} interested</span>}
         {d !== null && <span><Icon name="pin" size={18} />{distance(d)}</span>}
       </p>
-      {status !== "approved" && <p className="notice">{STATUS[status]}{note && <><br />{note}</>}</p>}
+      {!live && <p className="notice">This event isn&apos;t public.{note && <><br />{note}</>}</p>}
       {ended && <p className="notice">This event has finished.</p>}
       <div className="row-card"><span className="row-icon"><CategoryIcon id={e.category} size={28} /></span><span><b>Posted by {e.host}</b><small>{categoryById(e.category).name} · {rupees(e.price)}</small></span></div>
       <div className="row-card">
