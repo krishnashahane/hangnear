@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { EventView } from "@/components/event-view";
 import { getViewer } from "@/lib/auth";
-import { findEvent } from "@/lib/data";
+import { findEvent, laterInSeries } from "@/lib/data";
+import { memoriesOf, myRating, wasThere } from "@/lib/after-event";
+import { chatAccess } from "@/lib/chat";
+import { friendsAt } from "@/lib/people";
+import { myRsvp } from "@/lib/rsvp";
 import { needViewer } from "@/lib/guard";
 import { when, dayOf } from "@/lib/time";
 
@@ -23,10 +27,11 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 }
 
 export default async function Page(props: Props) {
-  await needViewer();
+  const me = await needViewer();
   const found = await load(props);
   if (!found) notFound();
   const { event, mine } = found;
   const { status, note, ...item } = event;
-  return <EventView event={item} mine={mine} status={status} note={note} ended={new Date(event.endsAt) < new Date()} />;
+  const [rsvp, friends, series, chat, memories, there, rated] = await Promise.all([myRsvp(item.id, me.id), friendsAt(me.id, [item.id]), item.seriesId ? laterInSeries(item.seriesId, item.startsAt) : [], chatAccess(item.id, me.id), memoriesOf(item.id, me.id), wasThere(item.id, me.id), myRating(item.id, me.id)]);
+  return <EventView event={item} rsvp={rsvp} friends={friends[item.id] ?? []} series={series} chat={!!chat} memories={memories} there={!!there} rated={rated} mine={mine} status={status} note={note} ended={new Date(event.endsAt) < new Date()} />;
 }
