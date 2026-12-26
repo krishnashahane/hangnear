@@ -6,12 +6,12 @@ import { setInterest } from "@/lib/event-actions";
 import { km } from "@/lib/geo";
 import { dayOf } from "@/lib/time";
 import type { Span } from "@/lib/search";
-import type { CategoryId, Area, EventItem, Place, Point } from "@/lib/types";
+import type { CategoryId, Area, EventItem, Follow, Place, Point } from "@/lib/types";
 import { attempt } from "@/lib/online";
 
 export type Pin = { key: string; title: string; sub: string; href: string; thumb: string; lat: number; lng: number; place?: boolean };
-export type Me = { name: string; owner: boolean; waiting: number } | null;
-type Data = { area: Area; fresh: boolean; events: EventItem[]; places: Place[]; saved: string[]; me: Me; today: string; now: number };
+export type Me = { id: string; name: string; owner: boolean; waiting: number; asks: number; unread: number } | null;
+type Data = { area: Area; fresh: boolean; events: EventItem[]; places: Place[]; saved: string[]; follows: Follow[]; withFriends: Record<string, string[]>; me: Me; today: string; now: number };
 
 type Store = Omit<Data, "saved"> & {
   isSaved: (id: string) => boolean;
