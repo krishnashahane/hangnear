@@ -9,9 +9,14 @@ Please use **Security → Report a vulnerability** on this repository, not a pub
 | Area | What is in place |
 |---|---|
 | Access | Nothing inside the app opens without an account; signed-out visitors only get sign-in, sign-up, the policies and photo credits. Every change checks who is asking on the server. You can only edit or delete your own events. The reports page answers "not found" to everyone but the site owner. |
-| Moderation | Swear words, sexual words and slurs are refused in event text and names, including common disguises, and using one signs the person out everywhere and locks the account for two minutes. Events are public to members as soon as they are posted. Members can report an event and the owner can take it down. The poster can delete a taken-down event but not change it back. |
+| Moderation | Swear words, sexual words and slurs are refused in event text and names, including common disguises, and using one signs the person out everywhere and locks the account for two minutes. Events are public to members as soon as they are posted. The same words are refused in group chats. Members can report an event and the owner can take it down. Three open reports from accounts at least a day old hide an event until the owner decides. The poster can delete a taken-down event but not change it back. |
+| People | Blocking works both ways and is applied in the database queries: events, profiles, chats, guest lists and friend requests. Emails are never shown. Matching contacts only finds members who agreed to it and confirmed their address, is limited to 10 tries a day, and stores nothing. |
+| Guest lists and chat | Only the host sees the guest list and can check people in. Only the host and people who are going can read or write in the chat, which closes a day after the event. Joining locks the event, so the last spot can't be given twice, and each ticket works once. |
+| Memories and ratings | Only people checked in at the door, or everyone on the list if nobody was checked in, can add photos or rate. The host can't rate their own event. The author, host and owner can remove a photo, which also erases the file. |
+| Notifications | Messages only go to the push services run by browser makers, from a fixed list, so our server can't be pointed at another address. Links in them always stay on hangnear. The reminder timer needs a secret, compared in constant time. |
+| Email | Optional. Reset links work once, for 30 minutes, and sign out every device; the answer is the same whether or not an account exists. Opening a link changes nothing until a button is pressed. Mail always travels encrypted. Once email is on, posting, chatting and friend requests need a confirmed address. |
 | Accounts | Passwords are hashed with scrypt. Sessions live in the database, use HttpOnly cookies, and end on sign-out. Changing a password signs out other devices. |
-| Guessing and spam | Sign-in, sign-up, posting, uploads, reports and saves are all limited, using counters shared by every server. |
+| Guessing and spam | Sign-in, sign-up, posting, uploads, reports, saves, joining, messages, friend requests, follows and blocks are all limited, using counters shared by every server. |
 | Input | Everything is checked against strict rules. Links must be `https`. Database queries are parameterised. Text is never treated as HTML. |
 | Browser | A Content Security Policy with a new key per page blocks injected scripts. Framing is refused and HTTPS is enforced. |
 | Other websites | Changes are refused unless they come from hangnear itself. |
@@ -41,7 +46,7 @@ Found and fixed:
 
 ## Known limits
 
-- **Email addresses are not verified, and there is no emailed password reset**, because no email provider is connected. The owner can reset a password with `pnpm admin password`.
+- **Until a mail account is connected** (`SMTP_URL`, `MAIL_FROM`), email addresses are not verified and there is no emailed password reset. The owner can reset a password with `pnpm admin password`.
 - **Sign-up reveals little but not nothing.** A failed sign-up suggests the address may already have an account. Closing this fully needs email verification.
 - **Nobody checks events before they appear.** The word filter can be dodged with new spellings and can't judge photos. A scam or a rude post stays up until someone reports it and the owner acts. Posting is limited to 20 saves a day for each account.
 - **Wikimedia sees visitors' internet addresses** when photos of famous places load from it.
