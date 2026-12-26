@@ -19,6 +19,8 @@ test("post, discover, save, share and leave", async ({ browser }) => {
   await g.goto("/calendar");
   await g.getByRole("button", { name: "Next day" }).click();
   await expect(g.getByRole("link", { name: title })).toBeVisible();
+  // Each row on Explore shows the first dozen. Starting a little earlier keeps this one ahead of what other tests post.
+  await sql("update events set starts_at = starts_at - interval '10 minutes' where id = $1", [event.id]);
   await g.goto("/explore");
   await expect(g.getByRole("link", { name: title }).first()).toBeAttached();
   await g.goto("/map");
