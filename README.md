@@ -7,7 +7,8 @@ Things to do around you, on a calendar and a map. Pune, Mumbai, Bengaluru and De
 - Calendar, map, explore and search, sharing one set of filters
 - Phone layout with a tab bar; on a PC the list sits beside a live map
 - Search understands phrases such as "free this weekend"
-- Anyone can post an event; the site owner reads each one before it goes public
+- You need a free account to look around
+- Any member can post an event; the site owner reads each one before it goes public
 - No invented events or numbers. The places are real, with [credited photos](https://hangnear.vercel.app/credits)
 
 ## Run it
