@@ -1,5 +1,29 @@
-/** Stand-ins for Wikipedia and the address service, so tests never depend on, or bother, the real ones. */
+/** Stand-ins for Wikipedia, the address service and a mail server, so tests never depend on, or bother, the real ones. */
 import { createServer } from "node:http";
+import { createServer as listen } from "node:net";
+
+const post: { to: string; text: string }[] = [];
+/** Accepts mail and keeps it in memory. Read it at /mail?to= on the other port. */
+export const mailbox = (port: number) => listen((s) => {
+  let to = "", body = "", reading = false, rest = "";
+  const say = (x: string) => s.write(`${x}\r\n`);
+  say("220 test");
+  s.on("error", () => {});
+  s.on("data", (d) => {
+    rest += d.toString();
+    for (let i; (i = rest.indexOf("\r\n")) >= 0;) {
+      const l = rest.slice(0, i); rest = rest.slice(i + 2);
+      if (reading) {
+        if (l !== ".") { body += `${l}\n`; continue; }
+        const text = body.replace(/=\n/g, "").replace(/=([0-9A-F]{2})/g, (_, h: string) => String.fromCharCode(parseInt(h, 16)));
+        post.push({ to, text }); reading = false; body = ""; say("250 ok");
+      } else if (/^DATA/i.test(l)) { reading = true; say("354 go"); }
+      else if (/^RCPT/i.test(l)) { to = /<(.*?)>/.exec(l)?.[1] ?? ""; say("250 ok"); }
+      else if (/^QUIT/i.test(l)) { say("221 bye"); s.end(); }
+      else say("250 ok");
+    }
+  });
+}).listen(port, "127.0.0.1");
 
 const PLACES = [
   { pageid: 9232, title: "Eiffel Tower", description: "Tower in Paris, France", at: [48.8584, 2.2945], file: "Tour_Eiffel.jpg" },
@@ -10,6 +34,7 @@ const PLACES = [
 ];
 export const outside = (port: number) => createServer((q, r) => {
   const u = new URL(q.url!, "http://x"), p = u.searchParams;
+  if (u.pathname === "/mail") { r.setHeader("content-type", "application/json"); r.end(JSON.stringify(post.filter((m) => m.to === p.get("to")).map((m) => m.text))); return; }
   const send = (x: unknown) => { r.setHeader("content-type", "application/json"); r.end(JSON.stringify(x)); };
   if (u.pathname === "/api/") {
     const f = (name: string, lat: number, lng: number, more: object) => ({ geometry: { coordinates: [lng, lat] }, properties: { name, ...more } });
