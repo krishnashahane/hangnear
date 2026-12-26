@@ -27,6 +27,8 @@ export default function Page() {
       <p>If you turn on reminders, your browser gives us an address for sending them, which goes through your browser maker (Google, Apple, Mozilla or Microsoft). The message is encrypted on the way. Turning reminders off or signing out removes it. Notifications in the app are cleared after 60 days. We only email you to confirm your address and about your password.</p>
       <h2>After an event</h2>
       <p>Photo memories can be seen by every member. A rating shows your name on the host&apos;s profile. You can remove your photos, and deleting your account removes both.</p>
+      <h2>Keeping accounts safe</h2>
+      <p>A cookie lets us recognise browsers you have signed in from, so we can warn you about a new one. We keep a security log of things like sign-ins and password changes under a code instead of your name. It can&apos;t be edited, so it stays after you delete your account, but by then nothing links the code to you. If you turn on two-step sign-in, its secret is stored encrypted.</p>
       <h2>Photos</h2>
       <p>We redraw every photo you upload, which removes hidden details such as where it was taken. A photo&apos;s web address is long and random, but anyone who has it can open the photo without signing in.</p>
       <h2>Cookies</h2>
