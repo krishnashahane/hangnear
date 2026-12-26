@@ -10,7 +10,7 @@ import { Icon } from "./icons";
 import { useStore } from "./store";
 import { Dialog, Field } from "./ui";
 
-const LABEL = { pending: "In review", approved: "Public", rejected: "Not approved" } as const;
+const LABEL = { approved: "Public", rejected: "Taken down" } as const;
 type Act = (s: Result | null, f: FormData) => Promise<Result>;
 
 function Form({ act, done, button, bad, children }: { act: Act; done: string; button: string; bad?: boolean; children: (at: (f: string) => string | false) => React.ReactNode }) {
@@ -26,15 +26,14 @@ function Form({ act, done, button, bad, children }: { act: Act; done: string; bu
   );
 }
 
-export function AccountView({ name, email, owner, posted, saved, fresh }: { name: string; email: string; owner: boolean; posted: MyEvent[]; saved: EventItem[]; fresh: boolean }) {
+export function AccountView({ name, email, owner, posted, saved }: { name: string; email: string; owner: boolean; posted: MyEvent[]; saved: EventItem[] }) {
   const { me, say } = useStore();
   const [open, setOpen] = useState<"name" | "password" | "delete" | null>(null);
   const close = () => setOpen(null);
   return (
     <div className="narrow">
       <header className="you"><span className="face">{[...name][0]?.toUpperCase()}</span><div><h1>{name}</h1><p className="hint">{email}</p></div></header>
-      {fresh && <p className="notice good-notice" role="status"><b>Sent for review.</b> It will appear for everyone once it&apos;s approved.</p>}
-      {owner && <Link href="/review" className="row-card"><span className="row-icon"><Icon name="shield" size={28} /></span><span><b>Review queue</b><small>{me?.waiting ? `${me.waiting} waiting for you` : "Nothing waiting"}</small></span><Icon name="right" /></Link>}
+      {owner && <Link href="/reports" className="row-card"><span className="row-icon"><Icon name="shield" size={28} /></span><span><b>Reports</b><small>{me?.waiting ? `${me.waiting} to read` : "Nothing to read"}</small></span><Icon name="right" /></Link>}
       <section className="shelf"><div className="shelf-head"><h2>Interested</h2></div>
         {saved.length ? <ul className="cards">{saved.map((e) => <li key={e.id}><EventCard event={e} /></li>)}</ul> : <Empty title="Nothing saved yet"><p>Tap Interested on an event and it will wait for you here.</p><Link href="/explore" className="btn light">Look around</Link></Empty>}</section>
       <section className="shelf"><div className="shelf-head"><h2>Your events</h2><Link href="/post" className="round" aria-label="Post an event"><Icon name="plus" /></Link></div>
