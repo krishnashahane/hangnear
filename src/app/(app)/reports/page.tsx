@@ -1,0 +1,10 @@
+import type { Metadata } from "next";
+import { ReportsView } from "@/components/reports";
+import { openReports } from "@/lib/data";
+import { needOwner } from "@/lib/guard";
+
+export const metadata: Metadata = { title: "Reports", robots: { index: false } };
+export default async function Page() {
+  await needOwner();
+  return <ReportsView reports={await openReports()} />;
+}
