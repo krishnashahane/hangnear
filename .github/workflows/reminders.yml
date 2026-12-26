@@ -16,3 +16,6 @@ jobs:
         run: |
           test -n "$CRON_SECRET" || { echo "CRON_SECRET is not set"; exit 1; }
           printf 'header = "Authorization: Bearer %s"' "$CRON_SECRET" | curl --config - --fail --silent --show-error --max-time 90 --retry 2 https://hangnear.vercel.app/api/tick
+      - name: Keep a public copy of the audit log's latest signature, outside our own servers
+        if: always()
+        run: curl --fail --silent --show-error --max-time 30 https://hangnear.vercel.app/api/audit
