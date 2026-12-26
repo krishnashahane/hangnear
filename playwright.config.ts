@@ -2,7 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 
 const gl = { launchOptions: { args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] } };
 const desk = { viewport: { width: 1440, height: 900 } };
-const all = /journey|crawl|world/;
+const all = /journey|crawl|world|together|later|mail/;
 /** Expects a production build. Start the test database and the app first, or let CI do it (see README). */
 export default defineConfig({
   testDir: "tests/e2e",
@@ -12,7 +12,7 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   reporter: "line",
-  use: { baseURL: "http://localhost:3000", actionTimeout: 15_000, trace: "retain-on-failure" },
+  use: { baseURL: "http://localhost:3000", actionTimeout: 15_000, trace: "retain-on-failure", /* never where the test events are, so anything shown only to people abroad is tested */ timezoneId: "America/New_York" },
   projects: [
     { name: "chrome-phone", testMatch: all, use: { ...devices["Pixel 7"], ...gl } },
     { name: "chrome-pc", use: { ...devices["Desktop Chrome"], ...desk, ...gl } },
