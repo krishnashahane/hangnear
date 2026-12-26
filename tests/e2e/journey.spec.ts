@@ -1,31 +1,20 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
-import { crown, join, PASSWORD, post, sql, visitor } from "./help";
+import { fill, join, PASSWORD, post, sql, visitor } from "./help";
 
-test("post, approve, discover, save, share and leave", async ({ browser }) => {
+test("post, discover, save, share and leave", async ({ browser }) => {
   const title = `Kite meet ${randomUUID().slice(0, 8)}`;
-  const host = await visitor(browser), owner = await visitor(browser), guest = await visitor(browser);
+  const host = await visitor(browser), guest = await visitor(browser);
   await join(host.page, "Host Person");
   const event = await post(host.page, title);
-  expect(event.status).toBe("pending");
-  await expect(host.page.getByText("Sent for review.")).toBeVisible();
+  expect(event.status).toBe("approved");
+  await expect(host.page.getByText("Everyone can see it now")).toBeVisible();
 
-  // Signed-out visitors only ever get the sign-in page. Members can't see it until it is approved.
+  // Signed-out visitors only ever get the sign-in page. Members see it straight away.
   await guest.page.goto(`/e/${event.id}`);
   await expect(guest.page).toHaveURL(/\/signin\?next=/);
   await expect(guest.page.getByText(title)).toHaveCount(0);
   await join(guest.page, "Guest Person");
-  expect((await guest.page.goto(`/e/${event.id}`))!.status()).toBe(404);
-  await guest.page.goto(`/search?q=${encodeURIComponent(title)}`);
-  await expect(guest.page.getByText("No events match").or(guest.page.getByText("No matches")).or(guest.page.getByText("No events are posted"))).toBeVisible();
-
-  const o = await join(owner.page, "Owner Person");
-  expect((await owner.page.goto("/review"))!.status()).toBe(404);
-  await crown(o.id);
-  await owner.page.goto("/review");
-  await owner.page.getByRole("article").filter({ hasText: title }).getByRole("button", { name: "Approve" }).click();
-  await expect(owner.page.getByText("Approved and public")).toBeVisible();
-
   const g = guest.page;
   await g.goto("/calendar");
   await g.getByRole("button", { name: "Next day" }).click();
@@ -60,7 +49,7 @@ test("post, approve, discover, save, share and leave", async ({ browser }) => {
   expect(await sql("select 1 from events where id = $1", [event.id])).toHaveLength(0);
   expect((await g.goto(`/e/${event.id}`))!.status()).toBe(404);
 
-  const real = [...host.problems, ...owner.problems, ...guest.problems].filter((p) => !/status of 404/.test(p));
+  const real = [...host.problems, ...guest.problems].filter((p) => !/status of 404/.test(p));
   expect(real).toEqual([]);
 });
 
@@ -134,7 +123,7 @@ test("without an account, only signing in and signing up are possible", async ({
   await page.getByRole("link", { name: "Open hangnear" }).click();
   await expect(page).toHaveURL(/\/signin/);
   await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0);
-  for (const u of ["/calendar", "/map", "/explore", "/search?q=museum", "/p/marine-drive", `/e/${randomUUID()}`, "/post", "/account", "/review", "/nothing-here"]) {
+  for (const u of ["/calendar", "/map", "/explore", "/search?q=museum", "/p/marine-drive", `/e/${randomUUID()}`, "/post", "/account", "/reports", "/nothing-here"]) {
     const r = await page.request.get(u, { maxRedirects: 0 });
     expect(r.status(), u).toBe(307);
     expect(r.headers().location, u).toContain("/signin?next=");
@@ -150,4 +139,81 @@ test("without an account, only signing in and signing up are possible", async ({
   await page.getByRole("button", { name: "Create account" }).click();
   await page.waitForURL("**/search?q=museum");
   expect(problems).toEqual([]);
+});
+
+test("an update to hangnear while someone is posting loses nothing", async ({ browser }) => {
+  const { page } = await visitor(browser);
+  await join(page);
+  // The first save carries the name of an action this server has never heard of, as an old page would.
+  await page.route("**/post", (r) => (r.request().method() === "POST" ? r.continue({ headers: { ...r.request().headers(), "next-action": "60" + "0".repeat(40) } }) : r.continue()));
+  const title = `Kept ${randomUUID().slice(0, 8)}`;
+  await fill(page, title);
+  await page.getByRole("button", { name: "Post event" }).click();
+  await expect(page.getByText("Your event is still here")).toBeVisible();
+  await page.unroute("**/post");
+  await expect(page.locator(".preview").getByText(title)).toBeVisible();
+  await page.getByRole("button", { name: "Post event" }).click();
+  await page.waitForURL(/\/e\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
+});
+
+test("text typed before the page has finished waking up is kept", async ({ browser }) => {
+  const { page } = await visitor(browser);
+  await page.route("**/_next/static/**/*.js*", async (r) => { await new Promise((x) => setTimeout(x, 1200)); await r.continue().catch(() => {}); });
+  await page.goto("/signup", { waitUntil: "commit" });
+  await page.getByLabel("Name").fill("Early Bird");
+  await page.waitForFunction(() => Object.keys(document.querySelector("input[name=name]")!).some((k) => k.startsWith("__reactProps")));
+  await page.waitForTimeout(200);
+  await expect(page.getByLabel("Name")).toHaveValue("Early Bird");
+  await page.unroute("**/_next/static/**/*.js*");
+  await join(page);
+  await page.route("**/_next/static/**/*.js*", async (r) => { await new Promise((x) => setTimeout(x, 1200)); await r.continue().catch(() => {}); });
+  await page.goto("/post", { waitUntil: "commit" });
+  await page.getByLabel("Title").fill("Typed very early");
+  await page.waitForFunction(() => Object.keys(document.querySelector("input[name=title]")!).some((k) => k.startsWith("__reactProps")));
+  await expect(page.locator(".preview").getByText("Typed very early")).toBeAttached();
+  await expect(page.getByLabel("Title")).toHaveValue("Typed very early");
+});
+
+test("a bad word stops the post, signs out and locks the account for two minutes", async ({ browser }) => {
+  const { page } = await visitor(browser), other = await visitor(browser);
+  const me = await join(page);
+  const signIn = async (p: typeof page) => { await p.getByLabel("Email").fill(me.email); await p.getByLabel("Password", { exact: true }).fill(PASSWORD); await p.getByRole("button", { name: "Sign in", exact: true }).click(); };
+  const locked = async (word: string) => {
+    await page.waitForURL("**/signin?locked=1");
+    await expect(page.getByRole("alert").filter({ hasText: `“${word}” isn't allowed on hangnear` })).toContainText("locked your account for 2 minutes");
+    const [u] = await sql<{ s: number }>("select extract(epoch from locked_until - now())::int s from \"user\" where id = $1", [me.id]);
+    expect(u!.s).toBeGreaterThan(100); expect(u!.s).toBeLessThanOrEqual(120);
+    expect(await sql("select 1 from session where user_id = $1", [me.id])).toHaveLength(0);
+  };
+  const waitOver = () => sql("update \"user\" set locked_until = now() - interval '1 second' where id = $1", [me.id]);
+  await other.page.goto("/signin"); await signIn(other.page); await other.page.waitForURL("**/calendar");
+
+  await page.goto("/post");
+  await page.getByLabel("Title").fill("Free n*des party");
+  await page.getByRole("button", { name: "Community" }).click();
+  await page.getByLabel("Details").fill("A friendly get-together for testing.");
+  await page.getByRole("button", { name: "Next" }).click();
+  await locked("n*des");
+  await other.page.goto("/calendar"); await expect(other.page).toHaveURL(/signin/); // other devices too
+  await signIn(page);
+  await expect(page.getByText(/Try again in \d+ seconds/)).toBeVisible();
+  await waitOver();
+  await signIn(page); await page.waitForURL("**/calendar");
+
+  // Past the form's own check, the server still says no.
+  const title = `Clean ${randomUUID().slice(0, 8)}`;
+  await fill(page, title);
+  await page.route("**/post", (r) => (r.request().method() === "POST" ? r.continue({ postData: r.request().postData()!.replace(title, "Fucking party") }) : r.continue()));
+  await page.getByRole("button", { name: "Post event" }).click();
+  await locked("fucking");
+  expect(await sql("select 1 from events where owner_id = $1", [me.id])).toHaveLength(0);
+  await waitOver();
+  await signIn(page); await page.waitForURL("**/calendar");
+
+  await page.goto("/account");
+  await page.getByRole("button", { name: "Change name" }).click();
+  await page.getByRole("dialog").getByLabel("Name").fill("Sexy Bitch");
+  await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+  await locked("sexy");
 });
