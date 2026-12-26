@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect } from "@playwright/test";
-import { fill, join, openWhere, PASSWORD, post, sql, visitor, test } from "./help";
+import { deleted, fill, join, openWhere, PASSWORD, post, sql, visitor, test } from "./help";
 
 test("post, discover, save, share and leave", async ({ browser }) => {
   const title = `Kite meet ${randomUUID().slice(0, 8)}`;
@@ -19,6 +19,8 @@ test("post, discover, save, share and leave", async ({ browser }) => {
   await g.goto("/calendar");
   await g.getByRole("button", { name: "Next day" }).click();
   await expect(g.getByRole("link", { name: title })).toBeVisible();
+  // Each row on Explore shows the first dozen. Starting a little earlier keeps this one ahead of what other tests post.
+  await sql("update events set starts_at = starts_at - interval '10 minutes' where id = $1", [event.id]);
   await g.goto("/explore");
   await expect(g.getByRole("link", { name: title }).first()).toBeAttached();
   await g.goto("/map");
@@ -88,6 +90,49 @@ test("the map really draws, and its pins open", async ({ browser }) => {
   const wide = (page.viewportSize()?.width ?? 0) >= 1000;
   if (wide) await expect(page.locator(".pin b")).toHaveText("Gateway of India");
   else { await page.locator(".mini-map").scrollIntoViewIfNeeded(); await expect(page.locator(".mini-map canvas")).toBeVisible({ timeout: 45_000 }); }
+  const real = [];
+  for (const p of problems) if (!(await deleted(p))) real.push(p);
+  expect(real).toEqual([]);
+});
+
+test("nothing moves under a finger when the page finishes loading", async ({ browser }) => {
+  const host = await visitor(browser), { page, context } = await visitor(browser);
+  await join(host.page); await join(page);
+  const e = await post(host.page, `Steady ${randomUUID().slice(0, 8)}`);
+  await context.route("**/_next/static/chunks/*.js", async (r) => { await new Promise((ok) => setTimeout(ok, 1500)); await r.continue().catch(() => {}); });
+  await page.goto(`/e/${e.id}`, { waitUntil: "commit" });
+  const going = page.getByRole("button", { name: "I'm going" });
+  await going.waitFor();
+  await expect(page.locator(".yours")).toHaveCount(0); // seen before the app's code arrived
+  const before = await going.boundingBox();
+  await expect(page.locator(".yours")).toContainText("your time");
+  expect(await going.boundingBox()).toEqual(before);
+});
+
+test("a tap the moment an event appears isn't swallowed by the photo's animation", async ({ browser }) => {
+  const { page, context } = await visitor(browser);
+  await join(page);
+  const e = await post(page, `Quick ${randomUUID().slice(0, 8)}`);
+  for (let i = 0; i < 4; i++) {
+    // Twice with the app's code held back, as on a slow phone: Safari used to ignore taps for as long as that took.
+    if (i === 2) { await page.waitForLoadState("networkidle"); await context.route("**/_next/static/chunks/*.js", async (r) => { await new Promise((ok) => setTimeout(ok, 1200)); await r.continue().catch(() => {}); }); }
+    await page.goto(`/e/${e.id}`, { waitUntil: "commit" });
+    const more = page.locator('button[aria-label="More options"]:enabled');
+    await more.waitFor();
+    const at = (await more.boundingBox())!;
+    await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2); // a bare tap: no waiting for things to settle
+    await expect(page.getByRole("dialog")).toBeVisible();
+  }
+});
+
+test("moving between days still animates cleanly after the server has replied with a newer key", async ({ browser }) => {
+  const { page, problems } = await visitor(browser);
+  await join(page); // and no reload after it: the page keeps the key it was opened with
+  await openWhere(page);
+  await page.getByRole("dialog").getByRole("searchbox").fill("paris france");
+  await page.getByRole("dialog").getByRole("button", { name: /^Paris/ }).first().click();
+  await expect(page.locator("button.city")).toContainText("Paris");
+  for (let i = 0; i < 2; i++) { await page.getByRole("button", { name: "Next day" }).click(); await page.waitForTimeout(500); }
   expect(problems).toEqual([]);
 });
 
@@ -157,6 +202,22 @@ test("an update to hangnear while someone is posting loses nothing", async ({ br
   await page.getByRole("button", { name: "Post event" }).click();
   await page.waitForURL(/\/e\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
+});
+
+test("a tap React turned away while taking over a button is carried out once", async ({ browser }) => {
+  const { page } = await visitor(browser);
+  await join(page);
+  const city = page.getByRole("button", { name: /^Pune/ }).first(), box = page.getByRole("dialog");
+  await city.click(); await expect(box).toBeVisible(); await page.keyboard.press("Escape"); await expect(box).toBeHidden(); // certainly awake
+  await city.evaluate((b) => {
+    const w = window as unknown as { taps: number }; w.taps = 0;
+    b.addEventListener("click", () => w.taps++);
+    document.addEventListener("click", (e) => e.stopPropagation(), { capture: true, once: true }); // what React does to a tap it can't take yet
+  });
+  await city.click();
+  await expect(box).toBeVisible();
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => (window as unknown as { taps: number }).taps)).toBe(1);
 });
 
 test("text typed before the page has finished waking up is kept", async ({ browser }) => {
