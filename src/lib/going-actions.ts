@@ -4,7 +4,9 @@ import { and, eq, isNull, or } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { db } from "@/db";
-import { events, going, messages } from "@/db/schema";
+import { events, going, messages, user } from "@/db/schema";
+import { allowed } from "./access";
+import { record } from "./audit";
 import { getViewer, mustConfirm } from "./auth";
 import { chatAccess } from "./chat";
 import { allow } from "./limit";
@@ -81,6 +83,10 @@ export async function removeMessage(id: string): Promise<Result> {
   if (!me) return SIGN_IN;
   if (!idSchema.safeParse(id).success) return GONE;
   const hosted = db.select({ id: events.id }).from(events).where(and(eq(events.id, messages.eventId), eq(events.ownerId, me.id)));
-  await db.delete(messages).where(and(eq(messages.id, id), me.owner ? undefined : or(eq(messages.userId, me.id), eq(messages.eventId, hosted))));
+  const [m] = await db.select({ by: messages.userId, role: user.role, host: events.ownerId }).from(messages).innerJoin(user, eq(user.id, messages.userId)).innerJoin(events, eq(events.id, messages.eventId)).where(eq(messages.id, id));
+  if (!m) return GONE;
+  const staff = m.by !== me.id && m.host !== me.id && !!(await allowed("content.remove", { role: m.role })).me;
+  if (staff) await record("content.removed", me.id, { kind: "message" });
+  await db.delete(messages).where(and(eq(messages.id, id), staff ? undefined : or(eq(messages.userId, me.id), eq(messages.eventId, hosted))));
   return { ok: true };
 }
