@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { addDays, clock, dayNumber, dayOf, daysBetween, isDay, longDay, monthYear, onDay, relativeDay, weekdayShort, weekOf } from "@/lib/time";
+import { addDays, dayNumber, daysBetween, isDay, longDay, monthYear, onDay, relativeDay, startClock, startDay, weekdayShort, weekOf } from "@/lib/time";
 import { EventCard, Empty, PlacePoster } from "./cards";
 import { FilterChips, useFiltered } from "./filters";
 import { Icon } from "./icons";
@@ -36,8 +36,8 @@ export function CalendarView() {
   });
 
   const { base, shown } = useFiltered(events.filter((e) => onDay(e, day)), false);
-  const next = events.find((e) => dayOf(e.startsAt) > day);
-  useMapPins(shown.length ? shown.map((e) => eventPin(e, clock(e.startsAt))) : places.map(placePin));
+  const next = events.find((e) => startDay(e) > day);
+  useMapPins(shown.length ? shown.map((e) => eventPin(e, startClock(e))) : places.map(placePin));
 
   const first = `${day.slice(0, 7)}-01`;
   const weeks = month
@@ -99,9 +99,9 @@ export function CalendarView() {
               <>
                 <Empty title={base.length ? "Nothing matches those filters" : "Nothing posted for this day yet"}>
                   <p>{base.length ? "Try taking one off." : "Know about something? Put it on the calendar for everyone nearby."}</p>
-                  <div className="pair">{next && <button type="button" className="btn light" onClick={() => go(dayOf(next.startsAt))}>Next: {relativeDay(dayOf(next.startsAt), today)}</button>}<Link href="/post" className="btn">Post an event</Link></div>
+                  <div className="pair">{next && <button type="button" className="btn light" onClick={() => go(startDay(next))}>Next: {relativeDay(startDay(next), today)}</button>}<Link href="/post" className="btn">Post an event</Link></div>
                 </Empty>
-                <div className="shelf"><div className="shelf-head"><h2>Or just go somewhere</h2></div><div className="posters" onPointerDownCapture={(e) => e.stopPropagation()}>{places.slice(0, 8).map((p) => <PlacePoster key={p.id} place={p} />)}</div></div>
+                {places.length > 0 && <div className="shelf"><div className="shelf-head"><h2>Or just go somewhere</h2></div><div className="posters" onPointerDownCapture={(e) => e.stopPropagation()}>{places.slice(0, 8).map((p) => <PlacePoster key={p.id} place={p} />)}</div></div>}
               </>
             )}
           </motion.div>
