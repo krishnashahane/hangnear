@@ -1,9 +1,10 @@
 import "server-only";
-import { and, asc, count, desc, eq, gt, isNull, type SQL, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, inArray, isNull, lt, or, type SQL, sql } from "drizzle-orm";
 import { cache } from "react";
 import { db } from "@/db";
-import { events, interests, photos, reports, user } from "@/db/schema";
+import { areas, events, going, interests, photos, reports, user } from "@/db/schema";
 import { km } from "./geo";
+import { blockedEither, following, notBlocked } from "./people";
 import { inBox } from "./world";
 import { id as idSchema } from "./validate";
 import type { CategoryId, EventItem, MyEvent, Point } from "./types";
@@ -12,7 +13,8 @@ const fields = {
   id: events.id, city: events.city, cc: events.cc, country: events.country, tz: events.tz, currency: events.currency, category: events.category, title: events.title, details: events.details,
   placeId: events.placeId, venue: events.venue, address: events.address, lat: events.lat, lng: events.lng,
   startsAt: events.startsAt, endsAt: events.endsAt, price: events.price, link: events.link,
-  photo: photos.url, thumb: photos.thumbUrl, color: photos.color, host: user.name,
+  photo: photos.url, thumb: photos.thumbUrl, color: photos.color, host: user.name, verified: user.verifiedHost, spots: events.spots, seriesId: events.seriesId,
+  going: sql<number>`(select count(*)::int from ${going} where ${going.eventId} = ${events.id} and ${going.state} = 'going')`,
   interested: sql<number>`(select count(*)::int from ${interests} where ${interests.eventId} = ${events.id})`,
   status: events.status, note: events.note, ownerId: events.ownerId, photoId: events.photoId, updatedAt: events.updatedAt,
 };
@@ -25,7 +27,8 @@ const toItem = (r: Row): EventItem => ({
   id: r.id, city: r.city, cc: r.cc, country: r.country, tz: r.tz, currency: r.currency, category: r.category as CategoryId, title: r.title, details: r.details,
   placeId: r.placeId, venue: r.venue, address: r.address, lat: r.lat, lng: r.lng,
   startsAt: r.startsAt.toISOString(), endsAt: r.endsAt.toISOString(), price: r.price, link: r.link,
-  photo: r.photo, thumb: r.thumb, color: r.color, host: r.host, interested: r.interested,
+  photo: r.photo, thumb: r.thumb, color: r.color, host: r.host, hostId: r.ownerId, verified: r.verified, interested: r.interested,
+  spots: r.spots, going: r.going, seriesId: r.seriesId,
 });
 const toMine = (r: Row): MyEvent => ({ ...toItem(r), status: r.status, note: r.note });
 
@@ -33,13 +36,13 @@ const upcoming = () => and(eq(events.status, "approved"), gt(events.endsAt, new 
 
 /** How far around the chosen spot counts as nearby. */
 export const NEARBY_KM = 50;
-export async function eventsNear(at: Point) {
-  const rows = await select(and(upcoming(), inBox(events.lat, events.lng, at, NEARBY_KM))).orderBy(asc(events.startsAt)).limit(500);
+export async function eventsNear(at: Point, me: string) {
+  const rows = await select(and(upcoming(), notBlocked(me, events.ownerId), inBox(events.lat, events.lng, at, NEARBY_KM))).orderBy(asc(events.startsAt)).limit(500);
   return rows.map(toItem).filter((e) => km(e, at) <= NEARBY_KM);
 }
-export const eventsAtPlace = async (placeId: string) => (await select(and(upcoming(), eq(events.placeId, placeId))).orderBy(asc(events.startsAt)).limit(100)).map(toItem);
-export const eventsIn = async (cc: string, state: string | null) =>
-  (await select(and(upcoming(), eq(events.cc, cc), state ? eq(events.state, state) : undefined)).orderBy(asc(events.startsAt)).limit(24)).map(toItem);
+export const eventsAtPlace = async (placeId: string, me: string) => (await select(and(upcoming(), notBlocked(me, events.ownerId), eq(events.placeId, placeId))).orderBy(asc(events.startsAt)).limit(100)).map(toItem);
+export const eventsIn = async (cc: string, state: string | null, me: string) =>
+  (await select(and(upcoming(), notBlocked(me, events.ownerId), eq(events.cc, cc), state ? eq(events.state, state) : undefined)).orderBy(asc(events.startsAt)).limit(24)).map(toItem);
 /** Upcoming events in each country, for the world page. */
 export const eventCounts = () => db.select({ cc: events.cc, n: count() }).from(events).where(upcoming()).groupBy(events.cc);
 
@@ -54,6 +57,7 @@ export const findEvent = cache(async (id: string, viewerId: string | null, siteO
   if (!r) return null;
   const mine = r.ownerId === viewerId;
   if (r.status !== "approved" && !mine && !siteOwner) return null;
+  if (viewerId && !mine && !siteOwner && await blockedEither(viewerId, r.ownerId)) return null;
   return { event: toMine(mine || siteOwner ? r : { ...r, note: null }), mine, photoId: mine ? r.photoId : null, updatedAt: r.updatedAt.toISOString() };
 });
 
@@ -63,7 +67,7 @@ export async function savedEvents(userId: string) {
   const rows = await db.select(fields).from(events)
     .innerJoin(photos, eq(photos.id, events.photoId)).innerJoin(user, eq(user.id, events.ownerId))
     .innerJoin(interests, and(eq(interests.eventId, events.id), eq(interests.userId, userId)))
-    .where(eq(events.status, "approved")).orderBy(desc(events.startsAt));
+    .where(and(eq(events.status, "approved"), notBlocked(userId, events.ownerId))).orderBy(desc(events.startsAt));
   return rows.map(toItem);
 }
 
@@ -75,4 +79,34 @@ export async function openReports() {
 export async function reportCount() {
   const [r] = await db.select({ n: count() }).from(reports).where(isNull(reports.resolvedAt));
   return r?.n ?? 0;
+}
+
+/** Events this person said they are coming to, soonest first, then past ones. */
+export async function goingEvents(userId: string) {
+  const rows = await db.select({ ...fields, state: going.state }).from(events)
+    .innerJoin(photos, eq(photos.id, events.photoId)).innerJoin(user, eq(user.id, events.ownerId))
+    .innerJoin(going, and(eq(going.eventId, events.id), eq(going.userId, userId)))
+    .where(and(eq(events.status, "approved"), gt(events.endsAt, new Date()))).orderBy(asc(events.startsAt)).limit(200);
+  return rows.map(toItem);
+}
+export const eventsBy = async (hostId: string, me: string) =>
+  (await select(and(upcoming(), eq(events.ownerId, hostId), notBlocked(me, events.ownerId))).orderBy(asc(events.startsAt)).limit(60)).map(toItem);
+export const laterInSeries = async (seriesId: string, after: string) =>
+  (await select(and(upcoming(), eq(events.seriesId, seriesId), gt(events.startsAt, new Date(after)))).orderBy(asc(events.startsAt)).limit(12)).map(toItem);
+
+/** What the hosts, places and towns someone follows have coming up, anywhere in the world. */
+export async function followedEvents(me: string) {
+  const all = await following(me);
+  const of = (k: string) => all.filter((f) => f.kind === k).map((f) => f.target);
+  const hosts = of("host"), places = of("place"), towns = of("city").map((x) => Number(x.slice(1))).filter(Number.isInteger);
+  const any: SQL[] = [];
+  if (hosts.length) any.push(inArray(events.ownerId, hosts));
+  if (places.length) any.push(inArray(events.placeId, places));
+  if (towns.length) any.push(sql`exists (select 1 from ${areas} where ${inArray(areas.id, towns)} and ${areas.name} = ${events.city} and ${areas.cc} = ${events.cc} and ${areas.state} is not distinct from ${events.state})`);
+  if (!any.length) return [];
+  return (await select(and(upcoming(), or(...any), notBlocked(me, events.ownerId))).orderBy(asc(events.startsAt)).limit(60)).map(toItem);
+}
+export async function eventsBetween(at: Point, from: Date, to: Date, me: string) {
+  const rows = await select(and(upcoming(), notBlocked(me, events.ownerId), inBox(events.lat, events.lng, at, NEARBY_KM), lt(events.startsAt, to), gt(events.endsAt, from))).orderBy(asc(events.startsAt)).limit(300);
+  return rows.map(toItem).filter((e) => km(e, at) <= NEARBY_KM);
 }
