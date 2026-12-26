@@ -92,6 +92,7 @@ test("the worldwide search can't be used without an account, abused, or tricked"
   await join(a.page);
   const get = async (q: string) => { const r = await a.context.request.get(`/api/areas?q=${encodeURIComponent(q)}`); return { status: r.status(), areas: (await r.json() as { areas: unknown[] }).areas }; };
   for (const q of ["%", "%%%%", "_____", "' or 1=1 --", "\\", "x".repeat(5000), "\u0000\u0000", ",,,,", "a, , b"]) expect(await get(q), q.slice(0, 10)).toEqual({ status: 200, areas: [] });
+  for (const [q, name] of [["paris france", "Paris"], ["new york united states", "New York"], ["new york usa", "New York"]]) expect((await get(q!)).areas[0], q).toMatchObject({ name: expect.stringContaining(name!) });
   // A broken or made-up cookie falls back to a real place.
   for (const value of ["c999999999", "p999,999", "p1,2,%E2%80%AEevil", "c1;drop", "p48.8,2.3,<script>window.pwned=1</script>"]) {
     await a.context.addCookies([{ name: "area", value: encodeURIComponent(value), url: "http://localhost:3000" }]);
