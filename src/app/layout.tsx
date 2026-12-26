@@ -14,7 +14,7 @@ const head = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-head", 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
   title: { default: "hangnear: what's on around you", template: "%s · hangnear" },
-  description: "Find things to do near you in Pune, Mumbai, Bengaluru and Delhi, and post your own.",
+  description: "Find things to do around you, in any city, town or street in the world, and post your own.",
   applicationName: "hangnear",
   appleWebApp: { capable: true, title: "hangnear", statusBarStyle: "default" },
   openGraph: { siteName: "hangnear", type: "website", locale: "en_IN" },
