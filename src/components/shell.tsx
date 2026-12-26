@@ -4,14 +4,12 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { MotionConfig } from "motion/react";
-import { useState, useSyncExternalStore, useTransition } from "react";
-import { CITIES } from "@/lib/catalog";
-import { chooseCity } from "@/lib/event-actions";
+import { useState, useSyncExternalStore } from "react";
 import { useVisits } from "./hero";
 import { Icon, type IconName, Mark } from "./icons";
 import { useStore } from "./store";
 import { Dialog } from "./ui";
-import { attempt } from "@/lib/online";
+import { WhereTo } from "./where";
 
 const MapView = dynamic(() => import("./map-view"), { ssr: false, loading: () => <div className="map-wait" /> });
 
@@ -54,14 +52,13 @@ export function AppShell({ nonce, children }: { nonce?: string; children: React.
 }
 
 export function TopBar({ children }: { children?: React.ReactNode }) {
-  const { city, me, here, locate, locating, say } = useStore();
+  const { area, me, here } = useStore();
   const [open, setOpen] = useState(false);
-  const [busy, start] = useTransition();
   return (
     <header className="top">
       <button type="button" className="city" onClick={() => setOpen(true)} aria-haspopup="dialog">
         <span className="city-pin"><Icon name="pin" size={22} /></span>
-        <span><b>{city.name}<Icon name="down" size={16} /></b><small>{here ? "Distances from you" : "Change city"}</small></span>
+        <span><b><span className="city-name">{area.name}</span><Icon name="down" size={16} /></b><small>{here ? "Distances from you" : area.country === area.name ? "Go anywhere" : area.country}</small></span>
       </button>
       <span className="top-end">
         {children}
@@ -72,18 +69,7 @@ export function TopBar({ children }: { children?: React.ReactNode }) {
         </Link>
       </span>
       <Dialog open={open} onClose={() => setOpen(false)} title="Where to?">
-        <div className="city-list">
-          {CITIES.map((c) => (
-            <button key={c.id} type="button" className="city-row" aria-pressed={c.id === city.id} disabled={busy}
-              onClick={() => start(async () => { const r = await attempt(chooseCity(c.id)); setOpen(false); if (!r.ok) say(r.error); })}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`/places/${{ pune: "shaniwar-wada", mumbai: "gateway-of-india", bengaluru: "bengaluru-palace", delhi: "india-gate" }[c.id]}-s.webp`} alt="" width={320} height={320} />
-              <b>{c.name}</b>{c.id === city.id && <Icon name="check" />}
-            </button>
-          ))}
-        </div>
-        <button type="button" className="btn light wide" onClick={() => { locate(); setOpen(false); }} disabled={locating}><Icon name="arrow" size={18} />{here ? "Update my location" : "Show distances from me"}</button>
-        <p className="hint">Your location stays on this device. We never receive or store it.</p>
+        <WhereTo close={() => setOpen(false)} />
       </Dialog>
     </header>
   );
