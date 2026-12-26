@@ -9,7 +9,7 @@ export function proxy(request: NextRequest) {
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ""}`,
     `style-src 'self' ${dev ? "'unsafe-inline'" : `'nonce-${nonce}'`}`,
     "style-src-attr 'unsafe-inline'",
-    "img-src 'self' data: blob: https://*.public.blob.vercel-storage.com https://tiles.openfreemap.org",
+    "img-src 'self' data: blob: https://*.public.blob.vercel-storage.com https://tiles.openfreemap.org https://upload.wikimedia.org https://thumb.wikimedia.org",
     "font-src 'self'",
     `connect-src 'self' https://tiles.openfreemap.org${dev ? " ws:" : ""}`,
     "worker-src 'self' blob:",
