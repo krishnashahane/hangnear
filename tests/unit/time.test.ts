@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { price } from "@/lib/money";
-import { addDays, clock, dayOf, fromLocal, isDay, isZone, onDay, relativeDay, shiftLocal, toLocal, weekOf, whenRange } from "@/lib/time";
+import { addDays, clock, dayOf, fromLocal, isDay, isZone, onDay, relativeDay, shiftLocal, toLocal, weekOf, whenRange, type Repeat, repeats } from "@/lib/time";
 
 const IN = "Asia/Kolkata", NY = "America/New_York", TYO = "Asia/Tokyo", KTM = "Asia/Kathmandu";
 
@@ -36,4 +36,12 @@ test("a late night belongs to the evening it started", () => {
 });
 test("prices read naturally", () => {
   expect([price(0, "USD"), price(1234567, "INR"), price(1234567, "USD"), price(500, "INR"), price(2500, "KES")]).toEqual(["Free", "₹12,34,567", "$1,234,567", "₹500", "KES 2,500"]);
+});
+
+test("repeating events keep their time on the clock", () => {
+  const at = (r: Repeat | null, s = "2027-01-31T18:00") => repeats(s, s.replace("18:00", "20:30"), r).map((x) => x.startsAt);
+  expect(at(null)).toEqual(["2027-01-31T18:00"]);
+  expect(at({ every: "week", times: 3 })).toEqual(["2027-01-31T18:00", "2027-02-07T18:00", "2027-02-14T18:00"]);
+  expect(at({ every: "month", times: 3 })).toEqual(["2027-01-31T18:00", "2027-03-31T18:00", "2027-05-31T18:00"]); // no 31 February
+  expect(repeats("2027-01-01T22:00", "2027-01-02T01:00", { every: "fortnight", times: 2 })[1]).toEqual({ startsAt: "2027-01-15T22:00", endsAt: "2027-01-16T01:00" });
 });
