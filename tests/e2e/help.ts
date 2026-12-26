@@ -51,7 +51,7 @@ export async function join(page: Page, name = "Asha Test") {
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
   await page.waitForURL("**/calendar");
-  const [row] = await sql<{ id: string }>('select id from "user" where email = $1', [email]);
+  const [row] = await sql<{ id: string }>('update "user" set email_verified = true where email = $1 returning id', [email]); // mail.spec.ts does this the real way
   return { email, id: row!.id };
 }
 export const crown = (id: string) => sql("update \"user\" set role = 'owner' where id = $1", [id]);
@@ -89,4 +89,11 @@ export async function post(page: Page, title: string) {
   await page.waitForURL(/\/e\/[0-9a-f-]{36}$/);
   const [e] = await sql<{ id: string; status: string; starts_at: Date }>("select id, status, starts_at from events where title = $1", [title]);
   return e!;
+}
+
+/** Other tests delete their events and photos, or have them taken down, while these run. A photo that should still be there counts as broken. */
+export async function deleted(text: string) {
+  const event = /\/e\/([0-9a-f-]{36})/.exec(text)?.[1], photo = /\/api\/photos\/([0-9a-f-]{36})/.exec(text)?.[1];
+  if (event) return !(await sql("select 1 from events where id = $1 and status = 'approved'", [event])).length;
+  return !!photo && !(await sql("select 1 from photos where url like $1", [`%${photo}%`])).length;
 }
