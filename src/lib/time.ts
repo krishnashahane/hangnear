@@ -40,6 +40,7 @@ export function clock(d: string | Date, tz: string) {
   return `${h % 12 || 12}${m ? `:${String(m).padStart(2, "0")}` : ""} ${h < 12 ? "AM" : "PM"}`;
 }
 
+export const shortDay = (day: string) => `${dayNumber(day)} ${MONTHS[noon(day).getUTCMonth()]!.slice(0, 3)}`;
 export function relativeDay(day: string, today: string) {
   const n = daysBetween(today, day);
   if (n === 0) return "Today";
@@ -73,6 +74,24 @@ export function fromLocal(s: string, tz: string) {
 export const toLocal = (d: string | Date, tz: string) => wall(d, tz).toISOString().slice(0, 16);
 /** Adds hours to a datetime-local value as written on the clock. */
 export const shiftLocal = (s: string, ms: number) => new Date(Date.parse(`${s}:00Z`) + ms).toISOString().slice(0, 16);
+
+export type Repeat = { every: "week" | "fortnight" | "month"; times: number };
+/** The clock times of a repeating event, the first included. A month without that date (31 June) is left out. */
+export function repeats(startsAt: string, endsAt: string, r: Repeat | null): { startsAt: string; endsAt: string }[] {
+  const long = Date.parse(`${endsAt}:00Z`) - Date.parse(`${startsAt}:00Z`);
+  const out: { startsAt: string; endsAt: string }[] = [];
+  for (let i = 0; out.length < (r?.times ?? 1) && i < 24; i++) {
+    let at = startsAt;
+    if (r?.every === "month") {
+      const d = new Date(`${startsAt}:00Z`), date = d.getUTCDate();
+      d.setUTCMonth(d.getUTCMonth() + i, date);
+      if (d.getUTCDate() !== date) continue;
+      at = d.toISOString().slice(0, 16);
+    } else if (r) at = shiftLocal(startsAt, i * (r.every === "week" ? 7 : 14) * DAY);
+    out.push({ startsAt: at, endsAt: shiftLocal(at, long) });
+  }
+  return out;
+}
 
 /** True if the event is on at any point during that day. A late night ending before 6 AM belongs to the evening before. */
 export function onDay(e: Timed, day: string) {
