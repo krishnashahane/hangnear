@@ -14,6 +14,12 @@ export const user = pgTable("user", {
   image: text("image"),
   role: text("role", { enum: ["member", "owner"] }).notNull().default("member"),
   lockedUntil: time("locked_until"),
+  /** Given by the site owner to hosts they have checked. */
+  verifiedHost: boolean("verified_host").notNull().default(false),
+  /** Whether friends may see what this person is interested in or going to. */
+  shareActivity: boolean("share_activity").notNull().default(true),
+  /** Off unless they choose it: people who have their email in their contacts may be shown their name. */
+  findable: boolean("findable").notNull().default(false),
   createdAt: time("created_at").notNull().defaultNow(),
   updatedAt: time("updated_at").notNull().defaultNow(),
 }, (t) => [check("user_role", sql`${t.role} in ('member','owner')`)]);
@@ -87,7 +93,12 @@ export const events = pgTable("events", {
   endsAt: time("ends_at").notNull(),
   price: integer("price").notNull().default(0),
   link: text("link"),
-  status: text("status", { enum: ["approved", "rejected"] }).notNull().default("approved"),
+  /** How many people can come. Empty means no limit. */
+  spots: integer("spots"),
+  /** Events made together by "repeat" share this. */
+  seriesId: uuid("series_id"),
+  /** "hidden" is automatic, after several reports, until the site owner decides. */
+  status: text("status", { enum: ["approved", "hidden", "rejected"] }).notNull().default("approved"),
   note: text("note"),
   createdAt: time("created_at").notNull().defaultNow(),
   updatedAt: time("updated_at").notNull().defaultNow(),
@@ -95,8 +106,11 @@ export const events = pgTable("events", {
   index("events_near").on(t.status, t.lat, t.lng),
   index("events_country").on(t.cc, t.status, t.endsAt),
   index("events_owner").on(t.ownerId),
-  uniqueIndex("events_photo").on(t.photoId),
-  check("events_status", sql`${t.status} in ('approved','rejected')`),
+  /* Events in a series share one photo. */
+  index("events_photo").on(t.photoId),
+  index("events_series").on(t.seriesId),
+  check("events_status", sql`${t.status} in ('approved','hidden','rejected')`),
+  check("events_spots", sql`${t.spots} is null or ${t.spots} between 1 and 100000`),
   check("events_times", sql`${t.endsAt} > ${t.startsAt}`),
   check("events_price", sql`${t.price} >= 0`),
 ]);
@@ -116,6 +130,96 @@ export const reports = pgTable("reports", {
   resolvedAt: time("resolved_at"),
   createdAt: time("created_at").notNull().defaultNow(),
 }, (t) => [uniqueIndex("reports_once").on(t.eventId, t.reporterId)]);
+
+/* People */
+export const blocks = pgTable("blocks", {
+  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  blockedId: text("blocked_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  createdAt: time("created_at").notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.userId, t.blockedId] }), index("blocks_blocked").on(t.blockedId), check("blocks_other", sql`${t.userId} <> ${t.blockedId}`)]);
+
+/** One row per pair, whoever asked. Friends once accepted. */
+export const friends = pgTable("friends", {
+  askerId: text("asker_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  otherId: text("other_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  acceptedAt: time("accepted_at"),
+  createdAt: time("created_at").notNull().defaultNow(),
+}, (t) => [
+  primaryKey({ columns: [t.askerId, t.otherId] }), index("friends_other").on(t.otherId),
+  uniqueIndex("friends_pair").on(sql`least(${t.askerId}, ${t.otherId})`, sql`greatest(${t.askerId}, ${t.otherId})`),
+  check("friends_two", sql`${t.askerId} <> ${t.otherId}`),
+]);
+
+/** A host's account id, a place's id, or a town's area id. */
+export const follows = pgTable("follows", {
+  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  kind: text("kind", { enum: ["host", "place", "city"] }).notNull(),
+  target: text("target").notNull(),
+  label: text("label").notNull(),
+  createdAt: time("created_at").notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.userId, t.kind, t.target] }), index("follows_target").on(t.kind, t.target), check("follows_kind", sql`${t.kind} in ('host','place','city')`)]);
+
+/** Who is coming. The waitlist is served in the order people joined. */
+export const going = pgTable("going", {
+  eventId: uuid("event_id").notNull().references(() => events.id, { onDelete: "cascade" }),
+  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  state: text("state", { enum: ["going", "waiting"] }).notNull(),
+  /** Random, shown only to this person as a QR code and checked by the host at the door. */
+  code: text("code").notNull().unique(),
+  checkedInAt: time("checked_in_at"),
+  createdAt: time("created_at").notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.eventId, t.userId] }), index("going_user").on(t.userId), index("going_queue").on(t.eventId, t.state, t.createdAt), check("going_state", sql`${t.state} in ('going','waiting')`)]);
+
+export const messages = pgTable("messages", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  eventId: uuid("event_id").notNull().references(() => events.id, { onDelete: "cascade" }),
+  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  body: text("body").notNull(),
+  createdAt: time("created_at").notNull().defaultNow(),
+}, (t) => [index("messages_event").on(t.eventId, t.createdAt), index("messages_user").on(t.userId), check("messages_size", sql`length(${t.body}) between 1 and 1000`)]);
+
+/** What someone should know. The key makes sure nobody is told the same thing twice. */
+export const notices = pgTable("notices", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  key: text("key").notNull(),
+  title: text("title").notNull(),
+  body: text("body").notNull(),
+  /** A path on this site. */
+  href: text("href").notNull(),
+  readAt: time("read_at"),
+  pushedAt: time("pushed_at"),
+  createdAt: time("created_at").notNull().defaultNow(),
+}, (t) => [uniqueIndex("notices_once").on(t.userId, t.key), index("notices_user").on(t.userId, t.createdAt), index("notices_unsent").on(t.createdAt).where(sql`${t.pushedAt} is null`), check("notices_path", sql`${t.href} like '/%' and ${t.href} not like '//%'`)]);
+
+/** Browsers that agreed to show notifications. */
+export const pushes = pgTable("pushes", {
+  endpoint: text("endpoint").primaryKey(),
+  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  p256dh: text("p256dh").notNull(),
+  auth: text("auth").notNull(),
+  createdAt: time("created_at").notNull().defaultNow(),
+}, (t) => [index("pushes_user").on(t.userId)]);
+
+/** Photos from people who were there. */
+export const memories = pgTable("memories", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  eventId: uuid("event_id").notNull().references(() => events.id, { onDelete: "cascade" }),
+  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  photoId: uuid("photo_id").notNull().references(() => photos.id, { onDelete: "cascade" }),
+  createdAt: time("created_at").notNull().defaultNow(),
+}, (t) => [index("memories_event").on(t.eventId, t.createdAt), index("memories_user").on(t.userId), uniqueIndex("memories_photo").on(t.photoId)]);
+
+/** One rating per person per event. The host is kept too, so ratings outlive a deleted event. */
+export const ratings = pgTable("ratings", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  eventId: uuid("event_id").references(() => events.id, { onDelete: "set null" }),
+  hostId: text("host_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  stars: integer("stars").notNull(),
+  body: text("body").notNull().default(""),
+  createdAt: time("created_at").notNull().defaultNow(),
+}, (t) => [uniqueIndex("ratings_once").on(t.eventId, t.userId), index("ratings_host").on(t.hostId, t.createdAt), index("ratings_user").on(t.userId), check("ratings_stars", sql`${t.stars} between 1 and 5`)]);
 
 /** Fixed-window counters. Keys are keyed hashes, never raw addresses or emails. */
 export const hits = pgTable("hits", {
