@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { type BrowserContext, expect, type Page, test } from "@playwright/test";
-import { crown, join, PASSWORD, photo, post, sql, visitor } from "./help";
+import { type BrowserContext, expect, type Page } from "@playwright/test";
+import { crown, join, PASSWORD, photo, post, sql, visitor, test } from "./help";
 
 const SITE = "http://localhost:3000";
 type Captured = { url: string; headers: Record<string, string>; body: Buffer };
