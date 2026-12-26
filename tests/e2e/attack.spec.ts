@@ -23,11 +23,11 @@ test("nobody can change, approve or delete what isn't theirs", async ({ browser 
   const title = `Mine ${randomUUID().slice(0, 8)}`;
   const e = await post(host.page, title);
 
-  for (const who of [thief, stranger]) {
-    expect((await who.context.request.get(`/e/${e.id}`)).status()).toBe(404);
-    expect((await who.context.request.get(`/e/${e.id}/calendar`)).status()).toBe(404);
-    expect((await who.context.request.get("/review")).status()).toBe(404);
-  }
+  expect((await thief.context.request.get(`/e/${e.id}`)).status()).toBe(404);
+  expect((await thief.context.request.get(`/e/${e.id}/calendar`)).status()).toBe(404);
+  expect((await thief.context.request.get("/review")).status()).toBe(404);
+  for (const u of [`/e/${e.id}`, "/review"]) expect((await stranger.context.request.get(u, { maxRedirects: 0 })).status()).toBe(307);
+  expect((await stranger.context.request.get(`/e/${e.id}/calendar`)).status()).toBe(401);
   expect((await thief.context.request.get(`/post/${e.id}`)).status()).toBe(404);
 
   // Editing
@@ -123,7 +123,7 @@ test("sessions and passwords behave", async ({ browser }) => {
   const old = await one.context.cookies();
   await one.page.goto("/account");
   await one.page.getByRole("button", { name: "Sign out" }).click();
-  await one.page.waitForURL("**/calendar");
+  await one.page.waitForURL("**/signin");
   await one.context.addCookies(old);
   expect((await one.context.request.get("/api/me/export")).status()).toBe(401);
 
@@ -140,6 +140,7 @@ test("sessions and passwords behave", async ({ browser }) => {
 
 test("the browser is told to block injected code", async ({ browser }) => {
   const { page, context } = await visitor(browser);
+  await join(page);
   const h = (await context.request.get("/explore")).headers();
   const csp = h["content-security-policy"]!;
   expect(csp).toMatch(/script-src 'self' 'nonce-[^']+' 'strict-dynamic'(;|$)/);
