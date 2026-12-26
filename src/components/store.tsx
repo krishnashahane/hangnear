@@ -1,17 +1,17 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { createContext, use, useCallback, useEffect, useMemo, useOptimistic, useState, useTransition } from "react";
+import { createContext, use, useCallback, useEffect, useMemo, useOptimistic, useRef, useState, useTransition } from "react";
 import { setInterest } from "@/lib/event-actions";
 import { km } from "@/lib/geo";
 import { dayOf } from "@/lib/time";
 import type { Span } from "@/lib/search";
-import type { CategoryId, City, EventItem, Place, Point } from "@/lib/types";
+import type { CategoryId, Area, EventItem, Place, Point } from "@/lib/types";
 import { attempt } from "@/lib/online";
 
 export type Pin = { key: string; title: string; sub: string; href: string; thumb: string; lat: number; lng: number; place?: boolean };
 export type Me = { name: string; owner: boolean; waiting: number } | null;
-type Data = { city: City; events: EventItem[]; places: Place[]; saved: string[]; me: Me; today: string; now: number };
+type Data = { area: Area; fresh: boolean; events: EventItem[]; places: Place[]; saved: string[]; me: Me; today: string; now: number };
 
 type Store = Omit<Data, "saved"> & {
   isSaved: (id: string) => boolean;
@@ -19,7 +19,7 @@ type Store = Omit<Data, "saved"> & {
   here: Point | null; locate: () => void; locating: boolean; away: (p: Point) => number | null;
   categories: CategoryId[]; pick: (c: CategoryId) => void; span: Span; setSpan: (s: Span) => void; free: boolean; setFree: (f: boolean) => void; clear: () => void;
   pins: Pin[]; setPins: (p: Pin[]) => void; hot: string | null; setHot: (k: string | null) => void;
-  area: string[] | null; setArea: (keys: string[] | null) => void;
+  picked: string[] | null; setPicked: (keys: string[] | null) => void;
   say: (message: string) => void;
 };
 
@@ -42,7 +42,7 @@ export function StoreProvider({ data, children }: { data: Data; children: React.
   const [free, setFree] = useState(false);
   const [pins, setPins] = useState<Pin[]>([]);
   const [hot, setHot] = useState<string | null>(null);
-  const [area, setArea] = useState<string[] | null>(null);
+  const [picked, setPicked] = useState<string[] | null>(null);
   const [note, setNote] = useState<{ text: string; n: number } | null>(null);
 
   const say = useCallback((text: string) => setNote((p) => ({ text, n: (p?.n ?? 0) + 1 })), []);
@@ -54,15 +54,28 @@ export function StoreProvider({ data, children }: { data: Data; children: React.
 
   // Coming back to a tab left open overnight should show the new day.
   useEffect(() => {
-    const check = () => { if (document.visibilityState === "visible" && dayOf(Date.now()) !== data.today) router.refresh(); };
+    const check = () => { if (document.visibilityState === "visible" && dayOf(Date.now(), data.area.tz) !== data.today) router.refresh(); };
     document.addEventListener("visibilitychange", check);
     return () => document.removeEventListener("visibilitychange", check);
-  }, [data.today, router]);
+  }, [data.today, data.area.tz, router]);
+
+  // The first person to look somewhere waits a moment while its famous places are found; after that they are remembered.
+  // They arrive on their own, so nothing the person is doing meanwhile gets interrupted.
+  const [found, setFound] = useState<{ id: string; places: Place[] } | null>(null);
+  const spot = data.area.id, asked = useRef("");
+  useEffect(() => {
+    if (data.fresh || asked.current === spot) return;
+    asked.current = spot;
+    fetch("/api/nearby").then((r) => (r.ok ? r.json() : null))
+      .then((j: { id: string; places: Place[] } | null) => setFound({ id: spot, places: j?.id === spot ? j.places : data.places }))
+      .catch(() => setFound({ id: spot, places: data.places })); // no places is fine; the rest still works
+  }, [data.fresh, data.places, spot]);
+  const learned = found?.id === spot && !data.fresh ? found.places : null;
 
   const store = useMemo<Store>(() => {
     const set = new Set(saved);
     return {
-      ...data,
+      ...data, ...(learned && { places: learned, fresh: true }),
       isSaved: (id) => set.has(id),
       toggle: ({ id }) => {
         if (!data.me) { router.push(`/signin?next=${encodeURIComponent(`/e/${id}`)}`); return; }
@@ -86,15 +99,15 @@ export function StoreProvider({ data, children }: { data: Data; children: React.
       away: (p) => (here ? km(here, p) : null),
       categories, pick: (c) => setCategories((x) => (x.includes(c) ? x.filter((y) => y !== c) : [...x, c])),
       span, setSpan, free, setFree, clear: () => { setCategories([]); setSpan("any"); setFree(false); },
-      pins, setPins, hot, setHot, area, setArea, say,
+      pins, setPins, hot, setHot, picked, setPicked, say,
     };
-  }, [data, saved, here, locating, categories, span, free, pins, hot, area, flip, router, say]);
+  }, [data, learned, saved, here, locating, categories, span, free, pins, hot, picked, flip, router, say]);
 
   return <Ctx value={store}>{children}{note && <div key={note.n} className="toast" role="status">{note.text}</div>}</Ctx>;
 }
 
 export const eventPin = (e: EventItem, sub: string): Pin => ({ key: e.id, title: e.title, sub, href: `/e/${e.id}`, thumb: e.thumb, lat: e.lat, lng: e.lng });
-export const placePin = (p: Place): Pin => ({ key: p.id, title: p.name, sub: p.kind, href: `/p/${p.id}`, thumb: `/places/${p.id}-s.webp`, lat: p.lat, lng: p.lng, place: true });
+export const placePin = (p: Place): Pin => ({ key: p.id, title: p.name, sub: p.kind, href: `/p/${p.id}`, thumb: p.thumb, lat: p.lat, lng: p.lng, place: true });
 
 /** Puts a page's items on the map beside it. */
 export function useMapPins(pins: Pin[]) {
