@@ -79,9 +79,13 @@ export async function searchWorld(query: string): Promise<Match[]> {
   const rows = ids.length ? await select().where(inArray(areas.id, ids.map((x) => x.id))) : [];
   const order = new Map(ids.map((x, i) => [x.id, i]));
   const towns = rows.sort((a, b) => order.get(a.id)! - order.get(b.id)!).filter((r) => rest.every((w) => fold(`${r.stateName ?? ""} ${r.country} ${r.cc}`).includes(w))).slice(0, 10);
-  if (!cs.length && !towns.length && !ss.length && !query.includes(",") && q.includes(" ")) { // "paris france"
-    const at = q.lastIndexOf(" ");
-    return searchWorld(`${q.slice(0, at)}, ${q.slice(at + 1)}`);
+  if (!cs.length && !towns.length && !ss.length && !query.includes(",") && q.includes(" ")) { // "paris france", "london united kingdom", "dubai united arab emirates"
+    const words = q.split(" ");
+    for (let n = 1; n <= 3 && n < words.length; n++) {
+      const found = await searchWorld(`${words.slice(0, -n).join(" ")}, ${words.slice(-n).join(" ")}`);
+      if (found.length) return found;
+    }
+    return [];
   }
   const region = (s: (typeof ss)[number]): Match => ({ type: "state", id: s.code.toLowerCase().replace(".", "/"), name: s.name, sub: `Region of ${s.country}` });
   return [
