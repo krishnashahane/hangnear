@@ -16,7 +16,8 @@ Please use **Security → Report a vulnerability** on this repository, not a pub
 | Browser | A Content Security Policy with a new key per page blocks injected scripts. Framing is refused and HTTPS is enforced. |
 | Other websites | Changes are refused unless they come from hangnear itself. |
 | Uploads | JPG, PNG and WebP only, up to 4 MB, always redrawn on the server, which strips location and hidden data. |
-| Privacy | Location never leaves the device. No advertising or tracking. People can download or erase their data. |
+| Outside services | Only our server talks to Wikipedia and the address service, at fixed addresses, with a time limit, and never with a name, email or visitor address. Answers are treated as untrusted text and kept, and each service has limits per minute and per day shared by everyone, so nobody can use hangnear to flood them or fill the database. |
+| Privacy | Exact location never leaves the device; “Explore around me” sends an area rounded to about 1 km. The chosen place stays in a cookie, not in the account. No advertising or tracking. People can download or erase their data. |
 | Supply chain | Locked dependency versions, automatic update checks, and build steps pinned to exact versions. |
 
 The account library's own web endpoints are not exposed, so there is no way around the limits above.
@@ -43,6 +44,8 @@ Found and fixed:
 - **Email addresses are not verified, and there is no emailed password reset**, because no email provider is connected. The owner can reset a password with `pnpm admin password`.
 - **Sign-up reveals little but not nothing.** A failed sign-up suggests the address may already have an account. Closing this fully needs email verification.
 - **Nobody checks events before they appear.** The word filter can be dodged with new spellings and can't judge photos. A scam or a rude post stays up until someone reports it and the owner acts. Posting is limited to 20 saves a day for each account.
+- **Wikimedia sees visitors' internet addresses** when photos of famous places load from it.
+- **Street search depends on a free public service** that can be slow, refuse requests or go away. `GEOCODER_URL` can point to another copy. Searching cities, regions and countries does not depend on it.
 - **No two-step sign-in**, including for the owner. Use a long, unique password for that account.
 - **Photos have unguessable public addresses**, so anyone given the address can open one without an account.
 - **Inline style attributes are allowed**, because the map and animations need them. Inline scripts are not.
