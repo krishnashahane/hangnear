@@ -1,17 +1,22 @@
 "use server";
 
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
-import { photos, user } from "@/db/schema";
-import { auth, getViewer, lockedFor, sessionHeaders } from "./auth";
+import { account, photos, user } from "@/db/schema";
+import { note } from "./audit";
+import { auth, getViewer, lockedFor, sessionHeaders, withProof } from "./auth";
 import { address, allow } from "./limit";
 import { mailOn } from "./mail";
 import { lockIfBad } from "./lock";
+import { tell } from "./notices";
+import { spendCode } from "./mfa";
+import { hashPassword, outdated } from "./password";
 import { discard } from "./photos";
 import type { Result } from "./types";
 import { emailField, firstIssue, nameField, newPassword, safeNext, signInInput, signUpInput } from "./validate";
+import { count, newDevice } from "./watch";
 
 const fail = (error: string, field?: string): Result => ({ ok: false, error, field });
 const SLOW = fail("Too many tries. Please wait a few minutes.");
@@ -22,13 +27,20 @@ export async function signUp(_: Result | null, form: FormData): Promise<Result> 
   const v = signUpInput.safeParse({ name: text(form, "name"), email: text(form, "email"), password: text(form, "password") });
   if (!v.success) return firstIssue(v.error);
   if (!(await allow("signup", await address(), 8, 3600))) return SLOW;
+  await count("signup");
   try {
-    await auth.api.signUpEmail({ body: v.data, headers: await sessionHeaders() });
+    const { user: made } = await auth.api.signUpEmail({ body: v.data, headers: await sessionHeaders() });
+    // Remembered from the start, so even the first sign-in from somewhere else is noticed. Failing here mustn't lose the account.
+    await newDevice(made.id).catch(() => {});
   } catch {
     return fail("We couldn't create that account. If you already have one, sign in instead.");
   }
   redirect(safeNext(form.get("next")));
 }
+
+/** The password was right, but the second step wasn't done or was wrong. */
+class Second extends Error {}
+const why = (e: unknown) => (e as { body?: { code?: string } } | null)?.body?.code;
 
 export async function signIn(_: Result | null, form: FormData): Promise<Result> {
   const v = signInInput.safeParse({ email: text(form, "email"), password: text(form, "password") });
@@ -40,12 +52,35 @@ export async function signIn(_: Result | null, form: FormData): Promise<Result> 
     allow("signin-email", v.data.email, 40, 3600),
   ]);
   if (within.includes(false)) return SLOW;
+  const enter = async () => auth.api.signInEmail({ body: v.data, headers: await sessionHeaders() });
+  const [u] = await db.select({ id: user.id }).from(user).where(eq(user.email, v.data.email));
   try {
-    await auth.api.signInEmail({ body: v.data, headers: await sessionHeaders() });
+    await enter().catch(async (e) => {
+      if (why(e) !== "MFA" || !u) throw e;
+      const code = text(form, "code").trim().slice(0, 20);
+      if (!code) throw new Second("Enter the 6-digit code from your authenticator app, or a recovery code.");
+      if (!(await allow("mfa", u.id, 6, 900))) throw new Second("Too many tries. Please wait a few minutes.");
+      if (!(await spendCode(u.id, code))) { await count("mfa.fail"); await note("mfa.fail", u.id); throw new Second("That code isn't right. Try the newest one in your app."); }
+      await withProof(u.id, enter);
+    });
   } catch (e) {
-    // Only reached with the right password, so it tells a stranger nothing.
-    if ((e as { body?: { code?: string } }).body?.code === "LOCKED") return fail(`Your account is locked for using a word that isn't allowed. Try again in ${await lockedFor({ email: v.data.email })} seconds.`);
+    // These are only reached with the right password, so they tell a stranger nothing.
+    if (e instanceof Second) return fail(e.message, "code");
+    if (why(e) === "PAUSED") return fail("hangnear is paused for safety right now. Please try again later.");
+    if (why(e) !== "LOCKED") {
+      await count("signin.fail");
+      // Ten wrong passwords in an hour: tell the person whose account it is, once a day at most.
+      if (u && !(await allow("signin-warn", u.id, 10, 3600))) await tell([{ userId: u.id, key: `guessing:${new Date().toISOString().slice(0, 10)}`, title: "Someone is guessing your password", body: "There were many wrong tries to sign in to your account. Two-step sign-in keeps them out even if they get it right.", href: "/account" }]);
+    }
+    if (why(e) === "LOCKED") return fail(`Your account is locked for using a word that isn't allowed. Try again in ${await lockedFor({ email: v.data.email })} seconds.`);
     return fail("That email and password don't match.");
+  }
+  if (u) {
+    // The one moment we have the password, so an older hash can be replaced with a stronger one.
+    const [a] = await db.select({ id: account.id, password: account.password }).from(account).where(and(eq(account.userId, u.id), eq(account.providerId, "credential")));
+    if (a?.password && outdated(a.password)) await db.update(account).set({ password: await hashPassword(v.data.password) }).where(and(eq(account.id, a.id), eq(account.password, a.password)));
+    await newDevice(u.id);
+    await note("signin", u.id);
   }
   redirect(safeNext(form.get("next")));
 }
@@ -111,13 +146,13 @@ export async function changePassword(_: Result | null, form: FormData): Promise<
   if (!next.success) return { ...firstIssue(next.error), field: "next" };
   if (!(await allow("password", me.id, 8, 900))) return SLOW;
   try {
-    await auth.api.changePassword({
-      body: { currentPassword: text(form, "current").slice(0, 128), newPassword: next.data, revokeOtherSessions: true },
-      headers: await sessionHeaders(),
-    });
+    const headers = await sessionHeaders();
+    // Already signed in, second step included; this only swaps their session for a new one.
+    await withProof(me.id, () => auth.api.changePassword({ body: { currentPassword: text(form, "current").slice(0, 128), newPassword: next.data, revokeOtherSessions: true }, headers }));
   } catch {
     return fail("Your current password isn't right.", "current");
   }
+  await note("password.changed", me.id);
   return { ok: true };
 }
 
@@ -132,6 +167,7 @@ export async function deleteAccount(_: Result | null, form: FormData): Promise<R
   }
   const mine = await db.select({ url: photos.url, thumbUrl: photos.thumbUrl }).from(photos).where(eq(photos.ownerId, me.id));
   await auth.api.signOut({ headers: await sessionHeaders() }).catch(() => {});
+  await note("account.deleted", me.id);
   await db.delete(user).where(eq(user.id, me.id));
   await discard(mine);
   redirect("/?bye=1");
