@@ -54,7 +54,8 @@ export async function join(page: Page, name = "Asha Test") {
   const [row] = await sql<{ id: string }>('update "user" set email_verified = true where email = $1 returning id', [email]); // mail.spec.ts does this the real way
   return { email, id: row!.id };
 }
-export const crown = (id: string) => sql("update \"user\" set role = 'owner' where id = $1", [id]);
+/** Makes someone the site owner, with two-step sign-in on, because staff tools don't open without it. */
+export const crown = async (id: string) => { await sql("update \"user\" set role = 'owner' where id = $1", [id]); await sql("insert into mfa(user_id, secret, confirmed_at) values ($1, 'v1.test.AA.AA', now()) on conflict do nothing", [id]); };
 export const photo = () => sharp({ create: { width: 900, height: 700, channels: 3, background: { r: randomInt(255), g: 90, b: 60 } } }).jpeg().toBuffer();
 
 export const openWhere = (page: Page) => page.locator("button.city").click();
