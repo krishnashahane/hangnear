@@ -1,0 +1,53 @@
+{
+  "name": "hangnear",
+  "version": "1.0.0",
+  "private": true,
+  "packageManager": "pnpm@12.26.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "predev": "node scripts/copy-map-worker.mjs",
+    "dev": "next dev",
+    "prebuild": "node scripts/copy-map-worker.mjs",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "e2e": "playwright test",
+    "test-db": "tsx scripts/test-db.ts",
+    "admin": "tsx scripts/admin.ts"
+  },
+  "dependencies": {
+    "@vercel/blob": "^3.0.1",
+    "better-auth": "^1.7.32",
+    "drizzle-orm": "^0.45.4",
+    "maplibre-gl": "^6.23.1",
+    "motion": "^15.0.3",
+    "next": "16.5.3",
+    "pg": "^8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "server-only": "^0.0.1",
+    "sharp": "^0.35.6",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@electric-sql/pglite": "^0.6.4",
+    "@electric-sql/pglite-socket": "^0.3.5",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "drizzle-kit": "^0.31.11",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.5.3",
+    "tsx": "^4.23.16",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  }
+}
