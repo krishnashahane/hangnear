@@ -19,10 +19,10 @@ export function PlaceView({ place: p, events }: { place: Place; events: EventIte
   const tabs = [["events", "Events"], ["about", "About"]] as const;
   return (
     <article className="detail">
-      <Hero id={p.id} photo={`/places/${p.id}.webp`} color={p.color} alt={p.name}
+      <Hero id={p.id} photo={p.image} color={p.color} alt={p.name}
         menu={<button type="button" className="round glass" onClick={() => share(p.name)} aria-label="Share"><Icon name="share" /></button>} />
       <h1>{p.name}</h1>
-      <p className="facts"><span>{p.kind}</span><span>{p.area}</span>{d !== null && <span><Icon name="pin" size={18} />{distance(d)}</span>}</p>
+      <p className="facts"><span>{p.kind}</span>{p.area && <span>{p.area}</span>}{d !== null && <span><Icon name="pin" size={18} />{distance(d)}</span>}</p>
       <div className="quick">
         {p.phone && <a href={`tel:${p.phone.replace(/\s/g, "")}`}><Icon name="phone" size={24} />Call</a>}
         <a href={directions(p)} target="_blank" rel="noopener noreferrer"><Icon name="arrow" size={24} />Directions</a>
@@ -34,11 +34,12 @@ export function PlaceView({ place: p, events }: { place: Place; events: EventIte
       </div>
       <div id="place-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
         {tab === "events" ? (events.length ? <ul className="cards">{events.map((e) => <li key={e.id}><EventCard event={e} /></li>)}</ul>
-          : <Empty title="Nothing posted here yet"><p>Hosting something at {p.name}?</p><Link href="/post" className="btn">Post an event</Link></Empty>) : (
+          : <Empty title="Nothing posted here yet"><p>Hosting something at {p.name}?</p><Link href={`/post?place=${p.id}`} className="btn">Post an event</Link></Empty>) : (
           <div className="about">
-            <p className="prose">{p.about}</p>
+            {p.about && <p className="prose">{p.about}</p>}
+            {p.article && <p className="hint">Text from <a className="link" href={p.article} target="_blank" rel="noopener noreferrer">Wikipedia</a>, <a className="link" href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer license">CC BY-SA 4.0</a>.</p>}
             <div className="only-small-block"><MiniMap at={p} label={`Map showing ${p.name}`} /></div>
-            <p className="hint">Check opening times before you go; we don&apos;t have them. Photo: <a className="link" href={p.photo.source} target="_blank" rel="noopener noreferrer">{p.photo.author}</a>, {p.photo.license}, resized.</p>
+            <p className="hint">Check opening times before you go; we don&apos;t have them.{p.credit && <> Photo: <a className="link" href={p.credit.source} target="_blank" rel="noopener noreferrer">{p.credit.author}</a>, {p.credit.licenseUrl ? <a className="link" href={p.credit.licenseUrl} target="_blank" rel="noopener noreferrer license">{p.credit.license}</a> : p.credit.license}, resized.</>}</p>
           </div>
         )}
       </div>
