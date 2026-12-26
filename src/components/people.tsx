@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useOptimistic, useState, useSyncExternalStore, useTransition } from "react";
 import { attempt } from "@/lib/online";
 import { addFriend, dropFriend, matchContacts, setBlock, setFollow, setPrivacy, setVerified } from "@/lib/people-actions";
+import { setModerator } from "@/lib/security-actions";
 import type { EventItem, Follow, FollowKind, Person, Result, Review, Score, Tie } from "@/lib/types";
 import { Reviews, Stars } from "./after-event";
 import { Empty, EventCard } from "./cards";
@@ -65,7 +66,8 @@ export function ProfileView({ person: p, tie, events, self, score, reviews }: { 
     <div className="narrow">
       <header className="you"><span className="face" aria-hidden="true">{[...p.name][0]?.toUpperCase()}</span><div><h1>{p.name}{p.verified && <Verified />}</h1><p className="hint">{self ? "This is how others see you" : tie === "friends" ? "You're friends" : tie === "asks" ? "Wants to be friends" : p.verified ? "Checked by hangnear" : "On hangnear"}</p>{score && <p className="hint"><Stars score={score} /></p>}</div></header>
       {!self && <div className="wrap"><FriendButtons id={p.id} tie={tie} /><FollowButton kind="host" target={p.id} /><button type="button" className="btn small light" onClick={() => setBlocking(true)}>Block</button>
-        {me?.owner && <button type="button" className="btn small light" disabled={busy} onClick={() => act(() => setVerified(p.id, !p.verified), p.verified ? "Badge removed" : "Marked as checked")}>{p.verified ? "Remove badge" : "Mark as checked host"}</button>}</div>}
+        {me?.owner && <button type="button" className="btn small light" disabled={busy} onClick={() => act(() => setVerified(p.id, !p.verified), p.verified ? "Badge removed" : "Marked as checked")}>{p.verified ? "Remove badge" : "Mark as checked host"}</button>}
+        {me?.owner && <><button type="button" className="btn small light" disabled={busy} onClick={() => act(() => setModerator(p.id, true), "They can now handle reports")}>Make moderator</button><button type="button" className="btn small light" disabled={busy} onClick={() => act(() => setModerator(p.id, false), "They're an ordinary member now")}>Remove moderator</button></>}</div>}
       <section className="shelf"><div className="shelf-head"><h2>Coming up</h2></div>
         {events.length ? <ul className="cards">{events.map((e) => <li key={e.id}><EventCard event={e} /></li>)}</ul> : <p className="hint">Nothing planned right now.</p>}</section>
       <Reviews list={reviews} />
