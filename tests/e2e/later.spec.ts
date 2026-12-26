@@ -88,6 +88,22 @@ test("only people who were there can add photos and rate", async ({ browser }) =
   expect(await sql("select 1 from photos where owner_id = $1", [T.id])).toHaveLength(0);
 });
 
+test("a photo picked before the page has finished waking up is still added, once", async ({ browser }) => {
+  const { page, context, problems } = await visitor(browser);
+  const me = await join(page, "Early Bird"), e = await post(page, name("Early"));
+  await sql("update events set starts_at = now() - interval '3 hours', ends_at = now() - interval '1 hour' where id = $1", [e.id]);
+  await page.waitForLoadState("networkidle"); // leaving while the map still loads would log a cancelled download
+  const held = "**/_next/static/chunks/*.js";
+  await context.route(held, async (r) => { await new Promise((ok) => setTimeout(ok, 2500)); await r.continue().catch(() => {}); });
+  await page.goto(`/e/${e.id}`, { waitUntil: "commit" });
+  const input = page.locator(".photos input[type=file]");
+  await input.setInputFiles({ name: "m.jpg", mimeType: "image/jpeg", buffer: await photo() });
+  expect(await input.evaluate((el) => Object.keys(el).some((k) => k.startsWith("__reactProps")))).toBe(false); // proves it really was early
+  await expect(page.getByAltText("Photo by Early Bird")).toBeVisible({ timeout: 20_000 });
+  expect(await sql("select 1 from memories where event_id = $1 and user_id = $2", [e.id, me.id])).toHaveLength(1);
+  expect(problems).toEqual([]);
+});
+
 test("a trip shows what's on for the dates picked", async ({ browser }) => {
   const { page, problems } = await visitor(browser), title = name("Trip");
   await join(page);
