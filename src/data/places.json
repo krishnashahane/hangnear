@@ -1,0 +1,1027 @@
+[
+  {
+    "id": "shaniwar-wada",
+    "city": "pune",
+    "name": "Shaniwar Wada",
+    "area": "Shaniwar Peth, Pune",
+    "kind": "Fort",
+    "about": "Built in 1732 as the seat of the Peshwas. A fire in 1828 took the palace, but the great walls and gate still stand over the old city.",
+    "lat": 18.51908,
+    "lng": 73.85545,
+    "tags": [
+      "culture"
+    ],
+    "color": "#474747",
+    "photo": {
+      "author": "Aakash.gautam",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:The_entrance_of_Shaniwar_Wada..JPG"
+    },
+    "wikidata": "Q1351060"
+  },
+  {
+    "id": "sinhagad",
+    "city": "pune",
+    "name": "Sinhagad Fort",
+    "area": "Southwest of Pune",
+    "kind": "Hill fort",
+    "about": "An old hill fortress around 28 km from the city and a favourite weekend climb, greenest during the monsoon.",
+    "lat": 18.36566,
+    "lng": 73.75527,
+    "tags": [
+      "outdoors",
+      "fitness"
+    ],
+    "color": "#474747",
+    "photo": {
+      "author": "SasmitV",
+      "license": "CC BY 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Sinhagad_2010.JPG"
+    },
+    "wikidata": "Q3078248"
+  },
+  {
+    "id": "pataleshwar",
+    "city": "pune",
+    "name": "Pataleshwar Caves",
+    "area": "Shivajinagar, Pune",
+    "kind": "Heritage site",
+    "about": "An 8th-century temple to Shiva cut from a single mass of rock, with a round Nandi pavilion out front.",
+    "lat": 18.527,
+    "lng": 73.84978,
+    "tags": [
+      "culture"
+    ],
+    "color": "#823608",
+    "photo": {
+      "author": "Khoj Badami",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Pataleshwar_Caves_Internal_Temple_Corridors_2.jpg"
+    },
+    "wikidata": "Q7144204"
+  },
+  {
+    "id": "aga-khan-palace",
+    "city": "pune",
+    "name": "Aga Khan Palace",
+    "area": "Kalyani Nagar, Pune",
+    "kind": "Historic palace",
+    "about": "Built by Sultan Muhammed Shah Aga Khan III to give work to families hit by famine. Mahatma Gandhi was later held here.",
+    "lat": 18.5523,
+    "lng": 73.9015,
+    "tags": [
+      "culture"
+    ],
+    "color": "#424852",
+    "photo": {
+      "author": "Khushroo Cooper",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Pune_Palace.jpg"
+    },
+    "wikidata": "Q2344976"
+  },
+  {
+    "id": "kelkar-museum",
+    "city": "pune",
+    "name": "Raja Dinkar Kelkar Museum",
+    "area": "Shukrawar Peth, Pune",
+    "kind": "Museum",
+    "about": "One man's lifelong collection: carved doors, lamps, instruments and everyday objects over three floors, kept in memory of his son.",
+    "lat": 18.51083,
+    "lng": 73.85444,
+    "tags": [
+      "culture"
+    ],
+    "website": "https://www.rajakelkarmuseum.org/",
+    "color": "#474747",
+    "photo": {
+      "author": "DesiBoy101",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Building_of_Raja_Dinkar_Kelkar_Museum,_Pune.jpg"
+    },
+    "wikidata": "Q1134736"
+  },
+  {
+    "id": "katraj-zoo",
+    "city": "pune",
+    "name": "Rajiv Gandhi Zoological Park",
+    "area": "Katraj, Pune",
+    "kind": "Zoo",
+    "about": "A 130-acre city zoo with a snake park, an animal orphanage and a large lake.",
+    "lat": 18.45291,
+    "lng": 73.86118,
+    "tags": [
+      "outdoors"
+    ],
+    "color": "#180808",
+    "photo": {
+      "author": "Rupturestriker",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Rajiv_Gandhi_zoo_entrance.png"
+    },
+    "wikidata": "Q2723997"
+  },
+  {
+    "id": "sarasbaug",
+    "city": "pune",
+    "name": "Sarasbaug",
+    "area": "Near Swargate, Pune",
+    "kind": "Park",
+    "about": "A 25-acre park laid out where a lake once stood, with a much-loved Ganesh temple at its centre.",
+    "lat": 18.50087,
+    "lng": 73.85294,
+    "tags": [
+      "outdoors"
+    ],
+    "color": "#474747",
+    "photo": {
+      "author": "Shankyrosh",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Saras_Bagh,Pune,India.JPG"
+    },
+    "wikidata": "Q7423180"
+  },
+  {
+    "id": "war-memorial",
+    "city": "pune",
+    "name": "National War Memorial",
+    "area": "Pune Cantonment",
+    "kind": "Memorial",
+    "about": "A memorial paid for by citizens and opened in 1998, with a MiG-23 among the aircraft and equipment in its grounds.",
+    "lat": 18.522,
+    "lng": 73.891,
+    "tags": [
+      "culture",
+      "outdoors"
+    ],
+    "color": "#474747",
+    "photo": {
+      "author": "Pogaface",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Air_Carft_at_Nation_War_Memorial.JPG"
+    },
+    "wikidata": "Q6979343"
+  },
+  {
+    "id": "parvati-hill",
+    "city": "pune",
+    "name": "Parvati Hill",
+    "area": "Parvati, Pune",
+    "kind": "Hill and temple",
+    "about": "Climb the steps to a Peshwa-era temple and a wide view over the whole city.",
+    "lat": 18.49722,
+    "lng": 73.84667,
+    "tags": [
+      "outdoors",
+      "fitness"
+    ],
+    "color": "#484842",
+    "photo": {
+      "author": "Siddhesh Nampurkar",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Parvati.JPG"
+    },
+    "wikidata": "Q8531005"
+  },
+  {
+    "id": "vetal-tekdi",
+    "city": "pune",
+    "name": "Vetal Tekdi",
+    "area": "Kothrud, Pune",
+    "kind": "Hill",
+    "about": "The highest point inside the city limits, popular with walkers and runners.",
+    "lat": 18.52528,
+    "lng": 73.81528,
+    "tags": [
+      "outdoors",
+      "fitness"
+    ],
+    "color": "#3d4a57",
+    "photo": {
+      "author": "Pakshya",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Vetal_tekdi.jpg"
+    },
+    "wikidata": "Q4117772"
+  },
+  {
+    "id": "mandai",
+    "city": "pune",
+    "name": "Mahatma Phule Mandai",
+    "area": "Shukrawar Peth, Pune",
+    "kind": "Market",
+    "about": "Pune's biggest retail vegetable market, in a landmark building from the colonial era.",
+    "lat": 18.51294,
+    "lng": 73.8563,
+    "tags": [
+      "markets",
+      "food"
+    ],
+    "color": "#47474c",
+    "photo": {
+      "author": "Rohanpawar1812",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Mahatma_Phule_Mandai_-_Lord_Reay%27s_Market_-_Since_1882.jpg"
+    },
+    "wikidata": "Q6747716"
+  },
+  {
+    "id": "lal-mahal",
+    "city": "pune",
+    "name": "Lal Mahal",
+    "area": "Kasba Peth, Pune",
+    "kind": "Heritage site",
+    "about": "A rebuilt version of the red palace where Shivaji Maharaj spent part of his childhood, close to Shaniwar Wada.",
+    "lat": 18.51879,
+    "lng": 73.85654,
+    "tags": [
+      "culture"
+    ],
+    "color": "#080808",
+    "photo": {
+      "author": "Sachin More",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Lal_Mahal,_Pune.jpg"
+    },
+    "wikidata": "Q13642664"
+  },
+  {
+    "id": "gateway-of-india",
+    "city": "mumbai",
+    "name": "Gateway of India",
+    "area": "Colaba, Mumbai",
+    "kind": "Landmark",
+    "about": "The arch on the waterfront, completed in 1924. Ferries across the harbour leave from the steps beside it.",
+    "lat": 18.92198,
+    "lng": 72.83466,
+    "tags": [
+      "culture"
+    ],
+    "color": "#254e7f",
+    "photo": {
+      "author": "A.Savin",
+      "license": "FAL",
+      "licenseUrl": "https://artlibre.org/licence/lal/en",
+      "source": "https://commons.wikimedia.org/wiki/File:Mumbai_03-2016_30_Gateway_of_India.jpg"
+    },
+    "wikidata": "Q864862"
+  },
+  {
+    "id": "csmvs",
+    "city": "mumbai",
+    "name": "Chhatrapati Shivaji Maharaj Vastu Sangrahalaya",
+    "area": "Kala Ghoda, Mumbai",
+    "kind": "Museum",
+    "about": "The city's grand domed museum, covering India's history from ancient times to today.",
+    "lat": 18.92667,
+    "lng": 72.83222,
+    "tags": [
+      "culture"
+    ],
+    "website": "https://www.csmvs.in/",
+    "color": "#324c67",
+    "photo": {
+      "author": "Anoop Ravi",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Chhatrapati_Shivaji_Maharaj_Vastu_Sangrahalaya.jpg"
+    },
+    "wikidata": "Q1071500"
+  },
+  {
+    "id": "marine-drive",
+    "city": "mumbai",
+    "name": "Marine Drive",
+    "area": "South Mumbai",
+    "kind": "Promenade",
+    "about": "Three kilometres of sea-facing promenade, best at sunset when the Queen's Necklace lights up.",
+    "lat": 18.944,
+    "lng": 72.823,
+    "tags": [
+      "outdoors",
+      "fitness"
+    ],
+    "color": "#080808",
+    "photo": {
+      "author": "A.Savin",
+      "license": "FAL",
+      "licenseUrl": "https://artlibre.org/licence/lal/en",
+      "source": "https://commons.wikimedia.org/wiki/File:Mumbai_03-2016_46_evening_at_Marine_Drive.jpg"
+    },
+    "wikidata": "Q985828"
+  },
+  {
+    "id": "girgaon-chowpatty",
+    "city": "mumbai",
+    "name": "Girgaon Chowpatty",
+    "area": "Girgaon, Mumbai",
+    "kind": "Beach",
+    "about": "A wide public beach at the end of Marine Drive, below Malabar Hill.",
+    "lat": 18.951,
+    "lng": 72.811,
+    "tags": [
+      "outdoors",
+      "food"
+    ],
+    "color": "#474747",
+    "photo": {
+      "author": "Vyacheslav Argenberg",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Mumbai,_India,_Bombay,_Chowpatty_(Chaupati)_Beach.jpg"
+    },
+    "wikidata": "Q5564239"
+  },
+  {
+    "id": "hanging-gardens",
+    "city": "mumbai",
+    "name": "Hanging Gardens",
+    "area": "Malabar Hill, Mumbai",
+    "kind": "Garden",
+    "about": "Terraced gardens at the top of Malabar Hill with sunset views across the Arabian Sea.",
+    "lat": 18.95672,
+    "lng": 72.80494,
+    "tags": [
+      "outdoors"
+    ],
+    "color": "#374b5f",
+    "photo": {
+      "author": "A.Savin",
+      "license": "FAL",
+      "licenseUrl": "https://artlibre.org/licence/lal/en",
+      "source": "https://commons.wikimedia.org/wiki/File:Mumbai_03-2016_22_Hanging_Garden.jpg"
+    },
+    "wikidata": "Q5647995"
+  },
+  {
+    "id": "elephanta-caves",
+    "city": "mumbai",
+    "name": "Elephanta Caves",
+    "area": "Elephanta Island, Mumbai Harbour",
+    "kind": "Heritage site",
+    "about": "Rock-cut temples to Shiva on an island in the harbour, and a UNESCO World Heritage Site.",
+    "lat": 18.96333,
+    "lng": 72.93139,
+    "tags": [
+      "culture",
+      "outdoors"
+    ],
+    "color": "#080808",
+    "photo": {
+      "author": "Christian Haugen",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Elephanta_Caves_Trimurti.jpg"
+    },
+    "wikidata": "Q649384"
+  },
+  {
+    "id": "sanjay-gandhi-park",
+    "city": "mumbai",
+    "name": "Sanjay Gandhi National Park",
+    "area": "Borivali, Mumbai",
+    "kind": "National park",
+    "about": "More than 100 square kilometres of forest inside the city limits.",
+    "lat": 19.25,
+    "lng": 72.91667,
+    "tags": [
+      "outdoors",
+      "fitness"
+    ],
+    "website": "https://sgnp.maharashtra.gov.in/",
+    "color": "#474747",
+    "photo": {
+      "author": "Patrice78500",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Sanjay_Gandhi_National_Park.JPG"
+    },
+    "wikidata": "Q648907"
+  },
+  {
+    "id": "crawford-market",
+    "city": "mumbai",
+    "name": "Crawford Market",
+    "area": "Near CSMT, Mumbai",
+    "kind": "Market",
+    "about": "A busy South Mumbai market in a building finished in 1869, officially named Mahatma Jyotiba Phule Mandai.",
+    "lat": 18.94741,
+    "lng": 72.83471,
+    "tags": [
+      "markets",
+      "food"
+    ],
+    "color": "#474747",
+    "photo": {
+      "author": "Unknown photographer",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Crawford_Market.png"
+    },
+    "wikidata": "Q5182895"
+  },
+  {
+    "id": "jehangir-gallery",
+    "city": "mumbai",
+    "name": "Jehangir Art Gallery",
+    "area": "Kala Ghoda, Mumbai",
+    "kind": "Art gallery",
+    "about": "A gallery for Indian artists since 1952, in the middle of the Kala Ghoda art district.",
+    "lat": 18.92746,
+    "lng": 72.8317,
+    "tags": [
+      "culture"
+    ],
+    "website": "https://www.jehangirartgallery.com/",
+    "color": "#474747",
+    "photo": {
+      "author": "Thatsrichie6",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:JAG_From_Outside.jpg"
+    },
+    "wikidata": "Q6176452"
+  },
+  {
+    "id": "prithvi-theatre",
+    "city": "mumbai",
+    "name": "Prithvi Theatre",
+    "area": "Juhu, Mumbai",
+    "kind": "Theatre",
+    "about": "An intimate Juhu stage opened in 1978 to champion Hindi theatre.",
+    "lat": 19.10622,
+    "lng": 72.82572,
+    "tags": [
+      "culture",
+      "nightlife"
+    ],
+    "color": "#080808",
+    "photo": {
+      "author": "Piu sen",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:A_play_performance_at_Prithvi_Theatre,_Mumbai.jpg"
+    },
+    "wikidata": "Q7245963"
+  },
+  {
+    "id": "bandra-fort",
+    "city": "mumbai",
+    "name": "Bandra Fort",
+    "area": "Land's End, Bandra",
+    "kind": "Fort",
+    "about": "What remains of Castella de Aguada, a Portuguese fort at the edge of the sea.",
+    "lat": 19.04177,
+    "lng": 72.81858,
+    "tags": [
+      "outdoors",
+      "culture"
+    ],
+    "color": "#483828",
+    "photo": {
+      "author": "Asheshshah",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Bandra-fort-mumbai.jpg"
+    },
+    "wikidata": "Q5049681"
+  },
+  {
+    "id": "bhau-daji-lad",
+    "city": "mumbai",
+    "name": "Dr. Bhau Daji Lad Museum",
+    "area": "Byculla East, Mumbai",
+    "kind": "Museum",
+    "about": "The oldest museum in Mumbai, devoted to the city's own art, craft and history.",
+    "lat": 18.97947,
+    "lng": 72.83481,
+    "tags": [
+      "culture"
+    ],
+    "website": "https://www.bdlmuseum.org/",
+    "color": "#474747",
+    "photo": {
+      "author": "Sailko",
+      "license": "CC BY 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Dr._Bhau_Daji_Lad_Museum,_esterno_01.jpg"
+    },
+    "wikidata": "Q5303985"
+  },
+  {
+    "id": "lalbagh",
+    "city": "bengaluru",
+    "name": "Lalbagh Botanical Garden",
+    "area": "Mavalli, Bengaluru",
+    "kind": "Garden",
+    "about": "A historic botanical garden with towering old trees, a lake and a famous glass house.",
+    "lat": 12.95,
+    "lng": 77.59,
+    "tags": [
+      "outdoors",
+      "fitness"
+    ],
+    "color": "#474747",
+    "photo": {
+      "author": "Chidambara",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Entry_gate_of_Lalbagh.jpg"
+    },
+    "wikidata": "Q200711"
+  },
+  {
+    "id": "cubbon-park",
+    "city": "bengaluru",
+    "name": "Cubbon Park",
+    "area": "Central Bengaluru",
+    "kind": "Park",
+    "about": "The green heart of the city since 1870, full of old trees, runners and readers.",
+    "lat": 12.975,
+    "lng": 77.59333,
+    "tags": [
+      "outdoors",
+      "fitness",
+      "community"
+    ],
+    "color": "#080808",
+    "photo": {
+      "author": "Augustus Binu",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Cubbon_Park_W.jpg"
+    },
+    "wikidata": "Q3633776"
+  },
+  {
+    "id": "bengaluru-palace",
+    "city": "bengaluru",
+    "name": "Bengaluru Palace",
+    "area": "Vasanth Nagar, Bengaluru",
+    "kind": "Historic palace",
+    "about": "A 19th-century royal palace with turrets and ivy. Its grounds host fairs and concerts.",
+    "lat": 12.99853,
+    "lng": 77.5921,
+    "tags": [
+      "culture",
+      "music"
+    ],
+    "color": "#38496b",
+    "photo": {
+      "author": "Argographx",
+      "license": "Public domain",
+      "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:BLR_palace_main_entrance.jpg"
+    },
+    "wikidata": "Q3520057"
+  },
+  {
+    "id": "vitm",
+    "city": "bengaluru",
+    "name": "Visvesvaraya Museum",
+    "area": "Kasturba Road, Bengaluru",
+    "kind": "Science museum",
+    "about": "A hands-on industrial and technology museum named after the engineer Sir M. Visvesvaraya.",
+    "lat": 12.9751,
+    "lng": 77.5964,
+    "tags": [
+      "learning",
+      "culture"
+    ],
+    "color": "#474747",
+    "photo": {
+      "author": "Gpkp",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Visvesvaraya_Industrial_and_Technological_Museum,_Bangalore_(2025)_02.jpg"
+    },
+    "wikidata": "Q3537014"
+  },
+  {
+    "id": "bannerghatta",
+    "city": "bengaluru",
+    "name": "Bannerghatta National Park",
+    "area": "South of Bengaluru",
+    "kind": "National park",
+    "about": "A national park on the southern edge of the city, home to a biological park.",
+    "lat": 12.80083,
+    "lng": 77.57556,
+    "tags": [
+      "outdoors"
+    ],
+    "color": "#081808",
+    "photo": {
+      "author": "Venkat S dhavala",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Lurking_tiger.jpg"
+    },
+    "wikidata": "Q2588520"
+  },
+  {
+    "id": "ranga-shankara",
+    "city": "bengaluru",
+    "name": "Ranga Shankara",
+    "area": "JP Nagar, Bengaluru",
+    "kind": "Theatre",
+    "about": "One of the city's best-known stages, opened in 2004 in memory of the actor Shankar Nag.",
+    "lat": 12.91151,
+    "lng": 77.58705,
+    "tags": [
+      "culture",
+      "nightlife"
+    ],
+    "website": "https://rangashankara.org/",
+    "color": "#4e4835",
+    "photo": {
+      "author": "Gpkp",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Ranga_Shankara,_Bangalore_(2024)_22.jpg"
+    },
+    "wikidata": "Q7292595"
+  },
+  {
+    "id": "chitrakala-parishath",
+    "city": "bengaluru",
+    "name": "Karnataka Chitrakala Parishath",
+    "area": "Kumara Krupa Road, Bengaluru",
+    "kind": "Art gallery",
+    "about": "An art complex with 18 galleries, known for Mysore paintings and leather puppets.",
+    "lat": 12.98918,
+    "lng": 77.58053,
+    "tags": [
+      "culture",
+      "learning"
+    ],
+    "color": "#383828",
+    "photo": {
+      "author": "Rajesh_dangi",
+      "license": "CC BY 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:ChitrakalaParishatCampus.jpg"
+    },
+    "wikidata": "Q6372843"
+  },
+  {
+    "id": "ulsoor-lake",
+    "city": "bengaluru",
+    "name": "Ulsoor Lake",
+    "area": "Halasuru, Bengaluru",
+    "kind": "Lake",
+    "about": "One of the largest lakes in the city, dotted with small islands, not far from MG Road.",
+    "lat": 12.98147,
+    "lng": 77.61921,
+    "tags": [
+      "outdoors",
+      "fitness"
+    ],
+    "color": "#43484e",
+    "photo": {
+      "author": "Ramesh NG from Bangalore, INDIA",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Ulsoor_lake_Bangalore_India.jpg"
+    },
+    "wikidata": "Q30587793"
+  },
+  {
+    "id": "tipu-palace",
+    "city": "bengaluru",
+    "name": "Tipu Sultan's Summer Palace",
+    "area": "Near KR Market, Bengaluru",
+    "kind": "Historic palace",
+    "about": "A graceful palace of arches and carved pillars, completed in 1791.",
+    "lat": 12.95949,
+    "lng": 77.57357,
+    "tags": [
+      "culture"
+    ],
+    "color": "#434949",
+    "photo": {
+      "author": "Shrishailctalukar",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Tippu_Sultan%27s_Summer_palace.jpg"
+    },
+    "wikidata": "Q7809034"
+  },
+  {
+    "id": "ngma-bengaluru",
+    "city": "bengaluru",
+    "name": "National Gallery of Modern Art",
+    "area": "Palace Road, Bengaluru",
+    "kind": "Art gallery",
+    "about": "Modern Indian art, including Raja Ravi Varma, Amrita Sher-Gil and Jamini Roy.",
+    "lat": 12.98971,
+    "lng": 77.58815,
+    "tags": [
+      "culture"
+    ],
+    "website": "https://ngmaindia.gov.in/ngma_bangaluru.asp",
+    "phone": "+91 80 2234 2338",
+    "color": "#474747",
+    "photo": {
+      "author": "Gpkp",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:National_Gallery_of_Modern_Art,_Bangalore_(2025)_104.jpg"
+    },
+    "wikidata": "Q17077814"
+  },
+  {
+    "id": "kr-market",
+    "city": "bengaluru",
+    "name": "KR Market",
+    "area": "Chickpet, Bengaluru",
+    "kind": "Market",
+    "about": "A huge wholesale market, best early in the day when the flowers arrive.",
+    "lat": 12.96361,
+    "lng": 77.5775,
+    "tags": [
+      "markets",
+      "food"
+    ],
+    "color": "#080808",
+    "photo": {
+      "author": "Pp391",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:K.R._Market.jpg"
+    },
+    "wikidata": "Q18386400"
+  },
+  {
+    "id": "india-gate",
+    "city": "delhi",
+    "name": "India Gate",
+    "area": "Kartavya Path, New Delhi",
+    "kind": "Memorial",
+    "about": "A great memorial arch to Indian soldiers of the First World War, surrounded by lawns.",
+    "lat": 28.61286,
+    "lng": 77.22931,
+    "tags": [
+      "culture",
+      "outdoors"
+    ],
+    "color": "#574430",
+    "photo": {
+      "author": "Quintin Soloviev",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:India_Gate_(All_India_War_Memorial).jpg"
+    },
+    "wikidata": "Q245347"
+  },
+  {
+    "id": "humayuns-tomb",
+    "city": "delhi",
+    "name": "Humayun's Tomb",
+    "area": "Nizamuddin, New Delhi",
+    "kind": "Heritage site",
+    "about": "The garden tomb of the Mughal emperor Humayun, commissioned in 1558.",
+    "lat": 28.59328,
+    "lng": 77.25069,
+    "tags": [
+      "culture"
+    ],
+    "color": "#3d4a57",
+    "photo": {
+      "author": "Anshrastogi1",
+      "license": "CC0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "source": "https://commons.wikimedia.org/wiki/File:Humayun_Tomb_UNESCO_world_heritage_site.jpg"
+    },
+    "wikidata": "Q189648"
+  },
+  {
+    "id": "lodi-gardens",
+    "city": "delhi",
+    "name": "Lodi Gardens",
+    "area": "Lodhi Estate, New Delhi",
+    "kind": "Park",
+    "about": "Ninety acres of lawns and paths winding between 15th-century tombs.",
+    "lat": 28.593,
+    "lng": 77.22,
+    "tags": [
+      "outdoors",
+      "fitness"
+    ],
+    "color": "#07589c",
+    "photo": {
+      "author": "Amaninder",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Lodhi_Gardens_on_a_sunny_day.jpg"
+    },
+    "wikidata": "Q2985076"
+  },
+  {
+    "id": "red-fort",
+    "city": "delhi",
+    "name": "Red Fort",
+    "area": "Old Delhi",
+    "kind": "Fort",
+    "about": "Shah Jahan's red sandstone fort, home of the Mughal emperors and begun in 1639.",
+    "lat": 28.65583,
+    "lng": 77.24083,
+    "tags": [
+      "culture"
+    ],
+    "color": "#3f4a50",
+    "photo": {
+      "author": "PerSona77",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Delhi_fort.jpg"
+    },
+    "wikidata": "Q45957"
+  },
+  {
+    "id": "chandni-chowk",
+    "city": "delhi",
+    "name": "Chandni Chowk",
+    "area": "Old Delhi",
+    "kind": "Market street",
+    "about": "One of Delhi's oldest and busiest markets, laid out in 1650 in front of the Red Fort.",
+    "lat": 28.656,
+    "lng": 77.231,
+    "tags": [
+      "markets",
+      "food"
+    ],
+    "color": "#3f4b4b",
+    "photo": {
+      "author": "Goutam1962",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Gurudwara_Sisganj_Sahib_Chandni_Chowk_19.jpg"
+    },
+    "wikidata": "Q3236763"
+  },
+  {
+    "id": "dilli-haat",
+    "city": "delhi",
+    "name": "Dilli Haat",
+    "area": "INA, New Delhi",
+    "kind": "Craft market",
+    "about": "An open-air bazaar of crafts and food from across India. There is an entry charge.",
+    "lat": 28.57316,
+    "lng": 77.20851,
+    "tags": [
+      "markets",
+      "food",
+      "culture"
+    ],
+    "color": "#4c444c",
+    "photo": {
+      "author": "JyotiPN",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Dilli_Haat_-_INA.jpg"
+    },
+    "wikidata": "Q3595641"
+  },
+  {
+    "id": "sunder-nursery",
+    "city": "delhi",
+    "name": "Sunder Nursery",
+    "area": "Nizamuddin, New Delhi",
+    "kind": "Heritage park",
+    "about": "Ninety acres of gardens, water and restored Mughal monuments beside Humayun's Tomb.",
+    "lat": 28.59687,
+    "lng": 77.24534,
+    "tags": [
+      "outdoors",
+      "community"
+    ],
+    "color": "#47474c",
+    "photo": {
+      "author": "Gryffindor",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Sunder_Nursery_Sep-2019.jpg"
+    },
+    "wikidata": "Q15628824"
+  },
+  {
+    "id": "hauz-khas",
+    "city": "delhi",
+    "name": "Hauz Khas Complex",
+    "area": "Hauz Khas, New Delhi",
+    "kind": "Heritage site",
+    "about": "A medieval water tank, seminary and tomb, with a lively neighbourhood next door.",
+    "lat": 28.555,
+    "lng": 77.19194,
+    "tags": [
+      "culture",
+      "outdoors"
+    ],
+    "color": "#474747",
+    "photo": {
+      "author": "Nvvchar",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Feroze_Shah%27s_Tomb.JPG"
+    },
+    "wikidata": "Q4496635"
+  },
+  {
+    "id": "purana-qila",
+    "city": "delhi",
+    "name": "Purana Qila",
+    "area": "Mathura Road, New Delhi",
+    "kind": "Fort",
+    "about": "The Old Fort, built by Humayun and Sher Shah Suri on one of Delhi's oldest sites.",
+    "lat": 28.60944,
+    "lng": 77.24417,
+    "tags": [
+      "culture",
+      "outdoors"
+    ],
+    "color": "#444949",
+    "photo": {
+      "author": "Airknight",
+      "license": "CC BY 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Purana_Qila_01.jpg"
+    },
+    "wikidata": "Q1151529"
+  },
+  {
+    "id": "five-senses",
+    "city": "delhi",
+    "name": "Garden of Five Senses",
+    "area": "Saidul Ajaib, New Delhi",
+    "kind": "Garden",
+    "about": "A 20-acre garden near Mehrauli, designed to be touched, smelled and heard as well as seen.",
+    "lat": 28.51334,
+    "lng": 77.19799,
+    "tags": [
+      "outdoors"
+    ],
+    "color": "#564432",
+    "photo": {
+      "author": "Sanskari",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Sun_clock_inside_the_Garden_of_Five_Senses.jpg"
+    },
+    "wikidata": "Q5522390"
+  },
+  {
+    "id": "national-museum",
+    "city": "delhi",
+    "name": "National Museum",
+    "area": "Janpath, New Delhi",
+    "kind": "Museum",
+    "about": "One of India's largest museums, running from prehistory to modern art.",
+    "lat": 28.61181,
+    "lng": 77.21926,
+    "tags": [
+      "culture"
+    ],
+    "color": "#474747",
+    "photo": {
+      "author": "Miya.m",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:India_national_museum_01.jpg"
+    },
+    "wikidata": "Q1356138"
+  },
+  {
+    "id": "rail-museum",
+    "city": "delhi",
+    "name": "National Rail Museum",
+    "area": "Chanakyapuri, New Delhi",
+    "kind": "Museum",
+    "about": "Old engines and carriages in an 11-acre outdoor yard, plus indoor galleries.",
+    "lat": 28.58472,
+    "lng": 77.18139,
+    "tags": [
+      "learning",
+      "culture"
+    ],
+    "color": "#474747",
+    "photo": {
+      "author": "Bruno Corpet (Quoique)",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:National-Rail-Museum-Entr%C3%A9e.JPG"
+    },
+    "wikidata": "Q1138924"
+  }
+]
