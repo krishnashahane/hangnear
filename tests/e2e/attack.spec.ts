@@ -17,16 +17,14 @@ async function capture(page: Page, act: () => Promise<unknown>): Promise<Capture
 const replay = (as: BrowserContext, c: Captured, change: Record<string, string> = {}) => as.request.post(c.url, { headers: { ...c.headers, ...change }, data: c.body, maxRedirects: 0 });
 const event = async (id: string) => (await sql<{ title: string; status: string }>("select title, status from events where id = $1", [id]))[0];
 
-test("nobody can change, approve or delete what isn't theirs", async ({ browser }) => {
+test("nobody can change, take down or delete what isn't theirs", async ({ browser }) => {
   const host = await visitor(browser), thief = await visitor(browser), owner = await visitor(browser), stranger = await visitor(browser);
   await join(host.page); await join(thief.page); await crown((await join(owner.page)).id);
   const title = `Mine ${randomUUID().slice(0, 8)}`;
   const e = await post(host.page, title);
 
-  expect((await thief.context.request.get(`/e/${e.id}`)).status()).toBe(404);
-  expect((await thief.context.request.get(`/e/${e.id}/calendar`)).status()).toBe(404);
-  expect((await thief.context.request.get("/review")).status()).toBe(404);
-  for (const u of [`/e/${e.id}`, "/review"]) expect((await stranger.context.request.get(u, { maxRedirects: 0 })).status()).toBe(307);
+  expect((await thief.context.request.get("/reports")).status()).toBe(404);
+  for (const u of [`/e/${e.id}`, "/reports"]) expect((await stranger.context.request.get(u, { maxRedirects: 0 })).status()).toBe(307);
   expect((await stranger.context.request.get(`/e/${e.id}/calendar`)).status()).toBe(401);
   expect((await thief.context.request.get(`/post/${e.id}`)).status()).toBe(404);
 
@@ -35,25 +33,36 @@ test("nobody can change, approve or delete what isn't theirs", async ({ browser 
   await p.goto(`/post/${e.id}`);
   await p.getByLabel("Title").fill(`${title} v2`);
   for (let i = 0; i < 4; i++) await p.getByRole("button", { name: "Next" }).click();
-  const edit = await capture(p, () => p.getByRole("button", { name: "Send for review" }).click());
-  await p.waitForURL("**/account?posted=1");
+  const edit = await capture(p, () => p.getByRole("button", { name: "Save changes" }).click());
+  await p.waitForURL(`**/e/${e.id}`);
   await sql("update events set title = $2 where id = $1", [e.id, title]);
   for (const who of [thief, stranger]) await replay(who.context, edit);
   expect((await event(e.id))?.title).toBe(title);
   await replay(host.context, edit);
   expect((await event(e.id))?.title).toBe(`${title} v2`); // proves the replay itself works
 
-  // Approving
-  await owner.page.goto("/review");
-  const approve = await capture(owner.page, () => owner.page.getByRole("article").filter({ hasText: title }).getByRole("button", { name: "Approve" }).click());
-  await expect.poll(async () => (await event(e.id))?.status).toBe("approved");
-  await sql("update events set status = 'pending' where id = $1", [e.id]);
-  for (const who of [thief, stranger, host]) await replay(who.context, approve);
-  expect((await event(e.id))?.status).toBe("pending");
-  // An event edited after the owner read it can't be approved with the old request.
+  // Taking down
+  const t = thief.page;
+  await t.goto(`/e/${e.id}`);
+  await t.getByRole("button", { name: "More options" }).click();
+  await t.getByRole("button", { name: /Report/ }).first().click();
+  await t.getByRole("dialog").getByRole("radio").first().check({ force: true });
+  await t.getByRole("dialog").getByRole("button", { name: /Send|Report/ }).last().click();
+  await expect.poll(async () => (await sql("select 1 from reports where event_id = $1", [e.id])).length).toBe(1);
+  await owner.page.goto("/reports");
+  const down = await capture(owner.page, () => owner.page.getByRole("article").filter({ hasText: title }).getByRole("button", { name: "Take it down" }).click());
+  await expect.poll(async () => (await event(e.id))?.status).toBe("rejected");
+  await sql("update events set status = 'approved' where id = $1", [e.id]);
+  await sql("update reports set resolved_at = null where event_id = $1", [e.id]);
+  for (const who of [thief, stranger, host]) await replay(who.context, down);
+  expect((await event(e.id))?.status).toBe("approved");
+  await replay(owner.context, down);
+  expect((await event(e.id))?.status).toBe("rejected");
+  // Once it is down, others can't open it and its poster can't bring it back by saving it again.
+  expect((await thief.context.request.get(`/e/${e.id}`)).status()).toBe(404);
+  expect((await thief.context.request.get(`/e/${e.id}/calendar`)).status()).toBe(404);
   await replay(host.context, edit);
-  await replay(owner.context, approve);
-  expect((await event(e.id))?.status).toBe("pending");
+  expect((await event(e.id))?.status).toBe("rejected");
 
   // Deleting
   await p.goto(`/e/${e.id}`);
@@ -68,19 +77,6 @@ test("nobody can change, approve or delete what isn't theirs", async ({ browser 
   expect(await event(e.id)).toBeDefined();
   await replay(host.context, remove);
   expect(await event(e.id)).toBeUndefined();
-});
-
-test("a new name on a public event has to be reviewed again", async ({ browser }) => {
-  const a = await visitor(browser);
-  await join(a.page);
-  const e = await post(a.page, `Name ${randomUUID().slice(0, 8)}`);
-  await sql("update events set status = 'approved' where id = $1", [e.id]);
-  await a.page.goto("/account");
-  await a.page.getByRole("button", { name: "Change name" }).click();
-  await a.page.getByRole("dialog").getByLabel("Name").fill("Somebody Else");
-  await a.page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
-  await expect(a.page.getByText("Saved", { exact: true })).toBeVisible();
-  expect((await event(e.id))?.status).toBe("pending");
 });
 
 test("uploads are locked down", async ({ browser }) => {
