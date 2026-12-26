@@ -61,3 +61,10 @@ export function findEvents(events: EventItem[], f: Filter, today: string) {
 
 export const findPlaces = (places: Place[], f: Filter) =>
   places.filter((p) => matches(`${p.name} ${p.area} ${p.kind} ${p.about}`, p.tags, f.words));
+
+/** This weekend's events, best match first: kinds of thing you usually pick, who you follow, and where friends are going. Empty until we know something about you. */
+export function weekendPicks(events: EventItem[], likes: Record<string, number>, followed: Set<string>, withFriends: Record<string, string[]>, today: string) {
+  const days = daysIn("weekend", today) ?? [], most = Math.max(1, ...Object.values(likes));
+  const score = (e: EventItem) => 3 * (likes[e.category] ?? 0) / most + (followed.has(e.id) ? 2 : 0) + Math.min(2, withFriends[e.id]?.length ?? 0);
+  return events.filter((e) => days.some((d) => onDay(e, d))).map((e) => ({ e, s: score(e) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s).slice(0, 9).map((x) => x.e);
+}
