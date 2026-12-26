@@ -90,3 +90,10 @@ export async function post(page: Page, title: string) {
   const [e] = await sql<{ id: string; status: string; starts_at: Date }>("select id, status, starts_at from events where title = $1", [title]);
   return e!;
 }
+
+/** Other tests delete their events and photos, or have them taken down, while these run. A photo that should still be there counts as broken. */
+export async function deleted(text: string) {
+  const event = /\/e\/([0-9a-f-]{36})/.exec(text)?.[1], photo = /\/api\/photos\/([0-9a-f-]{36})/.exec(text)?.[1];
+  if (event) return !(await sql("select 1 from events where id = $1 and status = 'approved'", [event])).length;
+  return !!photo && !(await sql("select 1 from photos where url like $1", [`%${photo}%`])).length;
+}
