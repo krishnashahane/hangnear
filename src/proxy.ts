@@ -29,4 +29,4 @@ export function proxy(request: NextRequest) {
   return response;
 }
 
-export const config = { matcher: ["/((?!_next/static|_next/image|places/[\\w-]+\\.webp$|vendor/[\\w-]+\\.mjs$|icon-\\d+\\.png$|icon\\.svg$|apple-icon\\.png$).*)"] };
+export const config = { matcher: ["/((?!_next/static|_next/image|places/[\\w-]+\\.webp$|vendor/[\\w-]+\\.mjs$|sw\\.js$|icon-\\d+\\.png$|icon\\.svg$|apple-icon\\.png$).*)"] };
