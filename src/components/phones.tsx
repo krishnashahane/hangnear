@@ -8,7 +8,7 @@ import type { Place } from "@/lib/types";
 import { CategoryIcon, Icon, type IconName } from "./icons";
 
 const NAMES = ["Calendar", "Map", "Explore", "Place"] as const;
-const thumb = (p: Place) => `/places/${p.id}-s.webp`;
+const thumb = (p: Place) => p.thumb;
 /* The edges of /landing-map.webp in degrees, so pins sit where the places really are. */
 const EDGE = { west: 73.79847, east: 73.91833, north: 18.60318, south: 18.38727 };
 const PINS = ["vetal-tekdi", "shaniwar-wada", "aga-khan-palace", "war-memorial", "parvati-hill", "katraj-zoo"];
@@ -18,7 +18,7 @@ function Bar({ on }: { on: number }) {
   const tabs: IconName[] = ["calendar", "map", "explore", "search"];
   return <div className="p-tabs">{tabs.map((t, i) => <span key={t} data-on={i === on}><Icon name={t} size={22} />{["Calendar", "Map", "Explore", "Search"][i]}</span>)}</div>;
 }
-const Top = () => <div className="p-top"><span className="city-pin"><Icon name="pin" size={18} /></span><span><b>Pune</b><small>Change city</small></span></div>;
+const Top = () => <div className="p-top"><span className="city-pin"><Icon name="pin" size={18} /></span><span><b>Pune</b><small>India</small></span></div>;
 const Row = ({ p }: { p: Place }) => <div className="p-row"><img src={thumb(p)} alt="" width={320} height={320} draggable={false} /><span><b>{p.name}</b><small>{p.kind}</small><small>{p.area}</small></span></div>;
 
 function Screen({ kind, places, today }: { kind: number; places: Place[]; today: string }) {
@@ -36,7 +36,7 @@ function Screen({ kind, places, today }: { kind: number; places: Place[]; today:
       <h3>Out in the open</h3>{places.filter((p) => p.tags.includes("outdoors")).slice(0, 4).map((p) => <Row key={p.id} p={p} />)}</div><Bar on={2} /></>
   );
   return (
-    <div className="p-body p-place" style={{ "--tint": star.color } as React.CSSProperties}><img src={`/places/${star.id}.webp`} alt="" width={640} height={640} draggable={false} /><h3>{star.name}</h3><p>{star.kind} · {star.area}</p>
+    <div className="p-body p-place" style={{ "--tint": star.color } as React.CSSProperties}><img src={star.image} alt="" width={640} height={640} draggable={false} /><h3>{star.name}</h3><p>{star.kind} · {star.area}</p>
       <div className="p-quick"><span><Icon name="arrow" />Directions</span><span><Icon name="share" />Share</span></div><p className="p-about">{star.about}</p><div className="p-minimap"><Icon name="pin" size={30} /></div></div>
   );
 }
