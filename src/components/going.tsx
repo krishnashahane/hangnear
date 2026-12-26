@@ -11,10 +11,10 @@ import { PersonRow } from "./people";
 import { useStore } from "./store";
 import { Dialog } from "./ui";
 
-function Qr({ text }: { text: string }) {
+export function Qr({ text, label = "Your ticket as a QR code" }: { text: string; label?: string }) {
   const { data, size } = encode(text, { ecc: "M", border: 3 });
   const path = data.flatMap((row, y) => row.flatMap((on, x) => (on ? [`M${x} ${y}h1v1h-1z`] : []))).join("");
-  return <svg className="qr" viewBox={`0 0 ${size} ${size}`} role="img" aria-label="Your ticket as a QR code" shapeRendering="crispEdges"><path fill="#fff" d={`M0 0h${size}v${size}H0z`} /><path d={path} /></svg>;
+  return <svg className="qr" viewBox={`0 0 ${size} ${size}`} role="img" aria-label={label} shapeRendering="crispEdges"><path fill="#fff" d={`M0 0h${size}v${size}H0z`} /><path d={path} /></svg>;
 }
 
 export function GoingCard({ event: e, mine, rsvp }: { event: EventItem; mine: boolean; rsvp: Rsvp }) {
