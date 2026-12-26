@@ -13,6 +13,7 @@ export const user = pgTable("user", {
   emailVerified: boolean("email_verified").notNull().default(false),
   image: text("image"),
   role: text("role", { enum: ["member", "owner"] }).notNull().default("member"),
+  lockedUntil: time("locked_until"),
   createdAt: time("created_at").notNull().defaultNow(),
   updatedAt: time("updated_at").notNull().defaultNow(),
 }, (t) => [check("user_role", sql`${t.role} in ('member','owner')`)]);
@@ -80,7 +81,7 @@ export const events = pgTable("events", {
   endsAt: time("ends_at").notNull(),
   price: integer("price").notNull().default(0),
   link: text("link"),
-  status: text("status", { enum: ["pending", "approved", "rejected"] }).notNull().default("pending"),
+  status: text("status", { enum: ["approved", "rejected"] }).notNull().default("approved"),
   note: text("note"),
   createdAt: time("created_at").notNull().defaultNow(),
   updatedAt: time("updated_at").notNull().defaultNow(),
@@ -88,7 +89,7 @@ export const events = pgTable("events", {
   index("events_public").on(t.city, t.status, t.endsAt),
   index("events_owner").on(t.ownerId),
   uniqueIndex("events_photo").on(t.photoId),
-  check("events_status", sql`${t.status} in ('pending','approved','rejected')`),
+  check("events_status", sql`${t.status} in ('approved','rejected')`),
   check("events_times", sql`${t.endsAt} > ${t.startsAt}`),
   check("events_price", sql`${t.price} >= 0`),
 ]);
