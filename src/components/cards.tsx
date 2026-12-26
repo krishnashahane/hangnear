@@ -4,13 +4,11 @@ import Link from "next/link";
 import { useState, ViewTransition } from "react";
 import { flushSync } from "react-dom";
 import { distance } from "@/lib/geo";
-import { when } from "@/lib/time";
+import { price } from "@/lib/money";
+import { dayOf, when } from "@/lib/time";
 import type { EventItem, Place } from "@/lib/types";
 import { Icon } from "./icons";
 import { useStore } from "./store";
-
-const rupees = (n: number) => (n === 0 ? "Free" : `₹${n.toLocaleString("en-IN")}`);
-export { rupees };
 
 /** Only the tapped card's photo takes part in the transition, so an item can safely appear in several lists. */
 function Shell({ href, morph, hotKey, className, children }: { href: string; morph: string; hotKey: string; className: string; children: (img: (src: string) => React.ReactNode) => React.ReactNode }) {
@@ -30,9 +28,9 @@ function Shell({ href, morph, hotKey, className, children }: { href: string; mor
 }
 
 export function EventCard({ event: e, plain }: { event: EventItem; plain?: boolean }) {
-  const { today, now, away, isSaved } = useStore();
+  const { now, away, isSaved } = useStore();
   const d = away(e);
-  const time = Date.parse(e.endsAt) <= now ? "Finished" : Date.parse(e.startsAt) <= now ? "On now" : when(e.startsAt, today);
+  const time = Date.parse(e.endsAt) <= now ? "Finished" : Date.parse(e.startsAt) <= now ? "On now" : when(e, dayOf(now, e.tz));
   return (
     <Shell href={`/e/${e.id}`} morph={`photo-${e.id}`} hotKey={e.id} className={plain ? "card plain" : "card"}>
       {(img) => <>
@@ -44,7 +42,7 @@ export function EventCard({ event: e, plain }: { event: EventItem; plain?: boole
             {e.interested > 0 && <span><Icon name="flame" size={15} />{e.interested}<span className="sr"> interested</span></span>}
             {d !== null && <span><Icon name="pin" size={15} />{distance(d)}</span>}
           </span>
-          <span className="meta second"><span>{e.venue}</span><span>{rupees(e.price)}</span></span>
+          <span className="meta second"><span>{e.venue}</span><span>{price(e.price, e.currency)}</span></span>
         </span>
       </>}
     </Shell>
@@ -57,8 +55,8 @@ export function PlaceCard({ place: p }: { place: Place }) {
   return (
     <Shell href={`/p/${p.id}`} morph={`photo-${p.id}`} hotKey={p.id} className="card">
       {(img) => <>
-        <span className="thumb-wrap">{img(`/places/${p.id}-s.webp`)}</span>
-        <span className="card-text"><b>{p.name}</b><span className="meta"><span>{p.kind}</span>{d !== null && <span><Icon name="pin" size={15} />{distance(d)}</span>}</span><span className="meta second"><span>{p.area}</span></span></span>
+        <span className="thumb-wrap">{img(p.thumb)}</span>
+        <span className="card-text"><b>{p.name}</b><span className="meta"><span>{p.kind}</span>{d !== null && <span><Icon name="pin" size={15} />{distance(d)}</span>}</span><span className="meta second"><span>{p.area || "From Wikipedia"}</span></span></span>
       </>}
     </Shell>
   );
@@ -68,7 +66,7 @@ export function PlaceCard({ place: p }: { place: Place }) {
 export function PlacePoster({ place: p }: { place: Place }) {
   return (
     <Shell href={`/p/${p.id}`} morph={`photo-${p.id}`} hotKey={p.id} className="poster">
-      {(img) => <>{img(`/places/${p.id}-s.webp`)}<span className="poster-text"><b>{p.name}</b><span>{p.kind}</span></span></>}
+      {(img) => <>{img(p.thumb)}<span className="poster-text"><b>{p.name}</b><span>{p.kind}</span></span></>}
     </Shell>
   );
 }
