@@ -46,8 +46,9 @@ export function EventView({ event: e, mine, status = "approved", note, ended, rs
         {(e.going > 0 || e.spots) && <span><Icon name="community" size={18} />{e.going}{e.spots && ` of ${e.spots}`} going</span>}
         {e.interested > 0 && <span><Icon name="flame" size={18} />{e.interested} interested</span>}
         {d !== null && <span><Icon name="pin" size={18} />{distance(d)}</span>}
+        {/* Arrives after the page does, so it sits in the gap below: if it pushed the buttons down, a tap would land beside them. */}
+        {yours && <small className="yours">{yours} your time</small>}
       </p>
-      {yours && <p className="hint">Local time in {e.city}. That&apos;s {yours} for you.</p>}
       {!live && <p className="notice">This event isn&apos;t public.{note && <><br />{note}</>}</p>}
       {ended && <p className="notice">This event has finished.</p>}
       {friends.length > 0 && <p className="notice good-notice">{friends.slice(0, 3).join(", ")}{friends.length > 3 && ` and ${friends.length - 3} more friends`} {friends.length === 1 ? "is" : "are"} into this.</p>}
