@@ -49,3 +49,6 @@
   .map-side, .app[data-view="map"] .map-side { position: relative; inset: auto; height: 100dvh; border-radius: 0; overflow: hidden; }
   .toast { bottom: 28px; }
 }
+
+.open { min-height: 100dvh; padding: calc(18px + env(safe-area-inset-top)) 20px 40px; } .open main { outline: 0; }
+.open-brand { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font: 700 22px var(--font-head); letter-spacing: -.02em; text-decoration: none; }
