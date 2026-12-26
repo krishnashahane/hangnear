@@ -36,6 +36,9 @@ jobs:
       LOCAL_PHOTOS: 1
       WIKI_URL: http://127.0.0.1:55433/w/api.php
       GEOCODER_URL: http://127.0.0.1:55433
+      SMTP_URL: smtp://127.0.0.1:55434
+      MAIL_FROM: hello@hangnear.test
+      CRON_SECRET: only-for-automated-checks-not-a-real-secret
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
