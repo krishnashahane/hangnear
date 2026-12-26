@@ -1,12 +1,13 @@
 "use server";
 
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
-import { events, photos, user } from "@/db/schema";
-import { auth, getViewer, sessionHeaders } from "./auth";
+import { photos, user } from "@/db/schema";
+import { auth, getViewer, lockedFor, sessionHeaders } from "./auth";
 import { address, allow } from "./limit";
+import { lockIfBad } from "./lock";
 import { discard } from "./photos";
 import type { Result } from "./types";
 import { firstIssue, nameField, newPassword, safeNext, signInInput, signUpInput } from "./validate";
@@ -40,7 +41,9 @@ export async function signIn(_: Result | null, form: FormData): Promise<Result> 
   if (within.includes(false)) return SLOW;
   try {
     await auth.api.signInEmail({ body: v.data, headers: await sessionHeaders() });
-  } catch {
+  } catch (e) {
+    // Only reached with the right password, so it tells a stranger nothing.
+    if ((e as { body?: { code?: string } }).body?.code === "LOCKED") return fail(`Your account is locked for using a word that isn't allowed. Try again in ${await lockedFor({ email: v.data.email })} seconds.`);
     return fail("That email and password don't match.");
   }
   redirect(safeNext(form.get("next")));
@@ -55,16 +58,12 @@ export async function signOut(): Promise<Result> {
 export async function rename(_: Result | null, form: FormData): Promise<Result> {
   const me = await getViewer();
   if (!me) return SIGN_IN;
+  await lockIfBad(me.id, text(form, "name"));
   const v = nameField.safeParse(text(form, "name"));
   if (!v.success) return { ...firstIssue(v.error), field: "name" };
   if (!(await allow("rename", me.id, 10, 3600))) return SLOW;
   if (v.data === me.name) return { ok: true };
-  // The name shows on public events, so a new one has to be read before those events are public again.
-  await db.transaction(async (tx) => {
-    const now = new Date();
-    await tx.update(user).set({ name: v.data, updatedAt: now }).where(eq(user.id, me.id));
-    await tx.update(events).set({ status: "pending", updatedAt: now }).where(and(eq(events.ownerId, me.id), eq(events.status, "approved")));
-  });
+  await db.update(user).set({ name: v.data, updatedAt: new Date() }).where(eq(user.id, me.id));
   revalidatePath("/", "layout");
   return { ok: true };
 }
