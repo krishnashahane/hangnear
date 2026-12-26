@@ -1,0 +1,29 @@
+"use client";
+
+import Link from "next/link";
+import { useTransition } from "react";
+import { closeReport } from "@/lib/event-actions";
+import { attempt } from "@/lib/online";
+import { Empty } from "./cards";
+import { useStore } from "./store";
+
+type Report = { id: string; reason: string; details: string; eventId: string; title: string; status: string };
+
+export function ReportsView({ reports }: { reports: Report[] }) {
+  const { say } = useStore();
+  const [busy, start] = useTransition();
+  const close = (id: string, takeDown: boolean) => start(async () => {
+    const r = await attempt(closeReport(id, takeDown));
+    say(r.ok ? (takeDown ? "Event taken down" : "Report closed") : r.error);
+  });
+  return (
+    <div className="narrow">
+      <h1 className="page-title">Reports</h1>
+      {!reports.length && <Empty title="All clear"><p>If someone reports an event, it will show up here.</p></Empty>}
+      {reports.map((r) => (
+        <article key={r.id} className="panel"><p><b>{r.reason}</b> on <Link className="link" href={`/e/${r.eventId}`}>{r.title}</Link></p>{r.details && <p className="prose">{r.details}</p>}
+          <div className="pair"><button type="button" className="btn small light" disabled={busy} onClick={() => close(r.id, false)}>Leave it up</button><button type="button" className="btn small bad" disabled={busy} onClick={() => close(r.id, true)}>Take it down</button></div></article>
+      ))}
+    </div>
+  );
+}
