@@ -14,9 +14,9 @@ export default function Page() {
         <li>Don&apos;t post private home addresses or other people&apos;s personal details.</li>
       </ul>
       <h2>Not allowed</h2>
-      <p>Scams, hate, harassment, sexual services, illegal activity, anything that puts people in danger, or attempts to break or misuse the site.</p>
-      <h2>Review</h2>
-      <p>We read events before they go public and can turn down or remove any of them. A review is not a guarantee: we don&apos;t run these events or check the people behind them.</p>
+      <p>Swearing, sexual content, scams, hate, harassment, sexual services, illegal activity, anything that puts people in danger, or attempts to break or misuse the site. Using a word that isn&apos;t allowed signs you out and locks your account for 2 minutes.</p>
+      <h2>Reports</h2>
+      <p>Events are public as soon as they are posted, and nobody checks them first. We don&apos;t run these events or check the people behind them. If something looks wrong, use Report on the event. We can remove any event.</p>
       <h2>Staying safe</h2>
       <p>Meet in public places, tell someone where you are going, and be careful before paying anyone in advance. In an emergency in India, call 112.</p>
       <h2>Your content</h2>
