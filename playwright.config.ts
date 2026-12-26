@@ -12,7 +12,7 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   reporter: "line",
-  use: { baseURL: "http://localhost:3000", actionTimeout: 15_000, trace: "retain-on-failure" },
+  use: { baseURL: "http://localhost:3000", actionTimeout: 15_000, trace: "retain-on-failure", /* never where the test events are, so anything shown only to people abroad is tested */ timezoneId: "America/New_York" },
   projects: [
     { name: "chrome-phone", testMatch: all, use: { ...devices["Pixel 7"], ...gl } },
     { name: "chrome-pc", use: { ...devices["Desktop Chrome"], ...desk, ...gl } },
