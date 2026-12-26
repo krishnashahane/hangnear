@@ -8,8 +8,8 @@ Please use **Security → Report a vulnerability** on this repository, not a pub
 
 | Area | What is in place |
 |---|---|
-| Access | Nothing inside the app opens without an account; signed-out visitors only get sign-in, sign-up, the policies and photo credits. Every change checks who is asking on the server. You can only edit or delete your own events. The review queue answers "not found" to everyone but the site owner. |
-| Review | New and edited events, and events whose poster changes their name, stay private until approved. An approval only counts for the exact version that was read. |
+| Access | Nothing inside the app opens without an account; signed-out visitors only get sign-in, sign-up, the policies and photo credits. Every change checks who is asking on the server. You can only edit or delete your own events. The reports page answers "not found" to everyone but the site owner. |
+| Moderation | Swear words, sexual words and slurs are refused in event text and names, including common disguises, and using one signs the person out everywhere and locks the account for two minutes. Events are public to members as soon as they are posted. Members can report an event and the owner can take it down. The poster can delete a taken-down event but not change it back. |
 | Accounts | Passwords are hashed with scrypt. Sessions live in the database, use HttpOnly cookies, and end on sign-out. Changing a password signs out other devices. |
 | Guessing and spam | Sign-in, sign-up, posting, uploads, reports and saves are all limited, using counters shared by every server. |
 | Input | Everything is checked against strict rules. Links must be `https`. Database queries are parameterised. Text is never treated as HTML. |
@@ -27,7 +27,7 @@ Tested against a production build with two members, a signed-out visitor and the
 
 Found and fixed:
 
-1. Someone could change their display name after approval and show unreviewed text on a public event. A name change now sends their events back to review.
+1. Someone could change their display name after approval and show unreviewed text on a public event. This was fixed by sending events back to review. Events have since stopped needing approval, so it no longer applies.
 2. Changing a password also signed out the device making the change. It now signs out only the others.
 3. Missing or hidden events showed the right message but answered with status 200. They now answer 404.
 4. A development-only dependency had a known weakness. It is pinned to a fixed version.
@@ -35,12 +35,15 @@ Found and fixed:
 6. Signing out ignored server errors, so a failed sign-out could look successful. It now says you are still signed in.
 7. Losing the connection while saving replaced the page with an error screen. The page now stays, with a short message.
 8. A tap made just after a page appeared could do nothing. Early taps are now remembered and carried out. The small script that does this is fixed text and carries the page's own key.
+9. After an update to hangnear, pages that were already open could no longer save, and blamed the connection. Updates now share one lasting key, and a page that is out of date reloads itself and keeps the draft.
+10. Text typed while a page was still loading could be wiped, which left sign-up stuck. It is now kept.
 
 ## Known limits
 
 - **Email addresses are not verified, and there is no emailed password reset**, because no email provider is connected. The owner can reset a password with `pnpm admin password`.
 - **Sign-up reveals little but not nothing.** A failed sign-up suggests the address may already have an account. Closing this fully needs email verification.
+- **Nobody checks events before they appear.** The word filter can be dodged with new spellings and can't judge photos. A scam or a rude post stays up until someone reports it and the owner acts. Posting is limited to 20 saves a day for each account.
 - **No two-step sign-in**, including for the owner. Use a long, unique password for that account.
-- **Photos have unguessable public addresses**, so anyone given the address can open one before its event is approved.
+- **Photos have unguessable public addresses**, so anyone given the address can open one without an account.
 - **Inline style attributes are allowed**, because the map and animations need them. Inline scripts are not.
 - No audit can prove software is completely safe. An independent review is worthwhile before handling payments or sensitive data.
