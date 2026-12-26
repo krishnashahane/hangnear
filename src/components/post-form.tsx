@@ -6,8 +6,9 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { CATEGORIES } from "@/lib/catalog";
 import { checkWords, saveEvent } from "@/lib/event-actions";
 import { price as money } from "@/lib/money";
+import { sendPhoto } from "@/lib/send-photo";
 import { notAllowed } from "@/lib/validate";
-import { addDays, dayOf, fromLocal, shiftLocal, whenRange } from "@/lib/time";
+import { addDays, dayOf, fromLocal, type Repeat, repeats, shiftLocal, shortDay, whenRange } from "@/lib/time";
 import type { Area, CategoryId, Place, Point } from "@/lib/types";
 import { describeSpot } from "@/lib/world-actions";
 import { CategoryIcon, Icon } from "./icons";
@@ -19,21 +20,10 @@ import { attempt } from "@/lib/online";
 
 export type Draft = {
   title: string; category: CategoryId | ""; details: string; town: string; tz: string; currency: string; placeId: string | null; venue: string; address: string; lat: number; lng: number;
-  startsAt: string; endsAt: string; price: string; link: string; photoId: string; photo: string;
+  startsAt: string; endsAt: string; price: string; link: string; photoId: string; photo: string; spots: string; every: "" | Repeat["every"]; times: string;
 };
 const STEPS = ["Basics", "When", "Where", "Photo", "Check"] as const;
-const STEP_OF: Record<string, number> = { title: 0, category: 0, details: 0, price: 0, link: 0, startsAt: 1, endsAt: 1, placeId: 2, venue: 2, address: 2, lat: 2, lng: 2, photoId: 3 };
-
-/** Shrinks a photo in the browser before sending it, so uploads are quick on mobile data. */
-async function shrink(file: File) {
-  const img = await createImageBitmap(file, { imageOrientation: "from-image" });
-  const k = Math.min(1, 1600 / Math.max(img.width, img.height));
-  const c = document.createElement("canvas");
-  c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
-  c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
-  img.close();
-  return new Promise<Blob>((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error("photo"))), "image/jpeg", 0.86));
-}
+const STEP_OF: Record<string, number> = { title: 0, category: 0, details: 0, price: 0, link: 0, spots: 0, startsAt: 1, endsAt: 1, repeat: 1, placeId: 2, venue: 2, address: 2, lat: 2, lng: 2, photoId: 3 };
 
 const townOf = (a: Area) => ({ town: a.sub.startsWith(a.name) ? a.sub : `${a.name}, ${a.country}`, tz: a.tz, currency: a.currency });
 
@@ -45,7 +35,7 @@ export function PostForm({ id, start, at, place }: { id: string | null; start?: 
   const known = place && !places.some((p) => p.id === place.id) ? [place, ...places] : places;
   const [d, setD] = useState<Draft>(() => start ?? {
     title: "", category: "", details: "", ...townOf(area), placeId: place?.id ?? null, venue: place?.name ?? (at?.id.startsWith("p") && at.name !== "This spot" ? at.name : ""), address: place ? place.area || townOf(area).town : at ? at.sub : "", lat: place?.lat ?? area.lat, lng: place?.lng ?? area.lng,
-    startsAt: `${tomorrow}T18:00`, endsAt: `${tomorrow}T20:00`, price: "0", link: "", photoId: "", photo: "",
+    startsAt: `${tomorrow}T18:00`, endsAt: `${tomorrow}T20:00`, price: "0", link: "", photoId: "", photo: "", spots: "", every: "", times: "4",
   });
   const today = dayOf(now, d.tz);
   const [step, setStep] = useState(0);
@@ -70,7 +60,7 @@ export function PostForm({ id, start, at, place }: { id: string | null; start?: 
       sessionStorage.removeItem(kept);
       if (!old) return;
       // eslint-disable-next-line react-hooks/set-state-in-effect -- only known after the page has loaded
-      setD(JSON.parse(old) as Draft); setStep(4);
+      setD((x) => ({ ...x, ...JSON.parse(old) as Draft })); setStep(4);
       say("hangnear was just updated. Your event is still here.");
     } catch { /* storage is off, or the draft can't be read */ }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -89,6 +79,7 @@ export function PostForm({ id, start, at, place }: { id: string | null; start?: 
       if (!d.category) return { field: "category", error: "Choose a category" };
       if (d.details.trim().length < 20) return { field: "details", error: "Tell people a little more (20 characters or longer)" };
       if (!/^\d{1,9}$/.test(d.price)) return { field: "price", error: "Use a whole number, or 0 if it's free" };
+      if (d.spots && !/^[1-9]\d{0,4}$/.test(d.spots)) return { field: "spots", error: "Use a whole number, or leave it empty for no limit" };
       if (d.link && !/^https:\/\/[^\s]+\.[^\s]+$/.test(d.link.trim())) return { field: "link", error: "Use a full link that starts with https://" };
     }
     if (n === 1) {
@@ -113,19 +104,14 @@ export function PostForm({ id, start, at, place }: { id: string | null; start?: 
   async function upload(file: File | undefined) {
     if (!file) return;
     setSending(true); setBad(null);
-    try {
-      // The bytes themselves, not a file handle: Safari can send a handle as an empty upload.
-      const r = await fetch("/api/photos", { method: "POST", body: await (await shrink(file)).arrayBuffer(), headers: { "Content-Type": "image/jpeg" } });
-      const j = await r.json() as { id?: string; url?: string; error?: string };
-      if (!r.ok || !j.id || !j.url) setBad({ field: "photoId", error: j.error ?? "That photo didn't upload. Please try again." });
-      else set({ photoId: j.id, photo: j.url });
-    } catch { setBad({ field: "photoId", error: "That photo couldn't be read. Try a JPG, PNG or WebP." }); }
+    const r = await sendPhoto(file);
+    if (r.ok) set({ photoId: r.id, photo: r.url }); else setBad({ field: "photoId", error: r.error });
     setSending(false);
   }
   const submit = () => go(async () => {
-    const { photo: _, town: _t, tz: _z, currency: _c, price, ...rest } = d;
+    const { photo: _, town: _t, tz: _z, currency: _c, price, spots, every, times, ...rest } = d;
     void [_, _t, _z, _c];
-    const r = await attempt(saveEvent(id, { ...rest, price: Number(price) }));
+    const r = await attempt(saveEvent(id, { ...rest, price: Number(price), spots: spots ? Number(spots) : null, repeat: every && !id ? { every, times: Number(times) } : null }));
     if (r.ok) { say(id ? "Changes saved" : "Posted. Everyone can see it now."); router.replace(`/e/${r.id}`); return; }
     if (r.stale) try { sessionStorage.setItem(kept, JSON.stringify(d)); location.reload(); return; } catch { /* show the message instead */ }
     setBad({ field: r.field ?? "", error: r.error });
@@ -144,6 +130,7 @@ export function PostForm({ id, start, at, place }: { id: string | null; start?: 
             <fieldset className="plain-set"><legend className="legend">Category</legend><div className="wrap">{CATEGORIES.map((c) => <button key={c.id} type="button" className="chip" aria-pressed={d.category === c.id} onClick={() => set({ category: c.id })}><CategoryIcon id={c.id} size={18} />{c.name}</button>)}</div>{err("category") && <p className="error">{err("category")}</p>}</fieldset>
             <Field label="Details" name="details" error={err("details")} hint="What will happen, who it's for, and what to bring. Swearing or sexual words lock your account for 2 minutes.">{(p) => <textarea {...p} value={d.details} maxLength={2000} onChange={(e) => set({ details: e.target.value })} />}</Field>
             <Field label={`Price in ${d.currency}`} name="price" error={err("price")} hint="0 means free.">{(p) => <input {...p} inputMode="numeric" value={d.price} maxLength={9} onChange={(e) => set({ price: e.target.value.trim() })} />}</Field>
+            <Field label="Spots (optional)" name="spots" error={err("spots")} hint="How many people can come. When it's full, others join a waitlist.">{(p) => <input {...p} inputMode="numeric" value={d.spots} maxLength={5} placeholder="No limit" onChange={(e) => set({ spots: e.target.value.trim() })} />}</Field>
             <Field label="Link (optional)" name="link" error={err("link")} hint="Tickets or more information.">{(p) => <input {...p} type="url" value={d.link} maxLength={300} onChange={(e) => set({ link: e.target.value })} placeholder="https://" />}</Field>
           </>}
           {step === 1 && <>
@@ -154,6 +141,11 @@ export function PostForm({ id, start, at, place }: { id: string | null; start?: 
               set({ startsAt: v, endsAt: shifted });
             }} />}</Field>
             <Field label="Ends" name="endsAt" error={err("endsAt")}>{(p) => <input {...p} type="datetime-local" value={d.endsAt} min={d.startsAt} onChange={(e) => set({ endsAt: e.target.value })} />}</Field>
+            {!id && <Field label="Repeat" name="repeat" error={err("repeat")}>{(p) => <select {...p} value={d.every} onChange={(e) => set({ every: e.target.value as Draft["every"] })}><option value="">Just once</option><option value="week">Every week</option><option value="fortnight">Every 2 weeks</option><option value="month">Every month</option></select>}</Field>}
+            {!id && d.every && d.startsAt && d.endsAt && <>
+              <Field label="How many times" name="times">{(p) => <select {...p} value={d.times} onChange={(e) => set({ times: e.target.value })}>{Array.from({ length: 11 }, (_, i) => <option key={i} value={i + 2}>{i + 2}</option>)}</select>}</Field>
+              <p className="hint" role="status">{repeats(d.startsAt, d.endsAt, { every: d.every, times: Number(d.times) }).map((x) => shortDay(x.startsAt.slice(0, 10))).join(", ")}. Each date is its own event, with its own guest list.</p>
+            </>}
           </>}
           {step === 2 && <>
             <Field label="Place" name="placeId">{(p) => <select {...p} value={d.placeId ?? ""} onChange={(e) => { const x = known.find((y) => y.id === e.target.value); if (x) { set({ placeId: x.id, venue: x.name, address: x.area || d.town, lat: x.lat, lng: x.lng }); settle(x); } else set({ placeId: null, venue: "", address: "" }); }}><option value="">Somewhere else</option>{known.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>}</Field>
@@ -178,7 +170,7 @@ export function PostForm({ id, start, at, place }: { id: string | null; start?: 
             </div>
           )}
           {step === 4 && <p>Everyone on hangnear can see this as soon as you post it. You can change or delete it any time. <Link className="link" href="/terms">What&apos;s allowed</Link></p>}
-          {bad && !["title", "category", "details", "price", "link", "startsAt", "endsAt", "venue", "address", "lat", "photoId"].includes(bad.field) && <p className="error" role="alert">{bad.error}</p>}
+          {bad && !["title", "category", "details", "price", "spots", "link", "repeat", "startsAt", "endsAt", "venue", "address", "lat", "photoId"].includes(bad.field) && <p className="error" role="alert">{bad.error}</p>}
           <div className="pair">
             {step > 0 && <button type="button" className="btn light" onClick={() => { setBad(null); jump(step - 1); }}>Back</button>}
             <button className="btn" disabled={busy || sending}>{step < 4 ? "Next" : busy ? "Posting…" : id ? "Save changes" : "Post event"}</button>
