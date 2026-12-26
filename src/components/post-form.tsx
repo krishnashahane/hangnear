@@ -4,8 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { CATEGORIES, CITIES, cityById } from "@/lib/catalog";
-import { saveEvent } from "@/lib/event-actions";
+import { checkWords, saveEvent } from "@/lib/event-actions";
 import { PLACES } from "@/lib/places";
+import { notAllowed } from "@/lib/validate";
 import { addDays, fromLocal, whenRange } from "@/lib/time";
 import type { CategoryId, CityId } from "@/lib/types";
 import { rupees } from "./cards";
@@ -34,7 +35,7 @@ async function shrink(file: File) {
 }
 
 export function PostForm({ id, start }: { id: string | null; start?: Draft }) {
-  const { city, today } = useStore();
+  const { city, today, say } = useStore();
   const router = useRouter();
   const tomorrow = addDays(today, 1);
   const [d, setD] = useState<Draft>(() => start ?? {
@@ -45,14 +46,31 @@ export function PostForm({ id, start }: { id: string | null; start?: Draft }) {
   const [bad, setBad] = useState<{ field: string; error: string } | null>(null);
   const [sending, setSending] = useState(false);
   const [busy, go] = useTransition();
+  const kept = `draft:${id ?? "new"}`;
   const head = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
   useEffect(() => { if (moved.current) head.current?.focus(); }, [step]);
+  // An update to hangnear reloads the page; what was typed is put back.
+  useEffect(() => {
+    try {
+      const old = sessionStorage.getItem(kept);
+      sessionStorage.removeItem(kept);
+      if (!old) return;
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- only known after the page has loaded
+      setD(JSON.parse(old) as Draft); setStep(4);
+      say("hangnear was just updated. Your event is still here.");
+    } catch { /* storage is off, or the draft can't be read */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const set = (p: Partial<Draft>) => { setD((x) => ({ ...x, ...p })); setBad(null); };
   const err = (f: string) => bad?.field === f && bad.error;
   const jump = (n: number) => { moved.current = true; setStep(n); };
 
   const check = (n: number): typeof bad => {
+    for (const field of (["title", "details", "link", "venue", "address"] as const).filter((f) => STEP_OF[f] === n && !(n === 2 && d.placeId))) {
+      const error = notAllowed(d[field]);
+      if (error) return { field, error };
+    }
     if (n === 0) {
       if (d.title.trim().length < 4) return { field: "title", error: "Title needs at least 4 characters" };
       if (!d.category) return { field: "category", error: "Choose a category" };
@@ -71,7 +89,13 @@ export function PostForm({ id, start }: { id: string | null; start?: Draft }) {
     if (n === 3 && !d.photoId) return { field: "photoId", error: "Add a photo" };
     return null;
   };
-  const next = () => { const b = check(step); setBad(b); if (!b) jump(step + 1); };
+  const next = () => {
+    const b = check(step);
+    setBad(b);
+    if (!b) return jump(step + 1);
+    const text = d[b.field as "title"];
+    if (typeof text === "string" && notAllowed(text)) go(async () => { await attempt(checkWords(text)); }); // signs out and locks for two minutes
+  };
 
   async function upload(file: File | undefined) {
     if (!file) return;
@@ -88,8 +112,10 @@ export function PostForm({ id, start }: { id: string | null; start?: Draft }) {
     const { photo: _, price, ...rest } = d;
     void _;
     const r = await attempt(saveEvent(id, { ...rest, price: Number(price) }));
-    if (r.ok) router.replace("/account?posted=1");
-    else { setBad({ field: r.field ?? "", error: r.error }); if (r.field && r.field in STEP_OF) jump(STEP_OF[r.field]!); }
+    if (r.ok) { say(id ? "Changes saved" : "Posted. Everyone can see it now."); router.replace(`/e/${r.id}`); return; }
+    if (r.stale) try { sessionStorage.setItem(kept, JSON.stringify(d)); location.reload(); return; } catch { /* show the message instead */ }
+    setBad({ field: r.field ?? "", error: r.error });
+    if (r.field && r.field in STEP_OF) jump(STEP_OF[r.field]!);
   });
 
   const cat = CATEGORIES.find((c) => c.id === d.category);
@@ -102,7 +128,7 @@ export function PostForm({ id, start }: { id: string | null; start?: Draft }) {
           {step === 0 && <>
             <Field label="Title" name="title" error={err("title")}>{(p) => <input {...p} value={d.title} maxLength={80} onChange={(e) => set({ title: e.target.value })} placeholder="Sunday sketch walk" />}</Field>
             <fieldset className="plain-set"><legend className="legend">Category</legend><div className="wrap">{CATEGORIES.map((c) => <button key={c.id} type="button" className="chip" aria-pressed={d.category === c.id} onClick={() => set({ category: c.id })}><CategoryIcon id={c.id} size={18} />{c.name}</button>)}</div>{err("category") && <p className="error">{err("category")}</p>}</fieldset>
-            <Field label="Details" name="details" error={err("details")} hint="What will happen, who it's for, and what to bring.">{(p) => <textarea {...p} value={d.details} maxLength={2000} onChange={(e) => set({ details: e.target.value })} />}</Field>
+            <Field label="Details" name="details" error={err("details")} hint="What will happen, who it's for, and what to bring. Swearing or sexual words lock your account for 2 minutes.">{(p) => <textarea {...p} value={d.details} maxLength={2000} onChange={(e) => set({ details: e.target.value })} />}</Field>
             <Field label="Price in rupees" name="price" error={err("price")} hint="0 means free.">{(p) => <input {...p} inputMode="numeric" value={d.price} maxLength={6} onChange={(e) => set({ price: e.target.value.trim() })} />}</Field>
             <Field label="Link (optional)" name="link" error={err("link")} hint="Tickets or more information.">{(p) => <input {...p} type="url" value={d.link} maxLength={300} onChange={(e) => set({ link: e.target.value })} placeholder="https://" />}</Field>
           </>}
@@ -136,11 +162,11 @@ export function PostForm({ id, start }: { id: string | null; start?: Draft }) {
               <p className="hint">Use a photo you took or have permission to share. We remove hidden details such as where it was taken.</p>
             </div>
           )}
-          {step === 4 && <p>We read every event before it goes public. You&apos;ll see its status under your account. <Link className="link" href="/terms">What&apos;s allowed</Link></p>}
+          {step === 4 && <p>Everyone on hangnear can see this as soon as you post it. You can change or delete it any time. <Link className="link" href="/terms">What&apos;s allowed</Link></p>}
           {bad && !["title", "category", "details", "price", "link", "startsAt", "endsAt", "venue", "address", "lat", "photoId"].includes(bad.field) && <p className="error" role="alert">{bad.error}</p>}
           <div className="pair">
             {step > 0 && <button type="button" className="btn light" onClick={() => { setBad(null); jump(step - 1); }}>Back</button>}
-            <button className="btn" disabled={busy || sending}>{step < 4 ? "Next" : busy ? "Sending…" : "Send for review"}</button>
+            <button className="btn" disabled={busy || sending}>{step < 4 ? "Next" : busy ? "Posting…" : id ? "Save changes" : "Post event"}</button>
           </div>
         </form>
       </div>
