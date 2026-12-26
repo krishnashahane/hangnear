@@ -27,7 +27,7 @@ You need Node 22 or newer and pnpm.
 
 ```sh
 pnpm install
-cp .env.example .env.local     # then fill in APP_SECRET
+cp .env.example .env.local     # then fill in APP_SECRET, and the two keys from: pnpm admin security-keys
 pnpm test-db                   # throwaway in-memory database, leave running
 pnpm dev                       # in a second terminal
 ```
@@ -39,6 +39,7 @@ pnpm typecheck && pnpm lint && pnpm test
 pnpm build && pnpm start       # with the test database running
 pnpm exec playwright install chromium webkit
 pnpm e2e
+pnpm e2e:security              # on its own: it pauses the app and signs everyone out
 ```
 
 ## Owner tools
@@ -66,4 +67,4 @@ Next.js, React, Postgres (Drizzle), Better Auth, MapLibre with OpenFreeMap, and 
 | `src/data` | Hand-written places with sources and licences |
 | `tests` | Unit, end-to-end, attack and link tests |
 
-Security notes are in [SECURITY.md](SECURITY.md).
+Security notes are in [SECURITY.md](SECURITY.md) and [THREAT-MODEL.md](THREAT-MODEL.md).
