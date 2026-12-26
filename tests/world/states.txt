@@ -1,0 +1,20 @@
+AR.23	Tierra del Fuego	Tierra del Fuego	3834450
+AU.02	New South Wales	New South Wales	2155400
+BR.27	São Paulo	Sao Paulo	3448433
+CA.08	Ontario	Ontario	6093943
+FJ.01	Central	Central	2205272
+FR.11	Île-de-France	Ile-de-France	3012874
+GB.ENG	England	England	6269131
+IN.40	Telangana	Telangana	1254788
+IN.16	Maharashtra	Maharashtra	1264418
+IN.19	Karnataka	Karnataka	1267701
+IN.07	Delhi	Delhi	1273293
+IS.39	Capital Region	Capital Region	3426182
+JP.40	Tokyo	Tokyo	1850144
+KE.05	Nairobi County	Nairobi County	184742
+NP.3	Bagmati Province	Bagmati Province	12095449
+PK.05	Sindh	Sindh	1164807
+US.TX	Texas	Texas	4736286
+US.NY	New York	New York	5128638
+US.CA	California	California	5332921
+WS.10	Tuamasaga	Tuamasaga	4034977
