@@ -175,6 +175,22 @@ test("an update to hangnear while someone is posting loses nothing", async ({ br
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
 });
 
+test("a tap React turned away while taking over a button is carried out once", async ({ browser }) => {
+  const { page } = await visitor(browser);
+  await join(page);
+  const city = page.getByRole("button", { name: /^Pune/ }).first(), box = page.getByRole("dialog");
+  await city.click(); await expect(box).toBeVisible(); await page.keyboard.press("Escape"); await expect(box).toBeHidden(); // certainly awake
+  await city.evaluate((b) => {
+    const w = window as unknown as { taps: number }; w.taps = 0;
+    b.addEventListener("click", () => w.taps++);
+    document.addEventListener("click", (e) => e.stopPropagation(), { capture: true, once: true }); // what React does to a tap it can't take yet
+  });
+  await city.click();
+  await expect(box).toBeVisible();
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => (window as unknown as { taps: number }).taps)).toBe(1);
+});
+
 test("text typed before the page has finished waking up is kept", async ({ browser }) => {
   const { page } = await visitor(browser);
   await page.route("**/_next/static/**/*.js*", async (r) => { await new Promise((x) => setTimeout(x, 1200)); await r.continue().catch(() => {}); });
