@@ -28,8 +28,8 @@ function Shell({ href, morph, hotKey, className, children }: { href: string; mor
 }
 
 export function EventCard({ event: e, plain }: { event: EventItem; plain?: boolean }) {
-  const { now, away, isSaved } = useStore();
-  const d = away(e);
+  const { now, away, isSaved, withFriends } = useStore();
+  const d = away(e), pals = withFriends[e.id];
   const time = Date.parse(e.endsAt) <= now ? "Finished" : Date.parse(e.startsAt) <= now ? "On now" : when(e, dayOf(now, e.tz));
   return (
     <Shell href={`/e/${e.id}`} morph={`photo-${e.id}`} hotKey={e.id} className={plain ? "card plain" : "card"}>
@@ -43,6 +43,7 @@ export function EventCard({ event: e, plain }: { event: EventItem; plain?: boole
             {d !== null && <span><Icon name="pin" size={15} />{distance(d)}</span>}
           </span>
           <span className="meta second"><span>{e.venue}</span><span>{price(e.price, e.currency)}</span></span>
+          {pals && <span className="meta"><span><Icon name="community" size={15} />{pals[0]}{pals.length > 1 && ` and ${pals.length - 1} more`}</span></span>}
         </span>
       </>}
     </Shell>
