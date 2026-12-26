@@ -1,0 +1,145 @@
+import "server-only";
+import { and, eq, inArray, like, lt, sql } from "drizzle-orm";
+import { cache } from "react";
+import { db } from "@/db";
+import { answers, spots } from "@/db/schema";
+import { GEOCODER, SITE, WIKI } from "./env";
+import { fold } from "./fold";
+import { km } from "./geo";
+import { allow } from "./limit";
+import { placeById, placesNear } from "./places";
+import type { Address, CategoryId, Place, Point } from "./types";
+
+const DAYS = 86_400_000;
+async function ask(url: string): Promise<unknown> {
+  const r = await fetch(url, { headers: { "User-Agent": `hangnear/1.0 (${SITE})`, Accept: "application/json" }, signal: AbortSignal.timeout(6000), cache: "no-store", redirect: "error" });
+  if (!r.ok) throw new Error(`outside service ${r.status}`);
+  return r.json();
+}
+const remember = (key: string, value: unknown) => db.insert(answers).values({ key, value }).onConflictDoUpdate({ target: answers.key, set: { value, fetchedAt: sql`now()` } });
+const recall = async (key: string) => (await db.select().from(answers).where(eq(answers.key, key)))[0];
+
+/* Famous places, from Wikipedia. The kind of place is read from its one-line description; organisations, events and districts are left out. */
+const KINDS: [RegExp, string, CategoryId[]][] = [
+  [/\b(museum|gallery)\b/, "Museum", ["culture"]], [/\b(botanical garden|garden|gardens)\b/, "Garden", ["outdoors"]], [/\bnational park\b/, "National park", ["outdoors"]], [/\bpark\b(?! and ride)/, "Park", ["outdoors"]],
+  [/\b(opera house|theatre|theater|concert hall|cinema|music venue|arts cent)/, "Arts venue", ["culture", "music"]], [/\b(zoo|aquarium|safari)\b/, "Zoo", ["outdoors"]],
+  [/\b(market|bazaar|souq|souk|shopping (street|mall|cent))/, "Market", ["markets", "food"]], [/\b(beach|bay|island|islet|lagoon)\b/, "By the sea", ["outdoors"]], [/\b(lake|waterfall|falls|river|canal|channel|strait|reservoir|glacier)\b/, "Water", ["outdoors"]],
+  [/\b(mountain|mountains|hill|peak|volcano|valley|canyon|cave|forest|nature reserve|trail|viewpoint)\b/, "Nature", ["outdoors", "fitness"]],
+  [/\b(cathedral|church|basilica|chapel|abbey|monastery|mosque|temple|shrine|synagogue|gurdwara|pagoda|stupa|mausoleum|tomb|cemetery)\b/, "Sacred place", ["culture"]],
+  [/\b(castle|palace|fort|fortress|citadel|ruins|archaeological|monument|memorial|statue|arch|obelisk|landmark|historic (house|building|site)|lighthouse)\b/, "Landmark", ["culture"]],
+  [/\b(stadium|arena|sports (venue|cent)|racecourse|velodrome|circuit)\b/, "Stadium", ["fitness"]], [/\b(library)\b/, "Library", ["learning", "culture"]],
+  [/\b(square|plaza|promenade|boulevard|street|avenue|bridge|pier|boardwalk|tower|skyscraper|observation|cable car|building)\b/, "Landmark", ["culture"]],
+];
+const NOT = /\b(compan|corporation|organi[sz]ation|agency|bank|university|college|school|institute|academy|airline|broadcaster|newspaper|team|club|party|parliament|legislat|government|court|ministry|embassy|attack|bombing|battle|massacre|shooting|disaster|accident|crash|war|riot|tournament|championship|festival|person|politician|station|airport|airbase|hospital|prison|district|suburb|neighbou?rhood|municipality|commune|county|province|department|town|village|capital|settlement|landfill|base)\b/;
+export function kindOf(description: string | undefined) {
+  const d = (description ?? "").toLowerCase();
+  const hit = KINDS.map((k) => ({ k, at: d.search(k[0]) })).filter((x) => x.at >= 0).sort((a, b) => a.at - b.at)[0];
+  const no = d.split(/ (?:in|of|on|near|at|between) /)[0]!.search(NOT);
+  return hit && (no < 0 || (hit.at < no && !/\b(attack|bombing|battle|disaster|accident|crash|massacre|shooting)\b/.test(d))) ? { kind: hit.k[1], tags: hit.k[2] } : null;
+}
+
+type Page = { pageid: number; title: string; description?: string; pageimage?: string; thumbnail?: { source: string }; coordinates?: { lat: number; lon: number }[]; extract?: string };
+const picture = (u: string | undefined) => { try { const x = new URL(u!); return x.protocol === "https:" && /^(upload|thumb)\.wikimedia\.org$/.test(x.hostname) ? x.origin + x.pathname : null; } catch { return null; } };
+
+/** One question covers a square of about 11 km, shared by everyone who looks there. */
+const cell = (p: Point) => ({ lat: Math.round(p.lat * 10) / 10, lng: Math.round(p.lng * 10) / 10 });
+const cellKey = (c: Point) => `near:${c.lat.toFixed(1)},${c.lng.toFixed(1)}`;
+
+const toPlace = (s: typeof spots.$inferSelect): Place => {
+  const k = kindOf(s.kind);
+  return { id: s.id, name: s.name, area: "", kind: s.kind.replace(/^./, (c) => c.toUpperCase()), about: s.about ?? "", lat: s.lat, lng: s.lng, tags: k?.tags ?? [], color: "#7a6f66", thumb: s.thumb, image: s.image ?? s.thumb,
+    ...(s.author ? { credit: { author: s.author, license: s.license ?? "See source", licenseUrl: s.licenseUrl ?? "", source: `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(s.file)}` } } : {}),
+    article: `https://en.wikipedia.org/?curid=${s.id.slice(1)}` };
+};
+
+/** What we already know near here. Never waits for an outside service. */
+export async function knownNear(p: Point): Promise<{ places: Place[]; fresh: boolean }> {
+  const row = await recall(cellKey(cell(p)));
+  if (!row) return { places: [], fresh: false };
+  const ids = row.value as string[];
+  const rows = ids.length ? await db.select().from(spots).where(inArray(spots.id, ids)) : [];
+  const at = new Map(rows.map((r) => [r.id, r]));
+  return { places: ids.flatMap((id) => (at.has(id) ? [toPlace(at.get(id)!)] : [])), fresh: Date.now() - row.fetchedAt.getTime() < 45 * DAYS };
+}
+
+/** Places written up by hand come first; the same place from Wikipedia is left out. */
+export async function placesAround(p: Point) {
+  const own = placesNear(p, 40), names = new Set(own.map((x) => x.name.toLowerCase()));
+  const known = await knownNear(p);
+  return { places: [...own, ...known.places.filter((x) => !names.has(x.name.toLowerCase()))].slice(0, 60), fresh: known.fresh };
+}
+
+/** Learns the famous places near here, if nobody has looked yet. A failure is quiet: the next visit tries again. */
+export async function learnNear(p: Point) {
+  const c = cell(p), key = cellKey(c);
+  const old = await recall(key);
+  if (old && Date.now() - old.fetchedAt.getTime() < 45 * DAYS) return;
+  if (!(await allow("wiki", "all", 60, 60)) || !(await allow("wiki-day", "all", 2000, 86_400))) return;
+  try {
+    const u = new URL(WIKI);
+    u.search = String(new URLSearchParams({ action: "query", format: "json", formatversion: "2", generator: "search", gsrsearch: `nearcoord:15km,${c.lat},${c.lng}`, gsrsort: "incoming_links_desc", gsrlimit: "50", gsrnamespace: "0",
+      prop: "pageimages|description|coordinates", piprop: "thumbnail|name", pithumbsize: "330", pilimit: "50", pilicense: "free", colimit: "50" }));
+    const j = await ask(u.href) as { error?: unknown; query?: { pages?: (Page & { index: number })[] } };
+    if (j.error) return;
+    const found = (j.query?.pages ?? []).sort((a, b) => a.index - b.index).flatMap((x) => {
+      const thumb = picture(x.thumbnail?.source), at = x.coordinates?.[0];
+      return thumb && at && x.pageimage && kindOf(x.description) ? [{ id: `w${x.pageid}`, name: x.title.replace(/ \([^)]*\)$/, "").slice(0, 120), kind: x.description!.slice(0, 160), lat: at.lat, lng: at.lon, thumb, file: x.pageimage }] : [];
+    });
+    if (found.length) await db.insert(spots).values(found).onConflictDoUpdate({ target: spots.id, set: { name: sql`excluded.name`, kind: sql`excluded.kind`, lat: sql`excluded.lat`, lng: sql`excluded.lng` } });
+    await remember(key, found.map((f) => f.id));
+  } catch (e) { console.warn("places lookup failed:", e instanceof Error ? e.message : "unknown"); }
+}
+
+const plain = (html: string | undefined) => (html ?? "").replace(/<[^>]*>/g, "").replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+
+/** One Wikipedia place, with its text and the photo's author and licence filled in the first time it is opened. */
+const spotById = cache(async (id: string): Promise<Place | null> => {
+  if (!/^w\d{1,10}$/.test(id)) return null;
+  const [s] = await db.select().from(spots).where(eq(spots.id, id));
+  if (!s) return null;
+  if (s.author || !(await allow("wiki", "all", 60, 60))) return toPlace(s);
+  try {
+    const q = (more: Record<string, string>) => { const u = new URL(WIKI); u.search = String(new URLSearchParams({ action: "query", format: "json", formatversion: "2", ...more })); return ask(u.href); };
+    const [page, file] = await Promise.all([
+      q({ pageids: id.slice(1), prop: "extracts|pageimages", exintro: "1", explaintext: "1", exsentences: "3", piprop: "thumbnail", pithumbsize: "960", pilicense: "free" }),
+      q({ titles: `File:${s.file}`, prop: "imageinfo", iiprop: "extmetadata", iiextmetadatafilter: "Artist|LicenseShortName|LicenseUrl" }),
+    ]) as [{ query?: { pages?: Page[] } }, { query?: { pages?: { imageinfo?: { extmetadata?: Record<string, { value: string }> }[] }[] } }];
+    const p = page.query?.pages?.[0], m = file.query?.pages?.[0]?.imageinfo?.[0]?.extmetadata;
+    const link = m?.LicenseUrl?.value ?? "";
+    const set = { about: (p?.extract ?? "").slice(0, 900), image: picture(p?.thumbnail?.source) ?? s.thumb, author: plain(m?.Artist?.value).slice(0, 120) || "Unknown author", license: plain(m?.LicenseShortName?.value).slice(0, 60) || "See source", licenseUrl: /^https?:\/\/(creativecommons\.org|artlibre\.org|www\.gnu\.org)\//.test(link) ? link.replace(/^http:/, "https:") : "" };
+    await db.update(spots).set(set).where(eq(spots.id, id));
+    return toPlace({ ...s, ...set });
+  } catch { return toPlace(s); }
+});
+/** Any place with a page: written up by hand, or learned from Wikipedia. */
+export const findPlace = async (id: string): Promise<Place | null> => placeById(id) ?? spotById(id);
+
+/** Finds a street, address or venue anywhere. Asked only when someone presses search, and remembered. */
+export async function findAddress(query: string, near: Point | null): Promise<Address[] | null> {
+  const q = query.replace(/[\s\p{C}]+/gu, " ").trim().slice(0, 120);
+  if (q.length < 3) return [];
+  const c = near && cell(near);
+  const key = `find:${fold(q)}@${c ? `${c.lat},${c.lng}` : ""}`;
+  const old = await recall(key);
+  if (old && Date.now() - old.fetchedAt.getTime() < 30 * DAYS) return old.value as Address[];
+  if (!(await allow("geocoder", "all", 40, 60)) || !(await allow("geocoder-day", "all", 3000, 86_400))) return null;
+  await db.delete(answers).where(and(like(answers.key, "find:%"), lt(answers.fetchedAt, sql`now() - interval '30 days'`))); // keeps the store small
+  try {
+    const u = new URL(`${GEOCODER}/api/`);
+    u.search = String(new URLSearchParams({ q, limit: "8", lang: "en", ...(c ? { lat: String(c.lat), lon: String(c.lng) } : {}) }));
+    const j = await ask(u.href) as { features?: { geometry?: { coordinates?: number[] }; properties?: Record<string, string> }[] };
+    const seen = new Set<string>();
+    const out = (j.features ?? []).flatMap((f): Address[] => {
+      const p = f.properties ?? {}, [lng, lat] = f.geometry?.coordinates ?? [];
+      if (typeof lat !== "number" || typeof lng !== "number") return [];
+      const street = [p.housenumber, p.street].filter(Boolean).join(" ");
+      const name = String(p.name || street || p.city || "").slice(0, 80);
+      const sub = [...new Set([p.name ? street : "", p.locality, p.district, p.city, p.state, p.country])].filter((x) => x && x !== name).join(", ").slice(0, 160);
+      if (!name || seen.has(name + sub)) return [];
+      seen.add(name + sub);
+      return [{ name, sub, lat, lng }];
+    });
+    await remember(key, near ? out.sort((a, b) => Number(km(a, near) > 60) - Number(km(b, near) > 60)) : out);
+    return out;
+  } catch { return null; }
+}
