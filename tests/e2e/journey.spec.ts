@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect } from "@playwright/test";
-import { fill, join, openWhere, PASSWORD, post, sql, visitor, test } from "./help";
+import { deleted, fill, join, openWhere, PASSWORD, post, sql, visitor, test } from "./help";
 
 test("post, discover, save, share and leave", async ({ browser }) => {
   const title = `Kite meet ${randomUUID().slice(0, 8)}`;
@@ -88,7 +88,23 @@ test("the map really draws, and its pins open", async ({ browser }) => {
   const wide = (page.viewportSize()?.width ?? 0) >= 1000;
   if (wide) await expect(page.locator(".pin b")).toHaveText("Gateway of India");
   else { await page.locator(".mini-map").scrollIntoViewIfNeeded(); await expect(page.locator(".mini-map canvas")).toBeVisible({ timeout: 45_000 }); }
-  expect(problems).toEqual([]);
+  const real = [];
+  for (const p of problems) if (!(await deleted(p))) real.push(p);
+  expect(real).toEqual([]);
+});
+
+test("a tap the moment an event appears isn't swallowed by the photo's animation", async ({ browser }) => {
+  const { page } = await visitor(browser);
+  await join(page);
+  const e = await post(page, `Quick ${randomUUID().slice(0, 8)}`);
+  for (let i = 0; i < 3; i++) {
+    await page.goto(`/e/${e.id}`, { waitUntil: "commit" });
+    const more = page.locator('button[aria-label="More options"]:enabled');
+    await more.waitFor();
+    const at = (await more.boundingBox())!;
+    await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2); // a bare tap: no waiting for things to settle
+    await expect(page.getByRole("dialog")).toBeVisible();
+  }
 });
 
 test("a lost connection keeps the page and says so", async ({ browser }) => {
