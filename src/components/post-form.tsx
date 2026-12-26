@@ -3,25 +3,26 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { CATEGORIES, CITIES, cityById } from "@/lib/catalog";
+import { CATEGORIES } from "@/lib/catalog";
 import { checkWords, saveEvent } from "@/lib/event-actions";
-import { PLACES } from "@/lib/places";
+import { price as money } from "@/lib/money";
 import { notAllowed } from "@/lib/validate";
-import { addDays, fromLocal, whenRange } from "@/lib/time";
-import type { CategoryId, CityId } from "@/lib/types";
-import { rupees } from "./cards";
+import { addDays, dayOf, fromLocal, shiftLocal, whenRange } from "@/lib/time";
+import type { Area, CategoryId, Place, Point } from "@/lib/types";
+import { describeSpot } from "@/lib/world-actions";
 import { CategoryIcon, Icon } from "./icons";
 import { MiniMap } from "./mini-map";
 import { useStore } from "./store";
 import { Field } from "./ui";
+import { Streets } from "./where";
 import { attempt } from "@/lib/online";
 
 export type Draft = {
-  title: string; category: CategoryId | ""; details: string; city: CityId; placeId: string | null; venue: string; address: string; lat: number; lng: number;
+  title: string; category: CategoryId | ""; details: string; town: string; tz: string; currency: string; placeId: string | null; venue: string; address: string; lat: number; lng: number;
   startsAt: string; endsAt: string; price: string; link: string; photoId: string; photo: string;
 };
 const STEPS = ["Basics", "When", "Where", "Photo", "Check"] as const;
-const STEP_OF: Record<string, number> = { title: 0, category: 0, details: 0, price: 0, link: 0, startsAt: 1, endsAt: 1, city: 2, placeId: 2, venue: 2, address: 2, lat: 2, lng: 2, photoId: 3 };
+const STEP_OF: Record<string, number> = { title: 0, category: 0, details: 0, price: 0, link: 0, startsAt: 1, endsAt: 1, placeId: 2, venue: 2, address: 2, lat: 2, lng: 2, photoId: 3 };
 
 /** Shrinks a photo in the browser before sending it, so uploads are quick on mobile data. */
 async function shrink(file: File) {
@@ -34,15 +35,27 @@ async function shrink(file: File) {
   return new Promise<Blob>((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error("photo"))), "image/jpeg", 0.86));
 }
 
-export function PostForm({ id, start }: { id: string | null; start?: Draft }) {
-  const { city, today, say } = useStore();
+const townOf = (a: Area) => ({ town: a.sub.startsWith(a.name) ? a.sub : `${a.name}, ${a.country}`, tz: a.tz, currency: a.currency });
+
+export function PostForm({ id, start, at, place }: { id: string | null; start?: Draft; at?: Area | null; place?: Place | null }) {
+  const { area: here, places, now, say } = useStore();
+  const area = at ?? here;
   const router = useRouter();
-  const tomorrow = addDays(today, 1);
+  const tomorrow = addDays(dayOf(now, area.tz), 1);
+  const known = place && !places.some((p) => p.id === place.id) ? [place, ...places] : places;
   const [d, setD] = useState<Draft>(() => start ?? {
-    title: "", category: "", details: "", city: city.id, placeId: null, venue: "", address: "", lat: city.lat, lng: city.lng,
+    title: "", category: "", details: "", ...townOf(area), placeId: place?.id ?? null, venue: place?.name ?? (at?.id.startsWith("p") && at.name !== "This spot" ? at.name : ""), address: place ? place.area || townOf(area).town : at ? at.sub : "", lat: place?.lat ?? area.lat, lng: place?.lng ?? area.lng,
     startsAt: `${tomorrow}T18:00`, endsAt: `${tomorrow}T20:00`, price: "0", link: "", photoId: "", photo: "",
   });
+  const today = dayOf(now, d.tz);
   const [step, setStep] = useState(0);
+  // The server says which town, time zone and currency a spot belongs to.
+  const latest = useRef(0);
+  const settle = async (p: Point) => {
+    const n = ++latest.current;
+    const a = await describeSpot({ lat: p.lat, lng: p.lng }).catch(() => null);
+    if (a && n === latest.current) setD((x) => ({ ...x, ...townOf(a) }));
+  };
   const [bad, setBad] = useState<{ field: string; error: string } | null>(null);
   const [sending, setSending] = useState(false);
   const [busy, go] = useTransition();
@@ -75,11 +88,11 @@ export function PostForm({ id, start }: { id: string | null; start?: Draft }) {
       if (d.title.trim().length < 4) return { field: "title", error: "Title needs at least 4 characters" };
       if (!d.category) return { field: "category", error: "Choose a category" };
       if (d.details.trim().length < 20) return { field: "details", error: "Tell people a little more (20 characters or longer)" };
-      if (!/^\d{1,6}$/.test(d.price)) return { field: "price", error: "Use whole rupees, or 0 if it's free" };
+      if (!/^\d{1,9}$/.test(d.price)) return { field: "price", error: "Use a whole number, or 0 if it's free" };
       if (d.link && !/^https:\/\/[^\s]+\.[^\s]+$/.test(d.link.trim())) return { field: "link", error: "Use a full link that starts with https://" };
     }
     if (n === 1) {
-      if (!d.startsAt || fromLocal(d.startsAt).getTime() < Date.now()) return { field: "startsAt", error: "Choose a start time in the future" };
+      if (!d.startsAt || fromLocal(d.startsAt, d.tz).getTime() < Date.now()) return { field: "startsAt", error: "Choose a start time in the future" };
       if (!d.endsAt || d.endsAt <= d.startsAt) return { field: "endsAt", error: "The end must be after the start" };
     }
     if (n === 2 && !d.placeId) {
@@ -109,8 +122,8 @@ export function PostForm({ id, start }: { id: string | null; start?: Draft }) {
     setSending(false);
   }
   const submit = () => go(async () => {
-    const { photo: _, price, ...rest } = d;
-    void _;
+    const { photo: _, town: _t, tz: _z, currency: _c, price, ...rest } = d;
+    void [_, _t, _z, _c];
     const r = await attempt(saveEvent(id, { ...rest, price: Number(price) }));
     if (r.ok) { say(id ? "Changes saved" : "Posted. Everyone can see it now."); router.replace(`/e/${r.id}`); return; }
     if (r.stale) try { sessionStorage.setItem(kept, JSON.stringify(d)); location.reload(); return; } catch { /* show the message instead */ }
@@ -129,26 +142,27 @@ export function PostForm({ id, start }: { id: string | null; start?: Draft }) {
             <Field label="Title" name="title" error={err("title")}>{(p) => <input {...p} value={d.title} maxLength={80} onChange={(e) => set({ title: e.target.value })} placeholder="Sunday sketch walk" />}</Field>
             <fieldset className="plain-set"><legend className="legend">Category</legend><div className="wrap">{CATEGORIES.map((c) => <button key={c.id} type="button" className="chip" aria-pressed={d.category === c.id} onClick={() => set({ category: c.id })}><CategoryIcon id={c.id} size={18} />{c.name}</button>)}</div>{err("category") && <p className="error">{err("category")}</p>}</fieldset>
             <Field label="Details" name="details" error={err("details")} hint="What will happen, who it's for, and what to bring. Swearing or sexual words lock your account for 2 minutes.">{(p) => <textarea {...p} value={d.details} maxLength={2000} onChange={(e) => set({ details: e.target.value })} />}</Field>
-            <Field label="Price in rupees" name="price" error={err("price")} hint="0 means free.">{(p) => <input {...p} inputMode="numeric" value={d.price} maxLength={6} onChange={(e) => set({ price: e.target.value.trim() })} />}</Field>
+            <Field label={`Price in ${d.currency}`} name="price" error={err("price")} hint="0 means free.">{(p) => <input {...p} inputMode="numeric" value={d.price} maxLength={9} onChange={(e) => set({ price: e.target.value.trim() })} />}</Field>
             <Field label="Link (optional)" name="link" error={err("link")} hint="Tickets or more information.">{(p) => <input {...p} type="url" value={d.link} maxLength={300} onChange={(e) => set({ link: e.target.value })} placeholder="https://" />}</Field>
           </>}
           {step === 1 && <>
-            <Field label="Starts" name="startsAt" error={err("startsAt")} hint="Indian time">{(p) => <input {...p} type="datetime-local" value={d.startsAt} min={`${today}T00:00`} max={`${addDays(today, 365)}T23:59`} onChange={(e) => {
+            <Field label="Starts" name="startsAt" error={err("startsAt")} hint="Local time where it happens.">{(p) => <input {...p} type="datetime-local" value={d.startsAt} min={`${today}T00:00`} max={`${addDays(today, 365)}T23:59`} onChange={(e) => {
               const v = e.target.value;
-              const gap = d.startsAt && d.endsAt ? fromLocal(d.endsAt).getTime() - fromLocal(d.startsAt).getTime() : 0;
-              const shifted = v && gap > 0 ? new Date(fromLocal(v).getTime() + gap + 330 * 60_000).toISOString().slice(0, 16) : d.endsAt;
+              const gap = d.startsAt && d.endsAt ? Date.parse(`${d.endsAt}Z`) - Date.parse(`${d.startsAt}Z`) : 0;
+              const shifted = v && gap > 0 ? shiftLocal(v, gap) : d.endsAt;
               set({ startsAt: v, endsAt: shifted });
             }} />}</Field>
             <Field label="Ends" name="endsAt" error={err("endsAt")}>{(p) => <input {...p} type="datetime-local" value={d.endsAt} min={d.startsAt} onChange={(e) => set({ endsAt: e.target.value })} />}</Field>
           </>}
           {step === 2 && <>
-            <Field label="City" name="city">{(p) => <select {...p} value={d.city} onChange={(e) => { const c = cityById(e.target.value)!; set({ city: c.id, placeId: null, lat: c.lat, lng: c.lng }); }}>{CITIES.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>}</Field>
-            <Field label="Place" name="placeId">{(p) => <select {...p} value={d.placeId ?? ""} onChange={(e) => { const x = PLACES.find((y) => y.id === e.target.value); set(x ? { placeId: x.id, venue: x.name, address: x.area, lat: x.lat, lng: x.lng } : { placeId: null, venue: "", address: "" }); }}><option value="">Somewhere else</option>{PLACES.filter((x) => x.city === d.city).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>}</Field>
+            <Field label="Place" name="placeId">{(p) => <select {...p} value={d.placeId ?? ""} onChange={(e) => { const x = known.find((y) => y.id === e.target.value); if (x) { set({ placeId: x.id, venue: x.name, address: x.area || d.town, lat: x.lat, lng: x.lng }); settle(x); } else set({ placeId: null, venue: "", address: "" }); }}><option value="">Somewhere else</option>{known.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>}</Field>
             {!d.placeId && <>
+              <StreetPicker onPick={(a) => { set({ lat: a.lat, lng: a.lng, venue: d.venue || a.name, address: [a.name, a.sub].filter(Boolean).join(", ").slice(0, 160) }); void settle(a); }} />
               <Field label="Venue name" name="venue" error={err("venue")}>{(p) => <input {...p} value={d.venue} maxLength={80} onChange={(e) => set({ venue: e.target.value })} />}</Field>
               <Field label="Address" name="address" error={err("address")} hint="Please don't post a private home address. Everyone can see this.">{(p) => <input {...p} value={d.address} maxLength={160} onChange={(e) => set({ address: e.target.value })} />}</Field>
-              <div><p className="legend">Drag the map so the pin is on the spot</p>{err("lat") && <p className="error">{err("lat")}</p>}<MiniMap at={d} onPick={(p) => set(p)} label="Choose the spot. Drag, or use the arrow keys." /></div>
+              <div><p className="legend">Drag the map so the pin is on the spot</p>{err("lat") && <p className="error">{err("lat")}</p>}<MiniMap at={d} onPick={(p) => { set(p); void settle(p); }} label="Choose the spot. Drag, or use the arrow keys." /></div>
             </>}
+            <p className="hint" role="status">In {d.town}. Times and prices are local there.</p>
           </>}
           {step === 3 && (
             <div className="field">
@@ -174,11 +188,23 @@ export function PostForm({ id, start }: { id: string | null; start?: Draft }) {
         <div className="card">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <span className="thumb-wrap">{d.photo ? <img className="thumb" src={d.photo} alt="" /> : <span className="thumb no-photo"><Icon name="camera" size={30} /></span>}</span>
-          <span className="card-text"><b>{d.title || "Your event"}</b><span className="meta"><span><Icon name="calendar" size={15} />{d.startsAt && d.endsAt ? whenRange(fromLocal(d.startsAt).toISOString(), fromLocal(d.endsAt).toISOString(), today) : "Pick a time"}</span></span><span className="meta second"><span>{d.venue || "Venue"}</span><span>{rupees(Number(d.price) || 0)}</span></span></span>
+          <span className="card-text"><b>{d.title || "Your event"}</b><span className="meta"><span><Icon name="calendar" size={15} />{d.startsAt && d.endsAt ? whenRange({ startsAt: fromLocal(d.startsAt, d.tz).toISOString(), endsAt: fromLocal(d.endsAt, d.tz).toISOString(), tz: d.tz }, today) : "Pick a time"}</span></span><span className="meta second"><span>{d.venue || "Venue"}</span><span>{money(Number(d.price) || 0, d.currency)}</span></span></span>
         </div>
-        {cat && <p className="hint"><CategoryIcon id={cat.id} size={16} /> {cat.name} in {cityById(d.city)!.name}</p>}
+        {cat && <p className="hint"><CategoryIcon id={cat.id} size={16} /> {cat.name} in {d.town}</p>}
         {step === 4 && <p className="prose">{d.details}</p>}
       </aside>
+    </div>
+  );
+}
+
+/** Fills in the address and moves the pin. */
+function StreetPicker({ onPick }: { onPick: (a: import("@/lib/types").Address) => void }) {
+  const [text, setText] = useState("");
+  return (
+    <div className="field">
+      <label htmlFor="find-address">Find an address (optional)</label>
+      <input id="find-address" value={text} maxLength={120} autoComplete="off" onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }} placeholder="Street, venue or postcode" />
+      {text.trim().length > 2 && <Streets key={text} text={text} onPick={(a) => { onPick(a); setText(""); }} />}
     </div>
   );
 }
