@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { tick } from "@/lib/notices";
+import { patrol } from "@/lib/watch";
 
 export const maxDuration = 60;
 const hash = (s: string) => createHash("sha256").update(s).digest();
@@ -8,5 +9,6 @@ const hash = (s: string) => createHash("sha256").update(s).digest();
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET ?? "";
   if (secret.length < 24 || !timingSafeEqual(hash(request.headers.get("authorization") ?? ""), hash(`Bearer ${secret}`))) return new Response("Not found", { status: 404 });
-  return Response.json(await tick(), { headers: { "Cache-Control": "no-store" } });
+  const done = await tick();
+  return Response.json({ ...done, ...(await patrol()) }, { headers: { "Cache-Control": "no-store" } });
 }
