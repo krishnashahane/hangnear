@@ -3,6 +3,7 @@ import type { NextConfig } from "next";
 const config: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
+  serverExternalPackages: ["@node-rs/argon2"], // a compiled program, loaded as it is
   productionBrowserSourceMaps: false,
   experimental: { serverActions: { bodySizeLimit: "64kb" } },
   headers: async () => [
