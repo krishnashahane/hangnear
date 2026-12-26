@@ -3,7 +3,9 @@
 import { and, count, eq, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
-import { events, memories, notices, photos, pushes, ratings } from "@/db/schema";
+import { events, memories, notices, photos, pushes, ratings, user } from "@/db/schema";
+import { allowed } from "./access";
+import { record } from "./audit";
 import { wasThere } from "./after-event";
 import { getViewer } from "./auth";
 import { allow } from "./limit";
@@ -42,8 +44,10 @@ export async function removeMemory(id: string): Promise<Result> {
   const me = await getViewer();
   if (!me) return SIGN_IN;
   if (!idSchema.safeParse(id).success) return fail("That photo isn't there any more.");
-  const [m] = await db.select({ photoId: memories.photoId, by: memories.userId, host: events.ownerId }).from(memories).innerJoin(events, eq(events.id, memories.eventId)).where(eq(memories.id, id));
-  if (!m || (m.by !== me.id && m.host !== me.id && !me.owner)) return fail("That photo isn't there any more.");
+  const [m] = await db.select({ photoId: memories.photoId, by: memories.userId, role: user.role, host: events.ownerId }).from(memories).innerJoin(events, eq(events.id, memories.eventId)).innerJoin(user, eq(user.id, memories.userId)).where(eq(memories.id, id));
+  const mine = m && (m.by === me.id || m.host === me.id);
+  if (!m || (!mine && !(await allowed("content.remove", { role: m.role })).me)) return fail("That photo isn't there any more.");
+  if (!mine) await record("content.removed", me.id, { kind: "photo" });
   await discard(await db.delete(photos).where(eq(photos.id, m.photoId)).returning({ url: photos.url, thumbUrl: photos.thumbUrl }));
   return done();
 }
