@@ -2,30 +2,22 @@
 
 import { and, eq, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import { cookies } from "next/headers";
 import { db } from "@/db";
 import { events, interests, photos, reports } from "@/db/schema";
 import { getViewer } from "./auth";
-import { isCity } from "./catalog";
 import { allow } from "./limit";
 import { lockIfBad } from "./lock";
 import { discard } from "./photos";
-import { placeById } from "./places";
+import { findPlace } from "./outside";
 import { fromLocal } from "./time";
 import type { Result } from "./types";
-import { eventInput, firstIssue, id as idSchema, reportInput } from "./validate";
+import { eventInput, firstIssue, id as idSchema, reportInput, timeProblem } from "./validate";
+import { areaAt } from "./world";
 
 const fail = (error: string, field?: string): Result => ({ ok: false, error, field });
 const SLOW = fail("That's a lot at once. Please wait a little.");
 const SIGN_IN = fail("Please sign in first.");
 const GONE = fail("That event isn't available any more.");
-
-export async function chooseCity(city: string): Promise<Result> {
-  if (!isCity(city)) return fail("Pick a city from the list.");
-  (await cookies()).set("city", city, { path: "/", maxAge: 31_536_000, sameSite: "lax", httpOnly: true, secure: process.env.VERCEL === "1" });
-  revalidatePath("/", "layout");
-  return { ok: true };
-}
 
 export async function setInterest(eventId: string, on: boolean): Promise<Result> {
   const me = await getViewer();
@@ -62,13 +54,18 @@ export async function saveEvent(eventId: string | null, input: unknown): Promise
   if (eventId !== null && !idSchema.safeParse(eventId).success) return GONE;
   if (!(await allow("save-event", me.id, 20, 86_400))) return SLOW;
   const v = parsed.data;
-  const place = v.placeId ? placeById(v.placeId) : null;
-  if (v.placeId && place?.city !== v.city) return fail("Choose a place in this city", "venue");
-  const where = place ? { venue: place.name, address: place.area, lat: place.lat, lng: place.lng } : { venue: v.venue, address: v.address, lat: v.lat, lng: v.lng };
+  const place = v.placeId ? await findPlace(v.placeId) : null;
+  if (v.placeId && !place) return fail("Choose that place again", "venue");
+  const area = await areaAt(place?.lat ?? v.lat, place?.lng ?? v.lng);
+  if (area.cc === "XX") return fail("Choose a spot on land, near a town", "lat");
+  const startsAt = fromLocal(v.startsAt, area.tz), endsAt = fromLocal(v.endsAt, area.tz);
+  const wrong = timeProblem(startsAt, endsAt);
+  if (wrong) return fail(wrong.error, wrong.field);
+  const where = place ? { venue: place.name, address: place.area || `${area.name}, ${area.country}`, lat: place.lat, lng: place.lng } : { venue: v.venue, address: v.address, lat: v.lat, lng: v.lng };
   const now = new Date();
   const values = {
-    title: v.title, category: v.category, details: v.details, city: v.city, placeId: place?.id ?? null, ...where,
-    startsAt: fromLocal(v.startsAt), endsAt: fromLocal(v.endsAt), price: v.price, link: v.link || null, photoId: v.photoId,
+    title: v.title, category: v.category, details: v.details, city: area.name, state: area.state, cc: area.cc, country: area.country, tz: area.tz, currency: area.currency, placeId: place?.id ?? null, ...where,
+    startsAt, endsAt, price: v.price, link: v.link || null, photoId: v.photoId,
     updatedAt: now,
   };
   if (eventId) {
