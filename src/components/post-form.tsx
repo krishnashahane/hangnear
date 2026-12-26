@@ -114,7 +114,8 @@ export function PostForm({ id, start, at, place }: { id: string | null; start?: 
     if (!file) return;
     setSending(true); setBad(null);
     try {
-      const r = await fetch("/api/photos", { method: "POST", body: await shrink(file), headers: { "Content-Type": "image/jpeg" } });
+      // The bytes themselves, not a file handle: Safari can send a handle as an empty upload.
+      const r = await fetch("/api/photos", { method: "POST", body: await (await shrink(file)).arrayBuffer(), headers: { "Content-Type": "image/jpeg" } });
       const j = await r.json() as { id?: string; url?: string; error?: string };
       if (!r.ok || !j.id || !j.url) setBad({ field: "photoId", error: j.error ?? "That photo didn't upload. Please try again." });
       else set({ photoId: j.id, photo: j.url });
