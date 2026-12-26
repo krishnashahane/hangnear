@@ -27,22 +27,24 @@ async function crawl(page: import("@playwright/test").Page, starts: string[]) {
 test("no broken links for anyone", async ({ browser }, info) => {
   test.skip(info.project.name !== "chrome-pc", "links are the same in every browser");
   const out = await visitor(browser);
-  const a = await crawl(out.page, ["/", "/calendar", "/map", "/explore", "/search", "/signin", "/signup", "/robots.txt", "/sitemap.xml"]);
+  const a = await crawl(out.page, ["/", "/signin", "/signup", "/robots.txt", "/sitemap.xml"]);
   expect(a.broken).toEqual([]);
-  expect(a.seen.size).toBeGreaterThan(60);
+  expect(a.seen.size).toBeGreaterThan(20);
   for (const u of a.outside) expect(u).toMatch(/^https:\/\//);
   const inn = await visitor(browser);
   const me = await join(inn.page);
   const e = await post(inn.page, `Crawl ${randomUUID().slice(0, 8)}`);
-  expect((await crawl(inn.page, ["/account", "/post", `/e/${e.id}`, `/post/${e.id}`, "/api/me/export"])).broken).toEqual([]);
+  expect((await crawl(inn.page, ["/calendar", "/map", "/explore", "/search", "/account", "/post", `/e/${e.id}`, `/post/${e.id}`, "/api/me/export"])).broken).toEqual([]);
   await crown(me.id);
   expect((await crawl(inn.page, ["/review", "/account"])).broken).toEqual([]);
 });
 
-const PAGES = ["/", "/calendar", "/map", "/explore", "/search?q=museum", "/p/marine-drive", "/signin", "/signup", "/credits", "/privacy", "/nothing-here"];
+const PAGES = ["/calendar", "/map", "/explore", "/search?q=museum", "/p/marine-drive", "/post", "/account", "/nothing-here"];
+const OPEN = ["/", "/signin", "/signup", "/credits", "/privacy", "/terms"];
 test("every page is accessible, fits the screen and logs no errors", async ({ browser }) => {
   const { page, problems } = await visitor(browser);
-  for (const url of PAGES) {
+  for (const url of [...OPEN, ...PAGES]) {
+    if (url === PAGES[0]) await join(page);
     await page.goto(url);
     await page.waitForLoadState("networkidle").catch(() => {});
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
