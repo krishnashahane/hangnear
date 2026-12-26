@@ -15,8 +15,10 @@ export default function Page() {
       </ul>
       <h2>Not allowed</h2>
       <p>Swearing, sexual content, scams, hate, harassment, sexual services, illegal activity, anything that puts people in danger, or attempts to break or misuse the site. Using a word that isn&apos;t allowed signs you out and locks your account for 2 minutes.</p>
+      <h2>Going to events</h2>
+      <p>If you can&apos;t come after all, leave the list so someone on the waitlist gets your spot. Your ticket is yours alone and works once.</p>
       <h2>Reports</h2>
-      <p>Events are public as soon as they are posted, and nobody checks them first. We don&apos;t run these events or check the people behind them. If something looks wrong, use Report on the event. We can remove any event.</p>
+      <p>Events are public as soon as they are posted, and nobody checks them first. We don&apos;t run these events or check the people behind them. If something looks wrong, use Report on the event. We can remove any event. An event reported by several people is hidden until we have looked at it. You can also block anyone.</p>
       <h2>Staying safe</h2>
       <p>Meet in public places, tell someone where you are going, and be careful before paying anyone in advance. In an emergency, call the local emergency number.</p>
       <h2>Your content</h2>
