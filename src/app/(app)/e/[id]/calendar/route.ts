@@ -13,8 +13,9 @@ function fold(l: string) {
 }
 
 export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
-  if (!(await getViewer())) return new Response("Please sign in first", { status: 401 });
-  const found = await findEvent((await params).id, null, false);
+  const me = await getViewer();
+  if (!me) return new Response("Please sign in first", { status: 401 });
+  const found = await findEvent((await params).id, me.id, false);
   if (!found) return new Response("Not found", { status: 404 });
   const { event: e } = found;
   const body = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//hangnear//events//EN", "BEGIN:VEVENT", `UID:${e.id}@hangnear`, `DTSTAMP:${utc(new Date().toISOString())}`,
