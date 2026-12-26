@@ -3,12 +3,15 @@ import { CATEGORIES, CITIES, cityById, REPORT_REASONS } from "./catalog";
 import { km } from "./geo";
 import { fromLocal } from "./time";
 import type { CategoryId, CityId } from "./types";
+import { badWord } from "./words";
 
 /* Control characters and invisible direction-changing marks can disguise text, so they are refused. */
 const HIDDEN = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u200b\u200e\u200f\u202a-\u202e\u2060-\u2069\ufeff]/;
+export const notAllowed = (s: string) => { const w = badWord(s); return w && `“${w.slice(0, 30)}” isn't allowed on hangnear. Please change it.`; };
+const decent = (s: string, c: z.RefinementCtx) => { const message = notAllowed(s); if (message) c.addIssue({ code: "custom", message }); };
 const line = (label: string, min: number, max: number) => z.string().trim()
   .min(min, min === 1 ? `${label} is needed` : `${label} needs at least ${min} characters`).max(max, `${label} is too long`)
-  .refine((s) => !HIDDEN.test(s) && !s.includes("\n"), `${label} has characters that can't be used`);
+  .refine((s) => !HIDDEN.test(s) && !s.includes("\n"), `${label} has characters that can't be used`).superRefine(decent);
 
 export const id = z.uuid();
 export const nameField = line("Name", 2, 40);
@@ -33,13 +36,13 @@ const link = z.string().trim().max(300, "Link is too long").refine((s) => {
     const u = new URL(s);
     return u.protocol === "https:" && !u.username && !u.password && u.hostname.includes(".");
   } catch { return false; }
-}, "Use a full link that starts with https://");
+}, "Use a full link that starts with https://").superRefine(decent);
 
 export const eventInput = z.object({
   title: line("Title", 4, 80),
   category: z.enum(CATEGORIES.map((c) => c.id) as [CategoryId, ...CategoryId[]], "Choose a category"),
   details: z.string().trim().min(20, "Tell people a little more (20 characters or longer)").max(2000, "Details are too long")
-    .refine((s) => !HIDDEN.test(s.replace(/\r\n/g, "\n")), "Details have characters that can't be used"),
+    .refine((s) => !HIDDEN.test(s.replace(/\r\n/g, "\n")), "Details have characters that can't be used").superRefine(decent),
   city: z.enum(CITIES.map((c) => c.id) as [CityId, ...CityId[]]),
   placeId: z.string().max(60).nullable(),
   venue: line("Venue", 2, 80),
@@ -63,9 +66,6 @@ export const eventInput = z.object({
 export type EventInput = z.infer<typeof eventInput>;
 
 export const reportInput = z.object({ eventId: id, reason: z.enum(REPORT_REASONS), details: z.string().trim().max(500) });
-export const reviewInput = z.object({
-  eventId: id, updatedAt: z.iso.datetime(), decision: z.enum(["approved", "rejected"]), note: z.string().trim().max(300),
-});
 
 /** Only paths on this site, so a sign-in link can never send someone elsewhere. */
 export function safeNext(v: unknown): string {
