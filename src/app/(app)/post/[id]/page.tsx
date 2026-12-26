@@ -15,6 +15,6 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const e = found.event;
   return <PostForm id={e.id} place={e.placeId ? await findPlace(e.placeId) : null} start={{
     title: e.title, category: e.category, details: e.details, town: `${e.city}, ${e.country}`, tz: e.tz, currency: e.currency, placeId: e.placeId, venue: e.venue, address: e.address, lat: e.lat, lng: e.lng,
-    startsAt: toLocal(e.startsAt, e.tz), endsAt: toLocal(e.endsAt, e.tz), price: String(e.price), link: e.link ?? "", photoId: found.photoId!, photo: e.photo,
+    startsAt: toLocal(e.startsAt, e.tz), endsAt: toLocal(e.endsAt, e.tz), price: String(e.price), link: e.link ?? "", photoId: found.photoId!, photo: e.photo, spots: e.spots ? String(e.spots) : "", every: "", times: "4",
   }} />;
 }
