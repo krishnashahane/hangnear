@@ -8,7 +8,7 @@ Please use **Security → Report a vulnerability** on this repository, not a pub
 
 | Area | What is in place |
 |---|---|
-| Access | Every change checks who is asking on the server. You can only edit or delete your own events. The review queue answers "not found" to everyone but the site owner. |
+| Access | Nothing inside the app opens without an account; signed-out visitors only get sign-in, sign-up, the policies and photo credits. Every change checks who is asking on the server. You can only edit or delete your own events. The review queue answers "not found" to everyone but the site owner. |
 | Review | New and edited events, and events whose poster changes their name, stay private until approved. An approval only counts for the exact version that was read. |
 | Accounts | Passwords are hashed with scrypt. Sessions live in the database, use HttpOnly cookies, and end on sign-out. Changing a password signs out other devices. |
 | Guessing and spam | Sign-in, sign-up, posting, uploads, reports and saves are all limited, using counters shared by every server. |
