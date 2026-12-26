@@ -1,0 +1,29 @@
+import "server-only";
+import { createHmac } from "node:crypto";
+import { lt, sql } from "drizzle-orm";
+import { headers } from "next/headers";
+import { db } from "@/db";
+import { hits } from "@/db/schema";
+import { secret } from "./env";
+
+/** Counts one attempt and says whether it is still within the limit. Atomic, so parallel requests cannot slip past. */
+export async function allow(name: string, who: string, max: number, seconds: number) {
+  const key = `${name}:${createHmac("sha256", secret()).update(who).digest("base64url")}`;
+  const reset = sql`now() + make_interval(secs => ${seconds})`;
+  const [row] = await db.insert(hits).values({ key, count: 1, resetAt: reset })
+    .onConflictDoUpdate({
+      target: hits.key,
+      set: {
+        count: sql`case when ${hits.resetAt} < now() then 1 else ${hits.count} + 1 end`,
+        resetAt: sql`case when ${hits.resetAt} < now() then ${reset} else ${hits.resetAt} end`,
+      },
+    }).returning({ count: hits.count });
+  if (Math.random() < 0.01) await db.delete(hits).where(lt(hits.resetAt, sql`now()`));
+  return (row?.count ?? Infinity) <= max;
+}
+
+/** Vercel sets these headers itself and discards any a visitor sends. */
+export async function address() {
+  const h = await headers();
+  return h.get("x-vercel-forwarded-for") ?? h.get("x-real-ip") ?? h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+}
