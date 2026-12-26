@@ -51,7 +51,8 @@ export async function join(page: Page, name = "Asha Test") {
 export const crown = (id: string) => sql("update \"user\" set role = 'owner' where id = $1", [id]);
 export const photo = () => sharp({ create: { width: 900, height: 700, channels: 3, background: { r: randomInt(255), g: 90, b: 60 } } }).jpeg().toBuffer();
 
-export async function post(page: Page, title: string) {
+/** Fills in a new event, up to the last step. */
+export async function fill(page: Page, title: string) {
   await page.goto("/post");
   await page.getByLabel("Title").fill(title);
   await page.getByRole("button", { name: "Community" }).click();
@@ -64,8 +65,12 @@ export async function post(page: Page, title: string) {
   await page.locator("input[type=file]").setInputFiles({ name: "p.jpg", mimeType: "image/jpeg", buffer: await photo() });
   await expect(page.getByAltText("Your event photo")).toBeVisible();
   await page.getByRole("button", { name: "Next" }).click();
-  await page.getByRole("button", { name: "Send for review" }).click();
-  await page.waitForURL("**/account?posted=1");
+}
+
+export async function post(page: Page, title: string) {
+  await fill(page, title);
+  await page.getByRole("button", { name: "Post event" }).click();
+  await page.waitForURL(/\/e\/[0-9a-f-]{36}$/);
   const [e] = await sql<{ id: string; status: string; starts_at: Date }>("select id, status, starts_at from events where title = $1", [title]);
   return e!;
 }
