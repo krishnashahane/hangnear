@@ -49,7 +49,7 @@ export async function signIn(_: Result | null, form: FormData): Promise<Result> 
 export async function signOut(): Promise<Result> {
   const done = await auth.api.signOut({ headers: await sessionHeaders() }).then(() => true, () => false);
   if (!done) return { ok: false, error: "You're still signed in. Please try again." };
-  redirect("/calendar");
+  redirect("/signin");
 }
 
 export async function rename(_: Result | null, form: FormData): Promise<Result> {
