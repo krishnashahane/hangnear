@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { EventView } from "@/components/event-view";
 import { getViewer } from "@/lib/auth";
-import { cityById } from "@/lib/catalog";
 import { findEvent } from "@/lib/data";
 import { needViewer } from "@/lib/guard";
 import { when, dayOf } from "@/lib/time";
@@ -19,7 +18,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   if (!found || !(await getViewer())) return { title: "Event not found" };
   const { event: e } = found;
   if (e.status !== "approved") return { title: e.title, robots: { index: false } };
-  const description = `${when(e.startsAt, dayOf(new Date(0)))} at ${e.venue}, ${cityById(e.city)!.name}. ${e.details.slice(0, 120)}`;
+  const description = `${when(e, dayOf(new Date(0), e.tz))} at ${e.venue}, ${e.city}. ${e.details.slice(0, 120)}`;
   return { title: e.title, description, openGraph: { title: e.title, description, images: [{ url: e.photo }] }, twitter: { card: "summary_large_image" } };
 }
 
