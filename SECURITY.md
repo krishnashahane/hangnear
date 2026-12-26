@@ -15,7 +15,14 @@ Please use **Security → Report a vulnerability** on this repository, not a pub
 | Memories and ratings | Only people checked in at the door, or everyone on the list if nobody was checked in, can add photos or rate. The host can't rate their own event. The author, host and owner can remove a photo, which also erases the file. |
 | Notifications | Messages only go to the push services run by browser makers, from a fixed list, so our server can't be pointed at another address. Links in them always stay on hangnear. The reminder timer needs a secret, compared in constant time. |
 | Email | Optional. Reset links work once, for 30 minutes, and sign out every device; the answer is the same whether or not an account exists. Opening a link changes nothing until a button is pressed. Mail always travels encrypted. Once email is on, posting, chatting and friend requests need a confirmed address. |
-| Accounts | Passwords are hashed with scrypt. Sessions live in the database, use HttpOnly cookies, and end on sign-out. Changing a password signs out other devices. |
+| Two-step sign-in | Codes from an authenticator app (RFC 6238). Each works once, tries are limited, and there are ten recovery codes kept only as keyed hashes. The check sits where sessions are made, so a way in that forgets it is refused. Reports, moderation and owner tools don't open without it. |
+| Permissions | One policy file decides who may do what, and refuses anything it doesn't list. Members, moderators and the owner have different abilities; far-reaching ones need a sign-in from the last half hour, and nobody decides a report about themselves. |
+| Stored secrets | Authenticator secrets are locked with AES-256-GCM, each under its own key, tied to its account so it can't be copied to another. Those keys are locked by one that is replaced every 90 days, which is locked by a root key kept only in the host's secret store. |
+| Audit log | Sign-ins, privileged actions and refusals go in a log the database won't change or delete. Each line includes a hash of the last, the end is signed with Ed25519, and signatures are copied to GitHub's public job logs, so rewriting history shows. Anyone can fetch the latest at `/api/audit`. |
+| Watching | Hourly counts of failed sign-ins, sign-ups, refusals and limits are compared with the past week, and the owner is alerted to spikes. People are told about sign-ins from a new browser and about password guessing. |
+| Emergencies | The owner can pause every change, sign everyone out and replace keys, from the app or a trusted computer. See [the threat model](THREAT-MODEL.md). |
+| Backups | Locked with X25519, RSA-4096 and ML-KEM-1024 together: all three private keys are needed, and none of them is on a server. A restore is tested on every change. |
+| Accounts | Passwords are hashed with Argon2id (64 MB, 3 passes); older scrypt hashes are replaced at the next sign-in. Sessions live in the database, use HttpOnly cookies, and end on sign-out. Changing a password signs out other devices. |
 | Guessing and spam | Sign-in, sign-up, posting, uploads, reports, saves, joining, messages, friend requests, follows and blocks are all limited, using counters shared by every server. |
 | Input | Everything is checked against strict rules. Links must be `https`. Database queries are parameterised. Text is never treated as HTML. |
 | Browser | A Content Security Policy with a new key per page blocks injected scripts. Framing is refused and HTTPS is enforced. |
@@ -51,7 +58,12 @@ Found and fixed:
 - **Nobody checks events before they appear.** The word filter can be dodged with new spellings and can't judge photos. A scam or a rude post stays up until someone reports it and the owner acts. Posting is limited to 20 saves a day for each account.
 - **Wikimedia sees visitors' internet addresses** when photos of famous places load from it.
 - **Street search depends on a free public service** that can be slow, refuse requests or go away. `GEOCODER_URL` can point to another copy. Searching cities, regions and countries does not depend on it.
-- **No two-step sign-in**, including for the owner. Use a long, unique password for that account.
+- **Two-step sign-in is optional for members**, and app codes can be phished by a convincing fake site. Passkeys would be stronger.
+- **Someone who controls the hosting account controls everything**, including the root key. Protect the Vercel, Neon and GitHub accounts with two-step sign-in too.
+- **The log shows tampering; it doesn't prevent it.** A database administrator could switch off its protection, but the change wouldn't match the signatures already published.
+- **Backups are made by hand** with `pnpm admin backup`. They leave out photo files, which stay in the photo store.
+- **The lattice library (ML-KEM) hasn't had an independent audit**, so it is only ever used together with X25519 and RSA. HTTPS and signatures here are not claimed to resist quantum computers.
+- **All testing so far was done by the project itself.** Nobody independent has audited or attacked it.
 - **Photos have unguessable public addresses**, so anyone given the address can open one without an account.
 - **Inline style attributes are allowed**, because the map and animations need them. Inline scripts are not.
 - No audit can prove software is completely safe. An independent review is worthwhile before handling payments or sensitive data.
