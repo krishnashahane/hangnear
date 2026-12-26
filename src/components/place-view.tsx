@@ -7,6 +7,7 @@ import type { EventItem, Place } from "@/lib/types";
 import { Empty, EventCard } from "./cards";
 import { Hero, useShare } from "./hero";
 import { Icon } from "./icons";
+import { FollowButton } from "./people";
 import { MiniMap } from "./mini-map";
 import { placePin, useMapPins, useStore } from "./store";
 
@@ -28,6 +29,7 @@ export function PlaceView({ place: p, events }: { place: Place; events: EventIte
         <a href={directions(p)} target="_blank" rel="noopener noreferrer"><Icon name="arrow" size={24} />Directions</a>
         {p.website && <a href={p.website} target="_blank" rel="noopener noreferrer"><Icon name="globe" size={24} />Website</a>}
       </div>
+      <div className="row-card"><span className="row-icon"><Icon name="star" size={28} /></span><span><b>Follow {p.name}</b><small>New events here show up in Explore</small></span><FollowButton kind="place" target={p.id} /></div>
       <div className="tabbed" role="tablist" aria-label="Place information"
         onKeyDown={(e) => { if (e.key === "ArrowLeft" || e.key === "ArrowRight") { const t = tab === "events" ? "about" : "events"; setTab(t); document.getElementById(`tab-${t}`)?.focus(); } }}>
         {tabs.map(([id, name]) => <button key={id} type="button" role="tab" id={`tab-${id}`} aria-selected={tab === id} aria-controls="place-panel" tabIndex={tab === id ? 0 : -1} onClick={() => setTab(id)}>{name}</button>)}
