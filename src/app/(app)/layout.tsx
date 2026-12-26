@@ -2,7 +2,7 @@ import { cookies, headers } from "next/headers";
 import { AppShell } from "@/components/shell";
 import { StoreProvider } from "@/components/store";
 import { CITIES, cityById } from "@/lib/catalog";
-import { cityEvents, reviewCount, savedIds } from "@/lib/data";
+import { cityEvents, reportCount, savedIds } from "@/lib/data";
 import { needViewer } from "@/lib/guard";
 import { placesIn } from "@/lib/places";
 import { dayOf } from "@/lib/time";
@@ -11,7 +11,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const city = cityById((await cookies()).get("city")?.value) ?? CITIES[0]!;
   const viewer = await needViewer();
   const [events, saved, waiting] = await Promise.all([
-    cityEvents(city.id), savedIds(viewer.id), viewer.owner ? reviewCount() : 0,
+    cityEvents(city.id), savedIds(viewer.id), viewer.owner ? reportCount() : 0,
   ]);
   const now = new Date();
   const me = { name: viewer.name, owner: viewer.owner, waiting };
