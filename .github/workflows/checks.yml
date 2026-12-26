@@ -25,9 +25,10 @@ jobs:
       - run: pnpm lint
       - run: pnpm test
         env: { APP_SECRET: only-for-automated-checks-not-a-real-secret }
-  browser:
+  e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy: { fail-fast: false, matrix: { app: [chrome, safari] } }
     env:
       APP_SECRET: only-for-automated-checks-not-a-real-secret
       DATABASE_URL: postgres://postgres:postgres@127.0.0.1:55432/postgres?sslmode=disable
@@ -52,4 +53,14 @@ jobs:
           pnpm test-db &
           pnpm start &
           timeout 60 sh -c 'until curl -sf localhost:3000/calendar -o /dev/null; do sleep 1; done'
-      - run: pnpm e2e --workers 2
+      - run: pnpm e2e --workers 2 --project "${{ matrix.app }}-phone" --project "${{ matrix.app }}-pc"
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: "failed-${{ matrix.app }}", path: test-results, retention-days: 3, if-no-files-found: ignore }
+  browser:
+    if: always()
+    needs: e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: test "${{ needs.e2e.result }}" = success
