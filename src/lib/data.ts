@@ -37,7 +37,7 @@ export async function savedIds(userId: string) {
   return (await db.select({ id: interests.eventId }).from(interests).where(eq(interests.userId, userId))).map((r) => r.id);
 }
 
-/** Approved events for anyone; unapproved ones only for the person who posted them and the site owner. */
+/** Public events for any member; ones that were taken down only for the person who posted them and the site owner. */
 export const findEvent = cache(async (id: string, viewerId: string | null, siteOwner: boolean) => {
   if (!idSchema.safeParse(id).success) return null;
   const [r] = await select(eq(events.id, id));
@@ -57,20 +57,12 @@ export async function savedEvents(userId: string) {
   return rows.map(toItem);
 }
 
-export async function reviewQueue() {
-  const rows = await select(eq(events.status, "pending")).orderBy(asc(events.createdAt)).limit(100);
-  return rows.map((r) => ({ ...toMine(r), updatedAt: r.updatedAt.toISOString() }));
-}
-
 export async function openReports() {
   return db.select({ id: reports.id, reason: reports.reason, details: reports.details, eventId: events.id, title: events.title, status: events.status })
     .from(reports).innerJoin(events, eq(events.id, reports.eventId)).where(isNull(reports.resolvedAt)).orderBy(asc(reports.createdAt)).limit(100);
 }
 
-export async function reviewCount() {
-  const [[a], [b]] = await Promise.all([
-    db.select({ n: count() }).from(events).where(eq(events.status, "pending")),
-    db.select({ n: count() }).from(reports).where(isNull(reports.resolvedAt)),
-  ]);
-  return (a?.n ?? 0) + (b?.n ?? 0);
+export async function reportCount() {
+  const [r] = await db.select({ n: count() }).from(reports).where(isNull(reports.resolvedAt));
+  return r?.n ?? 0;
 }
