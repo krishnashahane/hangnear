@@ -16,7 +16,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
           {bye === "1" && <p className="bye" role="status">Your account has been deleted.</p>}
           <h1>Your city is out there. Go see it.</h1>
           <p className="lede">Events and places around you, on a calendar and a map. Free to use, and free to post your own.</p>
-          <div className="cta"><Link href="/explore" className="btn sun">Open hangnear</Link><Link href="/post" className="btn ghost">Post an event</Link></div>
+          <div className="cta"><Link href="/calendar" className="btn sun">Open hangnear</Link><Link href="/post" className="btn ghost">Post an event</Link></div>
           <p className="cities">{CITIES.map((c) => c.name).join(" · ")}</p>
         </section>
         <Phones places={placesIn("pune")} today={dayOf(new Date())} />
