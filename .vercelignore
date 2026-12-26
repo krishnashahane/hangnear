@@ -1,0 +1,11 @@
+node_modules
+.next
+.vercel
+.env*
+.tmp
+.git
+.github
+tests
+test-results
+playwright-report
+public/vendor
