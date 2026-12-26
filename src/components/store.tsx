@@ -1,0 +1,105 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { createContext, use, useCallback, useEffect, useMemo, useOptimistic, useState, useTransition } from "react";
+import { setInterest } from "@/lib/event-actions";
+import { km } from "@/lib/geo";
+import { dayOf } from "@/lib/time";
+import type { Span } from "@/lib/search";
+import type { CategoryId, City, EventItem, Place, Point } from "@/lib/types";
+import { attempt } from "@/lib/online";
+
+export type Pin = { key: string; title: string; sub: string; href: string; thumb: string; lat: number; lng: number; place?: boolean };
+export type Me = { name: string; owner: boolean; waiting: number } | null;
+type Data = { city: City; events: EventItem[]; places: Place[]; saved: string[]; me: Me; today: string; now: number };
+
+type Store = Omit<Data, "saved"> & {
+  isSaved: (id: string) => boolean;
+  toggle: (e: { id: string }) => void;
+  here: Point | null; locate: () => void; locating: boolean; away: (p: Point) => number | null;
+  categories: CategoryId[]; pick: (c: CategoryId) => void; span: Span; setSpan: (s: Span) => void; free: boolean; setFree: (f: boolean) => void; clear: () => void;
+  pins: Pin[]; setPins: (p: Pin[]) => void; hot: string | null; setHot: (k: string | null) => void;
+  area: string[] | null; setArea: (keys: string[] | null) => void;
+  say: (message: string) => void;
+};
+
+const Ctx = createContext<Store | null>(null);
+export const useStore = () => {
+  const s = use(Ctx);
+  if (!s) throw new Error("useStore outside the app");
+  return s;
+};
+
+export function StoreProvider({ data, children }: { data: Data; children: React.ReactNode }) {
+  const router = useRouter();
+  const [saved, flip] = useOptimistic(data.saved, (now: string[], c: { id: string; on: boolean }) =>
+    c.on ? [...now, c.id] : now.filter((x) => x !== c.id));
+  const [, start] = useTransition();
+  const [here, setHere] = useState<Point | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [categories, setCategories] = useState<CategoryId[]>([]);
+  const [span, setSpan] = useState<Span>("any");
+  const [free, setFree] = useState(false);
+  const [pins, setPins] = useState<Pin[]>([]);
+  const [hot, setHot] = useState<string | null>(null);
+  const [area, setArea] = useState<string[] | null>(null);
+  const [note, setNote] = useState<{ text: string; n: number } | null>(null);
+
+  const say = useCallback((text: string) => setNote((p) => ({ text, n: (p?.n ?? 0) + 1 })), []);
+  useEffect(() => {
+    if (!note) return;
+    const t = setTimeout(() => setNote(null), 3200);
+    return () => clearTimeout(t);
+  }, [note]);
+
+  // Coming back to a tab left open overnight should show the new day.
+  useEffect(() => {
+    const check = () => { if (document.visibilityState === "visible" && dayOf(Date.now()) !== data.today) router.refresh(); };
+    document.addEventListener("visibilitychange", check);
+    return () => document.removeEventListener("visibilitychange", check);
+  }, [data.today, router]);
+
+  const store = useMemo<Store>(() => {
+    const set = new Set(saved);
+    return {
+      ...data,
+      isSaved: (id) => set.has(id),
+      toggle: ({ id }) => {
+        if (!data.me) { router.push(`/signin?next=${encodeURIComponent(`/e/${id}`)}`); return; }
+        const on = !set.has(id);
+        start(async () => {
+          flip({ id, on });
+          const r = await attempt(setInterest(id, on));
+          if (!r.ok) say(r.error);
+        });
+      },
+      here, locating,
+      locate: () => {
+        if (!("geolocation" in navigator)) { say("This browser can't share your location."); return; }
+        setLocating(true);
+        navigator.geolocation.getCurrentPosition(
+          (p) => { setHere({ lat: p.coords.latitude, lng: p.coords.longitude }); setLocating(false); },
+          () => { setLocating(false); say("Location is off. You can turn it on in your browser settings."); },
+          { timeout: 10_000, maximumAge: 300_000 },
+        );
+      },
+      away: (p) => (here ? km(here, p) : null),
+      categories, pick: (c) => setCategories((x) => (x.includes(c) ? x.filter((y) => y !== c) : [...x, c])),
+      span, setSpan, free, setFree, clear: () => { setCategories([]); setSpan("any"); setFree(false); },
+      pins, setPins, hot, setHot, area, setArea, say,
+    };
+  }, [data, saved, here, locating, categories, span, free, pins, hot, area, flip, router, say]);
+
+  return <Ctx value={store}>{children}{note && <div key={note.n} className="toast" role="status">{note.text}</div>}</Ctx>;
+}
+
+export const eventPin = (e: EventItem, sub: string): Pin => ({ key: e.id, title: e.title, sub, href: `/e/${e.id}`, thumb: e.thumb, lat: e.lat, lng: e.lng });
+export const placePin = (p: Place): Pin => ({ key: p.id, title: p.name, sub: p.kind, href: `/p/${p.id}`, thumb: `/places/${p.id}-s.webp`, lat: p.lat, lng: p.lng, place: true });
+
+/** Puts a page's items on the map beside it. */
+export function useMapPins(pins: Pin[]) {
+  const { setPins, setHot } = useStore();
+  const key = pins.map((p) => p.key + p.sub).join("|");
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the key says when the items really changed
+  useEffect(() => { setPins(pins); setHot(null); }, [key]);
+}
