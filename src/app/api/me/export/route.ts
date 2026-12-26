@@ -18,7 +18,7 @@ export async function GET() {
     db.select({ eventId: ratings.eventId, stars: ratings.stars, body: ratings.body, createdAt: ratings.createdAt }).from(ratings).where(eq(ratings.userId, me.id)),
     db.select({ eventId: memories.eventId, url: photos.url, createdAt: memories.createdAt }).from(memories).innerJoin(photos, eq(photos.id, memories.photoId)).where(eq(memories.userId, me.id)),
   ]);
-  return new Response(JSON.stringify({ name: me.name, email: me.email, posted, interested: saved.map((e) => ({ id: e.id, title: e.title, startsAt: e.startsAt })), going: joined, messages: written, ...people, follows, blocked, privacy, notifications: notices, ratings: rated, memories: memoryPhotos, reports: sent }, null, 2), {
+  return new Response(JSON.stringify({ name: me.name, email: me.email, posted, interested: saved.map((e) => ({ id: e.id, title: e.title, startsAt: e.startsAt })), going: joined, messages: written, twoStepSignIn: me.mfa, ...people, follows, blocked, privacy, notifications: notices, ratings: rated, memories: memoryPhotos, reports: sent }, null, 2), {
     headers: { "Content-Type": "application/json", "Content-Disposition": 'attachment; filename="hangnear-my-data.json"', "Cache-Control": "no-store" },
   });
 }
