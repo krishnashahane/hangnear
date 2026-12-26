@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
-import { fill, join, PASSWORD, post, sql, visitor } from "./help";
+import { fill, join, openWhere, PASSWORD, post, sql, visitor } from "./help";
 
 test("post, discover, save, share and leave", async ({ browser }) => {
   const title = `Kite meet ${randomUUID().slice(0, 8)}`;
@@ -65,8 +65,9 @@ test("moving around by touch, mouse and keyboard", async ({ browser }) => {
   await expect(title).toHaveText(today!);
   await page.getByRole("button", { name: "Show the whole month" }).click();
   await expect(page.getByRole("button", { name: "Next month" })).toBeVisible();
-  await page.getByRole("button", { name: /Change city|Pune/ }).first().click();
-  await page.getByRole("dialog").getByRole("button", { name: "Delhi" }).click();
+  await openWhere(page);
+  await page.getByRole("dialog").getByRole("searchbox").fill("delhi");
+  await page.getByRole("dialog").getByRole("button", { name: /^Delhi/ }).first().click();
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(page.getByRole("button", { name: /^Delhi/ }).first()).toBeVisible();
   await page.goto("/explore");
@@ -96,8 +97,9 @@ test("a lost connection keeps the page and says so", async ({ browser }) => {
   await page.goto("/calendar");
   await page.route("**/*", (r) => (r.request().method() === "POST" ? r.abort() : r.continue()));
   const sorry = page.getByText("That didn't go through. Check your connection and try again.");
-  await page.getByRole("button", { name: /Change city|Pune/ }).first().click();
-  await page.getByRole("dialog").getByRole("button", { name: "Delhi" }).click();
+  await openWhere(page);
+  await page.getByRole("dialog").getByRole("searchbox").fill("delhi");
+  await page.getByRole("dialog").getByRole("button", { name: /^Delhi/ }).first().click();
   await expect(sorry).toBeVisible();
   await expect(page.getByRole("button", { name: /^Pune/ }).first()).toBeVisible();
   await page.goto("/account");
@@ -112,7 +114,7 @@ test("a tap made before the page has finished waking up still counts", async ({ 
   // Hold the app's code back, as a slow phone would.
   await context.route("**/_next/static/chunks/*.js", async (r) => { await new Promise((ok) => setTimeout(ok, 2500)); await r.continue(); });
   await page.goto("/calendar", { waitUntil: "commit" });
-  await page.getByRole("button", { name: /Change city|Pune/ }).first().click();
+  await page.getByRole("button", { name: /^Pune/ }).first().click();
   await expect(page.getByRole("dialog")).toBeHidden(); // proves the tap really was early
   await expect(page.getByRole("dialog")).toBeVisible({ timeout: 15_000 });
 });
