@@ -52,6 +52,8 @@ export const eventInput = z.object({
   price: z.number("Enter a price").int("Use a whole number").min(0).max(100_000_000, "That price is too high"),
   link,
   photoId: z.uuid("Add a photo"),
+  spots: z.number("Use a whole number").int("Use a whole number").min(1, "At least 1 person has to be able to come").max(100_000, "That's more than we can handle").nullable(),
+  repeat: z.object({ every: z.enum(["week", "fortnight", "month"]), times: z.number().int().min(2).max(12) }).nullable(),
 }).refine((v) => v.endsAt > v.startsAt, { path: ["endsAt"], message: "The end must be after the start" });
 export type EventInput = z.infer<typeof eventInput>;
 
@@ -65,6 +67,8 @@ export function timeProblem(start: Date, end: Date, now = Date.now()): { field: 
   return null;
 }
 
+export const ratingInput = z.object({ eventId: id, stars: z.number().int().min(1, "Choose 1 to 5 stars").max(5), body: z.string().trim().max(300, "That's too long").refine((t) => !HIDDEN.test(t.replace(/\r\n/g, "\n")), "That has characters that can't be used") });
+export const chatInput = z.object({ eventId: id, body: z.string().trim().min(1, "Write something first").max(1000, "That message is too long").refine((s) => !HIDDEN.test(s.replace(/\r\n/g, "\n")), "That has characters that can't be used") });
 export const reportInput = z.object({ eventId: id, reason: z.enum(REPORT_REASONS), details: z.string().trim().max(500) });
 
 /** Only paths on this site, so a sign-in link can never send someone elsewhere. */
