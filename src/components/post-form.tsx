@@ -1,0 +1,158 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { CATEGORIES, CITIES, cityById } from "@/lib/catalog";
+import { saveEvent } from "@/lib/event-actions";
+import { PLACES } from "@/lib/places";
+import { addDays, fromLocal, whenRange } from "@/lib/time";
+import type { CategoryId, CityId } from "@/lib/types";
+import { rupees } from "./cards";
+import { CategoryIcon, Icon } from "./icons";
+import { MiniMap } from "./mini-map";
+import { useStore } from "./store";
+import { Field } from "./ui";
+import { attempt } from "@/lib/online";
+
+export type Draft = {
+  title: string; category: CategoryId | ""; details: string; city: CityId; placeId: string | null; venue: string; address: string; lat: number; lng: number;
+  startsAt: string; endsAt: string; price: string; link: string; photoId: string; photo: string;
+};
+const STEPS = ["Basics", "When", "Where", "Photo", "Check"] as const;
+const STEP_OF: Record<string, number> = { title: 0, category: 0, details: 0, price: 0, link: 0, startsAt: 1, endsAt: 1, city: 2, placeId: 2, venue: 2, address: 2, lat: 2, lng: 2, photoId: 3 };
+
+/** Shrinks a photo in the browser before sending it, so uploads are quick on mobile data. */
+async function shrink(file: File) {
+  const img = await createImageBitmap(file, { imageOrientation: "from-image" });
+  const k = Math.min(1, 1600 / Math.max(img.width, img.height));
+  const c = document.createElement("canvas");
+  c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+  img.close();
+  return new Promise<Blob>((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error("photo"))), "image/jpeg", 0.86));
+}
+
+export function PostForm({ id, start }: { id: string | null; start?: Draft }) {
+  const { city, today } = useStore();
+  const router = useRouter();
+  const tomorrow = addDays(today, 1);
+  const [d, setD] = useState<Draft>(() => start ?? {
+    title: "", category: "", details: "", city: city.id, placeId: null, venue: "", address: "", lat: city.lat, lng: city.lng,
+    startsAt: `${tomorrow}T18:00`, endsAt: `${tomorrow}T20:00`, price: "0", link: "", photoId: "", photo: "",
+  });
+  const [step, setStep] = useState(0);
+  const [bad, setBad] = useState<{ field: string; error: string } | null>(null);
+  const [sending, setSending] = useState(false);
+  const [busy, go] = useTransition();
+  const head = useRef<HTMLHeadingElement>(null);
+  const moved = useRef(false);
+  useEffect(() => { if (moved.current) head.current?.focus(); }, [step]);
+  const set = (p: Partial<Draft>) => { setD((x) => ({ ...x, ...p })); setBad(null); };
+  const err = (f: string) => bad?.field === f && bad.error;
+  const jump = (n: number) => { moved.current = true; setStep(n); };
+
+  const check = (n: number): typeof bad => {
+    if (n === 0) {
+      if (d.title.trim().length < 4) return { field: "title", error: "Title needs at least 4 characters" };
+      if (!d.category) return { field: "category", error: "Choose a category" };
+      if (d.details.trim().length < 20) return { field: "details", error: "Tell people a little more (20 characters or longer)" };
+      if (!/^\d{1,6}$/.test(d.price)) return { field: "price", error: "Use whole rupees, or 0 if it's free" };
+      if (d.link && !/^https:\/\/[^\s]+\.[^\s]+$/.test(d.link.trim())) return { field: "link", error: "Use a full link that starts with https://" };
+    }
+    if (n === 1) {
+      if (!d.startsAt || fromLocal(d.startsAt).getTime() < Date.now()) return { field: "startsAt", error: "Choose a start time in the future" };
+      if (!d.endsAt || d.endsAt <= d.startsAt) return { field: "endsAt", error: "The end must be after the start" };
+    }
+    if (n === 2 && !d.placeId) {
+      if (d.venue.trim().length < 2) return { field: "venue", error: "Venue is needed" };
+      if (d.address.trim().length < 4) return { field: "address", error: "Address needs at least 4 characters" };
+    }
+    if (n === 3 && !d.photoId) return { field: "photoId", error: "Add a photo" };
+    return null;
+  };
+  const next = () => { const b = check(step); setBad(b); if (!b) jump(step + 1); };
+
+  async function upload(file: File | undefined) {
+    if (!file) return;
+    setSending(true); setBad(null);
+    try {
+      const r = await fetch("/api/photos", { method: "POST", body: await shrink(file), headers: { "Content-Type": "image/jpeg" } });
+      const j = await r.json() as { id?: string; url?: string; error?: string };
+      if (!r.ok || !j.id || !j.url) setBad({ field: "photoId", error: j.error ?? "That photo didn't upload. Please try again." });
+      else set({ photoId: j.id, photo: j.url });
+    } catch { setBad({ field: "photoId", error: "That photo couldn't be read. Try a JPG, PNG or WebP." }); }
+    setSending(false);
+  }
+  const submit = () => go(async () => {
+    const { photo: _, price, ...rest } = d;
+    void _;
+    const r = await attempt(saveEvent(id, { ...rest, price: Number(price) }));
+    if (r.ok) router.replace("/account?posted=1");
+    else { setBad({ field: r.field ?? "", error: r.error }); if (r.field && r.field in STEP_OF) jump(STEP_OF[r.field]!); }
+  });
+
+  const cat = CATEGORIES.find((c) => c.id === d.category);
+  return (
+    <div className="post">
+      <div className="post-main">
+        <ol className="steps" aria-label="Steps">{STEPS.map((s, i) => <li key={s} data-done={i < step} aria-current={i === step ? "step" : undefined}><span className="sr">{s}</span></li>)}</ol>
+        <h1 ref={head} tabIndex={-1}>{["What's happening?", "When is it?", "Where is it?", "Show people the vibe", "Looks good?"][step]}</h1>
+        <form className="form" onSubmit={(e) => { e.preventDefault(); if (step < 4) next(); else submit(); }} noValidate>
+          {step === 0 && <>
+            <Field label="Title" name="title" error={err("title")}>{(p) => <input {...p} value={d.title} maxLength={80} onChange={(e) => set({ title: e.target.value })} placeholder="Sunday sketch walk" />}</Field>
+            <fieldset className="plain-set"><legend className="legend">Category</legend><div className="wrap">{CATEGORIES.map((c) => <button key={c.id} type="button" className="chip" aria-pressed={d.category === c.id} onClick={() => set({ category: c.id })}><CategoryIcon id={c.id} size={18} />{c.name}</button>)}</div>{err("category") && <p className="error">{err("category")}</p>}</fieldset>
+            <Field label="Details" name="details" error={err("details")} hint="What will happen, who it's for, and what to bring.">{(p) => <textarea {...p} value={d.details} maxLength={2000} onChange={(e) => set({ details: e.target.value })} />}</Field>
+            <Field label="Price in rupees" name="price" error={err("price")} hint="0 means free.">{(p) => <input {...p} inputMode="numeric" value={d.price} maxLength={6} onChange={(e) => set({ price: e.target.value.trim() })} />}</Field>
+            <Field label="Link (optional)" name="link" error={err("link")} hint="Tickets or more information.">{(p) => <input {...p} type="url" value={d.link} maxLength={300} onChange={(e) => set({ link: e.target.value })} placeholder="https://" />}</Field>
+          </>}
+          {step === 1 && <>
+            <Field label="Starts" name="startsAt" error={err("startsAt")} hint="Indian time">{(p) => <input {...p} type="datetime-local" value={d.startsAt} min={`${today}T00:00`} max={`${addDays(today, 365)}T23:59`} onChange={(e) => {
+              const v = e.target.value;
+              const gap = d.startsAt && d.endsAt ? fromLocal(d.endsAt).getTime() - fromLocal(d.startsAt).getTime() : 0;
+              const shifted = v && gap > 0 ? new Date(fromLocal(v).getTime() + gap + 330 * 60_000).toISOString().slice(0, 16) : d.endsAt;
+              set({ startsAt: v, endsAt: shifted });
+            }} />}</Field>
+            <Field label="Ends" name="endsAt" error={err("endsAt")}>{(p) => <input {...p} type="datetime-local" value={d.endsAt} min={d.startsAt} onChange={(e) => set({ endsAt: e.target.value })} />}</Field>
+          </>}
+          {step === 2 && <>
+            <Field label="City" name="city">{(p) => <select {...p} value={d.city} onChange={(e) => { const c = cityById(e.target.value)!; set({ city: c.id, placeId: null, lat: c.lat, lng: c.lng }); }}>{CITIES.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>}</Field>
+            <Field label="Place" name="placeId">{(p) => <select {...p} value={d.placeId ?? ""} onChange={(e) => { const x = PLACES.find((y) => y.id === e.target.value); set(x ? { placeId: x.id, venue: x.name, address: x.area, lat: x.lat, lng: x.lng } : { placeId: null, venue: "", address: "" }); }}><option value="">Somewhere else</option>{PLACES.filter((x) => x.city === d.city).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>}</Field>
+            {!d.placeId && <>
+              <Field label="Venue name" name="venue" error={err("venue")}>{(p) => <input {...p} value={d.venue} maxLength={80} onChange={(e) => set({ venue: e.target.value })} />}</Field>
+              <Field label="Address" name="address" error={err("address")} hint="Please don't post a private home address. Everyone can see this.">{(p) => <input {...p} value={d.address} maxLength={160} onChange={(e) => set({ address: e.target.value })} />}</Field>
+              <div><p className="legend">Drag the map so the pin is on the spot</p>{err("lat") && <p className="error">{err("lat")}</p>}<MiniMap at={d} onPick={(p) => set(p)} label="Choose the spot. Drag, or use the arrow keys." /></div>
+            </>}
+          </>}
+          {step === 3 && (
+            <div className="field">
+              <label className="photo-drop" data-busy={sending} data-has={!!d.photo}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {d.photo && <img src={d.photo} alt="Your event photo" />}
+                <span><Icon name="camera" size={30} />{sending ? "Uploading…" : d.photo ? "Change photo" : "Choose a photo"}</span>
+                <input type="file" accept="image/jpeg,image/png,image/webp,image/heic" disabled={sending} onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = ""; }} />
+              </label>
+              {err("photoId") && <p className="error" role="alert">{err("photoId")}</p>}
+              <p className="hint">Use a photo you took or have permission to share. We remove hidden details such as where it was taken.</p>
+            </div>
+          )}
+          {step === 4 && <p>We read every event before it goes public. You&apos;ll see its status under your account. <Link className="link" href="/terms">What&apos;s allowed</Link></p>}
+          {bad && !["title", "category", "details", "price", "link", "startsAt", "endsAt", "venue", "address", "lat", "photoId"].includes(bad.field) && <p className="error" role="alert">{bad.error}</p>}
+          <div className="pair">
+            {step > 0 && <button type="button" className="btn light" onClick={() => { setBad(null); jump(step - 1); }}>Back</button>}
+            <button className="btn" disabled={busy || sending}>{step < 4 ? "Next" : busy ? "Sending…" : "Send for review"}</button>
+          </div>
+        </form>
+      </div>
+      <aside className="preview" data-show={step === 4} aria-label="Preview">
+        <div className="card">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <span className="thumb-wrap">{d.photo ? <img className="thumb" src={d.photo} alt="" /> : <span className="thumb no-photo"><Icon name="camera" size={30} /></span>}</span>
+          <span className="card-text"><b>{d.title || "Your event"}</b><span className="meta"><span><Icon name="calendar" size={15} />{d.startsAt && d.endsAt ? whenRange(fromLocal(d.startsAt).toISOString(), fromLocal(d.endsAt).toISOString(), today) : "Pick a time"}</span></span><span className="meta second"><span>{d.venue || "Venue"}</span><span>{rupees(Number(d.price) || 0)}</span></span></span>
+        </div>
+        {cat && <p className="hint"><CategoryIcon id={cat.id} size={16} /> {cat.name} in {cityById(d.city)!.name}</p>}
+        {step === 4 && <p className="prose">{d.details}</p>}
+      </aside>
+    </div>
+  );
+}
