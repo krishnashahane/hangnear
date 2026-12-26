@@ -10,14 +10,15 @@ import { Field } from "./ui";
 export function AuthForm({ mode, next, locked, word, reset, mail }: { reset?: boolean; mail?: boolean; mode: "in" | "up"; next: string; locked?: boolean; word?: string }) {
   const up = mode === "up";
   // The boxes look after their own text, so nothing typed while the page is still loading gets lost.
-  const [v, setV] = useState<{ name?: string; email?: string }>({});
+  const [v, setV] = useState<{ name?: string; email?: string; password?: string }>({});
   const [state, action, busy] = useActionState(async (last: Result | null, form: FormData) => {
-    setV({ name: String(form.get("name") ?? ""), email: String(form.get("email") ?? "") }); // kept if the answer is no
+    setV({ name: String(form.get("name") ?? ""), email: String(form.get("email") ?? ""), password: up ? "" : String(form.get("password") ?? "") }); // kept if the answer is no
     return steady(up ? signUp : signIn)(last, form);
   }, null);
   const [show, setShow] = useState(false);
   const error = state && !state.ok ? state : null;
   const at = (f: string) => error?.field === f && error.error;
+  const second = error?.field === "code"; // the password was right and this account has two-step sign-in
   return (
     <div className="auth">
       <h1>{up ? "Join hangnear" : "Welcome back"}</h1>
@@ -29,8 +30,9 @@ export function AuthForm({ mode, next, locked, word, reset, mail }: { reset?: bo
         {up && <Field label="Name" name="name" error={at("name")} hint="Shown on events you post.">{(p) => <input {...p} autoComplete="name" maxLength={40} required defaultValue={v.name} />}</Field>}
         <Field label="Email" name="email" error={at("email")}>{(p) => <input {...p} type="email" autoComplete="email" maxLength={200} required defaultValue={v.email} />}</Field>
         <Field label="Password" name="password" error={at("password")} hint={!up ? undefined : mail ? "At least 10 characters." : "At least 10 characters. Keep it somewhere safe: we can't email you a reset yet."}>
-          {(p) => <span className="password"><input {...p} type={show ? "text" : "password"} autoComplete={up ? "new-password" : "current-password"} maxLength={128} required /><button type="button" onClick={() => setShow(!show)} aria-pressed={show}>{show ? "Hide" : "Show"}<span className="sr"> password</span></button></span>}
+          {(p) => <span className="password"><input {...p} type={show ? "text" : "password"} autoComplete={up ? "new-password" : "current-password"} maxLength={128} required defaultValue={second ? v.password : undefined} /><button type="button" onClick={() => setShow(!show)} aria-pressed={show}>{show ? "Hide" : "Show"}<span className="sr"> password</span></button></span>}
         </Field>
+        {second && <Field label="Code" name="code" error={at("code")}>{(p) => <input {...p} inputMode="text" autoComplete="one-time-code" autoCapitalize="none" maxLength={20} required autoFocus />}</Field>}
         {error && !error.field && <p className="error" role="alert">{error.error}</p>}
         <button className="btn wide" disabled={busy}>{busy ? "One moment…" : up ? "Create account" : "Sign in"}</button>
       </form>
