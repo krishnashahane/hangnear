@@ -11,10 +11,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function Page({ params, searchParams }: Props) {
-  await needViewer();
+  const me = await needViewer();
   const c = await countryBy((await params).cc);
   if (!c) notFound();
   const page = pageNumber((await searchParams).page), path = `/world/${c.cc.toLowerCase()}`;
-  const [states, { towns, more }, events] = await Promise.all([statesIn(c.cc), townsIn(c.cc, null, page), eventsIn(c.cc, null)]);
+  const [states, { towns, more }, events] = await Promise.all([statesIn(c.cc), townsIn(c.cc, null, page), eventsIn(c.cc, null, me.id)]);
   return <AreaView title={c.name} up={{ href: "/world", name: "The whole world" }} states={states.map((s) => ({ href: `${path}/${s.code.slice(3).toLowerCase()}`, name: s.name }))} towns={towns} more={more} events={events} path={path} page={page} />;
 }
