@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
-  boolean, check, doublePrecision, index, integer, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid,
+  boolean, char, check, doublePrecision, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid,
 } from "drizzle-orm/pg-core";
 
 const time = (name: string) => timestamp(name, { withTimezone: true });
@@ -68,7 +68,13 @@ export const events = pgTable("events", {
   id: uuid("id").primaryKey().defaultRandom(),
   ownerId: text("owner_id").notNull().references(() => user.id, { onDelete: "cascade" }),
   photoId: uuid("photo_id").notNull().references(() => photos.id),
+  /* Worked out from the coordinates on the server, never taken from the form. */
   city: text("city").notNull(),
+  state: text("state"),
+  cc: char("cc", { length: 2 }).notNull(),
+  country: text("country").notNull(),
+  tz: text("tz").notNull(),
+  currency: char("currency", { length: 3 }).notNull(),
   category: text("category").notNull(),
   title: text("title").notNull(),
   details: text("details").notNull(),
@@ -86,7 +92,8 @@ export const events = pgTable("events", {
   createdAt: time("created_at").notNull().defaultNow(),
   updatedAt: time("updated_at").notNull().defaultNow(),
 }, (t) => [
-  index("events_public").on(t.city, t.status, t.endsAt),
+  index("events_near").on(t.status, t.lat, t.lng),
+  index("events_country").on(t.cc, t.status, t.endsAt),
   index("events_owner").on(t.ownerId),
   uniqueIndex("events_photo").on(t.photoId),
   check("events_status", sql`${t.status} in ('approved','rejected')`),
@@ -116,3 +123,59 @@ export const hits = pgTable("hits", {
   count: integer("count").notNull(),
   resetAt: time("reset_at").notNull(),
 }, (t) => [index("hits_reset").on(t.resetAt)]);
+
+/* The world, from GeoNames. Filled by "pnpm admin world". */
+export const countries = pgTable("countries", {
+  cc: char("cc", { length: 2 }).primaryKey(),
+  name: text("name").notNull(),
+  key: text("key").notNull(),
+  continent: char("continent", { length: 2 }).notNull(),
+  currency: char("currency", { length: 3 }).notNull(),
+  population: integer("population").notNull(),
+});
+export const states = pgTable("states", {
+  code: text("code").primaryKey(),
+  cc: char("cc", { length: 2 }).notNull(),
+  name: text("name").notNull(),
+  key: text("key").notNull(),
+}, (t) => [index("states_cc").on(t.cc), index("states_key").on(t.key.op("text_pattern_ops"))]);
+/** Every city, town and larger village: about 238,000. */
+export const areas = pgTable("areas", {
+  id: integer("id").primaryKey(),
+  name: text("name").notNull(),
+  cc: char("cc", { length: 2 }).notNull(),
+  state: text("state"),
+  lat: doublePrecision("lat").notNull(),
+  lng: doublePrecision("lng").notNull(),
+  population: integer("population").notNull(),
+  tz: text("tz").notNull(),
+}, (t) => [index("areas_at").on(t.lat, t.lng), index("areas_state").on(t.cc, t.state, t.population)]);
+/** Every name an area is searched by, in its own and other languages. */
+export const areaNames = pgTable("area_names", {
+  key: text("key").notNull(),
+  areaId: integer("area_id").notNull(),
+  /** The population, or a tenth of it when this is not the name we show. */
+  weight: integer("weight").notNull(),
+}, (t) => [index("area_names_key").on(t.key.op("text_pattern_ops"))]);
+
+/* Answers from outside services, kept so each question is asked once. */
+export const spots = pgTable("spots", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  kind: text("kind").notNull(),
+  lat: doublePrecision("lat").notNull(),
+  lng: doublePrecision("lng").notNull(),
+  thumb: text("thumb").notNull(),
+  file: text("file").notNull(),
+  image: text("image"),
+  about: text("about"),
+  author: text("author"),
+  license: text("license"),
+  licenseUrl: text("license_url"),
+  fetchedAt: time("fetched_at").notNull().defaultNow(),
+});
+export const answers = pgTable("answers", {
+  key: text("key").primaryKey(),
+  value: jsonb("value").notNull(),
+  fetchedAt: time("fetched_at").notNull().defaultNow(),
+});
