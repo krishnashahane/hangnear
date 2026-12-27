@@ -3,6 +3,8 @@ import { Bricolage_Grotesque, Figtree } from "next/font/google";
 import { headers } from "next/headers";
 import { EARLY_TAPS } from "@/lib/early-taps";
 import { SITE } from "@/lib/env";
+import { Words } from "@/i18n/client";
+import { currentBook, currentLang, getT } from "@/i18n/server";
 import "./base.css";
 import "./shell.css";
 import "./cards.css";
@@ -25,9 +27,10 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, view
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   // Every page is rendered per request, so each gets its own script key.
   const nonce = (await headers()).get("x-nonce") ?? undefined;
+  const [lang, book, t] = await Promise.all([currentLang(), currentBook(), getT()]);
   return (
-    <html lang="en-IN" className={`${body.variable} ${head.variable}`}>
-      <body><script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: EARLY_TAPS }} /><a className="skip" href="#main">Skip to content</a>{children}</body>
+    <html lang={lang === "en" ? "en-IN" : lang} className={`${body.variable} ${head.variable}`}>
+      <body><script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: EARLY_TAPS }} /><a className="skip" href="#main">{t("Skip to content")}</a><Words lang={lang} book={book}>{children}</Words></body>
     </html>
   );
 }
