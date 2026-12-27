@@ -1,0 +1,28 @@
+# Runs hangnear on your own computer. The three secrets come from a .env file beside this one; README.md shows how to make it.
+name: hangnear
+services:
+  db:
+    image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+    environment: { POSTGRES_PASSWORD: only-inside-this-setup, POSTGRES_DB: hangnear }
+    volumes: ["db:/var/lib/postgresql/data"]
+    healthcheck: { test: ["CMD", "pg_isready", "-U", "postgres", "-d", "hangnear", "-h", "127.0.0.1"], interval: 3s, retries: 20 }
+  setup:
+    image: &image ${HANGNEAR_IMAGE:-ghcr.io/krishnashahane/hangnear:latest}
+    command: ["node", "admin.mjs", "migrate"]
+    environment: &settings
+      DATABASE_URL: postgres://postgres:only-inside-this-setup@db:5432/hangnear?sslmode=disable
+      APP_SECRET: ${APP_SECRET:?Make the .env file first, as README.md shows}
+      VAULT_ROOT: ${VAULT_ROOT:?Make the .env file first, as README.md shows}
+      AUDIT_SIGNING_KEY: ${AUDIT_SIGNING_KEY:?Make the .env file first, as README.md shows}
+    depends_on: { db: { condition: service_healthy } }
+  app:
+    image: *image
+    environment: *settings
+    ports: ["127.0.0.1:3000:3000"] # this computer only
+    volumes: ["photos:/app/.tmp/photos"]
+    depends_on: { setup: { condition: service_completed_successfully } }
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+volumes:
+  db:
+  photos:
