@@ -1,0 +1,47 @@
+"use client";
+
+import Link from "next/link";
+import { answerDown, askDown, setMute } from "@/lib/down-actions";
+import type { Ask, EventItem, Pal } from "@/lib/types";
+import { Icon } from "./icons";
+import { PersonRow, useDo } from "./people";
+import { Dialog } from "./ui";
+import { useT } from "@/i18n/client";
+
+/** Yes and No, or what was already said. */
+export function Answer({ ask: a }: { ask: Ask }) {
+  const t = useT();
+  const { busy, act } = useDo();
+  if (a.answer) return <span className="row-end"><span className="hint">{a.answer === "yes" ? t("You said yes") : t("You said no")}</span></span>;
+  const say = (yes: boolean) => act(() => answerDown(a.id, yes), t("We told {0}", a.from.name));
+  return <span className="row-end"><button type="button" className="btn small" disabled={busy} onClick={() => say(true)}>{t("Yes")}</button><button type="button" className="btn small light" disabled={busy} onClick={() => say(false)}>{t("No")}</button></span>;
+}
+
+/** "Down?" from a friend, on the event's own page. */
+export const AskCard = ({ ask: a }: { ask: Ask }) => {
+  const t = useT();
+  return <div className="row-card stacked asked"><span className="row-icon"><Icon name="community" size={28} /></span><span><Link href={`/u/${a.from.id}`}><b>{a.from.name}</b></Link><small>{t("wants to go. You in?")}</small></span><Answer ask={a} /></div>;
+};
+
+export function MuteButton({ id, name, muted }: { id: string; name: string; muted: boolean }) {
+  const t = useT();
+  const { busy, act } = useDo();
+  return <button type="button" className="btn small light" aria-pressed={muted} disabled={busy} onClick={() => act(() => setMute(id, !muted), muted ? t("{0} can ask you along again", name) : t("You won't get invites from {0}", name))}>{muted ? t("Unmute invites") : t("Mute invites")}</button>;
+}
+
+/** Picks a friend to ask along. The server checks that they really are friends, and that it's the first time. */
+export function DownDialog({ event: e, pals, open, onClose }: { event: EventItem; pals: Pal[]; open: boolean; onClose: () => void }) {
+  const t = useT();
+  const { busy, act } = useDo();
+  return (
+    <Dialog open={open} onClose={onClose} title={t("Who's down?")}>
+      {pals.length ? <>
+        <p className="hint">{t("Pick a friend. They get one invite, and you hear back when they answer.")}</p>
+        <ul className="plain-list">{pals.map(({ person: p, answer }) => (
+          <PersonRow key={p.id} person={p} note={answer === undefined ? undefined : answer === "yes" ? t("Is in!") : answer === "no" ? t("Can't make it") : t("Asked, no answer yet")}>
+            {answer === undefined ? <button type="button" className="btn small" disabled={busy} onClick={() => act(() => askDown(e.id, p.id), t("Asked {0}", p.name))}>{t("Ask")}<span className="sr"> {p.name}</span></button> : <Icon name={answer === "yes" ? "check" : answer === "no" ? "close" : "bell"} size={24} />}
+          </PersonRow>))}</ul>
+      </> : <><p>{t("You can ask friends along once you've added some on hangnear.")}</p><Link className="btn wide" href="/friends">{t("Find friends")}</Link></>}
+    </Dialog>
+  );
+}
