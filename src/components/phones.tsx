@@ -36,7 +36,7 @@ function Screen({ kind, places, today }: { kind: number; places: Place[]; today:
       <h3>Out in the open</h3>{places.filter((p) => p.tags.includes("outdoors")).slice(0, 4).map((p) => <Row key={p.id} p={p} />)}</div><Bar on={2} /></>
   );
   return (
-    <div className="p-body p-place" style={{ "--tint": star.color } as React.CSSProperties}><img src={star.image} alt="" width={640} height={640} draggable={false} /><h3>{star.name}</h3><p>{star.kind} · {star.area}</p>
+    <div className="p-body p-place" style={{ "--tint": star.color } as React.CSSProperties}><img src={star.image} alt="" width={640} height={640} fetchPriority="low" draggable={false} /><h3>{star.name}</h3><p>{star.kind} · {star.area}</p>
       <div className="p-quick"><span><Icon name="arrow" />Directions</span><span><Icon name="share" />Share</span></div><p className="p-about">{star.about}</p><div className="p-minimap"><Icon name="pin" size={30} /></div></div>
   );
 }
