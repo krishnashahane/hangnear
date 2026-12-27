@@ -6,7 +6,7 @@ export default function Page() {
   return (
     <div className="narrow legal">
       <h1>Privacy</h1>
-      <p>Last updated 26 December 2026. The short version: we keep what the app needs to work, and nothing to track you.</p>
+      <p>Last updated 27 December 2026. The short version: we keep what the app needs to work, and nothing to track you.</p>
       <h2>What we store</h2>
       <ul>
         <li><b>Your account:</b> name, email address and a scrambled (hashed) password we can&apos;t read.</li>
@@ -20,10 +20,13 @@ export default function Page() {
       <p>Members also see your name on events you post. Your email is never shown. People see how many are interested in or going to an event, not who, with two exceptions: friends can see what you&apos;re into, unless you turn that off in your account, and an event&apos;s host sees the names on its guest list. Group chat messages and reactions are seen by the host and everyone who is going. People you block can&apos;t see you, and we don&apos;t tell them. The site owner can read reports.</p>
       <h2>Finding friends</h2>
       <p>If you choose contacts from your phone, we compare their email addresses with members who agreed to be found and confirmed their address. We do that once and don&apos;t save the addresses. You are only found this way if you turn on &ldquo;Let contacts find me&rdquo;.</p>
+      <p>If you say you&apos;re free tonight, your friends see that until 3 in the morning, then it&apos;s gone. When you vote on events, everyone who opens that vote sees your name and what you picked. Votes are deleted about a month after they start, once their events are over.</p>
       <h2>Location</h2>
       <p>&ldquo;Show distances from me&rdquo; uses your location on your device only. &ldquo;Explore around me&rdquo; sends us your area, rounded to about 1 km, and it is kept in a cookie on your device, not in your account. Until you choose a place, we guess your city from your internet address and don&apos;t store that guess. The map does load tiles for the area you are looking at from OpenFreeMap, which can see your internet address and that area.</p>
       <h2>Other services</h2>
       <p>Photos of famous places load from Wikimedia, which can see your internet address. When you press &ldquo;Search streets and addresses&rdquo;, or type a venue and address for an event, our server passes the words you typed and your rough area to Photon, without your name or address. We keep the words and the answer for about 30 days, not linked to you, so we don&apos;t have to ask again.</p>
+      <h2>View counts</h2>
+      <p>Hosts see how many times their event was opened each day, never by whom. To count each person once, we keep a scrambled code for about a day that we can&apos;t turn back into a name or address. Pictures you share of an event are made on your own device.</p>
       <h2>Reminders and email</h2>
       <p>If you turn on reminders, your browser gives us an address for sending them, which goes through your browser maker (Google, Apple, Mozilla or Microsoft). The message is encrypted on the way. Turning reminders off or signing out removes it. Notifications in the app are cleared after 60 days. We only email you to confirm your address and about your password.</p>
       <h2>After an event</h2>
