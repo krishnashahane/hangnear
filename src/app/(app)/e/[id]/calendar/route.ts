@@ -1,6 +1,6 @@
-import { getViewer } from "@/lib/auth";
 import { findEvent } from "@/lib/data";
 import { SITE } from "@/lib/env";
+import { maybeViewer } from "@/lib/guard";
 
 const esc = (s: string) => s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r\n|\r|\n/g, "\\n");
 const utc = (s: string) => s.replace(/[-:]|\.\d{3}/g, "");
@@ -13,9 +13,7 @@ function fold(l: string) {
 }
 
 export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
-  const me = await getViewer();
-  if (!me) return new Response("Please sign in first", { status: 401 });
-  const found = await findEvent((await params).id, me.id, false);
+  const me = await maybeViewer(), found = await findEvent((await params).id, me?.id ?? null, false);
   if (!found) return new Response("Not found", { status: 404 });
   const { event: e } = found;
   const body = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//hangnear//events//EN", "BEGIN:VEVENT", `UID:${e.id}@hangnear`, `DTSTAMP:${utc(new Date().toISOString())}`,
