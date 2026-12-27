@@ -10,10 +10,11 @@ test("post, discover, save, share and leave", async ({ browser }) => {
   expect(event.status).toBe("approved");
   await expect(host.page.getByText("Everyone can see it now")).toBeVisible();
 
-  // Signed-out visitors only ever get the sign-in page. Members see it straight away.
+  // Without an account, the shared link opens the public page, which doesn't say who posted it.
   await guest.page.goto(`/e/${event.id}`);
-  await expect(guest.page).toHaveURL(/\/signin\?next=/);
-  await expect(guest.page.getByText(title)).toHaveCount(0);
+  await expect(guest.page).toHaveURL(/\/events\/kite-meet-/);
+  await expect(guest.page.getByRole("heading", { level: 1 })).toHaveText(title);
+  await expect(guest.page.getByText("Host Person")).toHaveCount(0);
   await join(guest.page, "Guest Person");
   const g = guest.page;
   await g.goto("/calendar");
@@ -164,13 +165,13 @@ test("a tap made before the page has finished waking up still counts", async ({ 
   await expect(page.getByRole("dialog")).toBeVisible({ timeout: 15_000 });
 });
 
-test("without an account, only signing in and signing up are possible", async ({ browser }) => {
+test("without an account, the app itself stays shut", async ({ browser }) => {
   const { page, problems } = await visitor(browser);
   await page.goto("/");
   await page.getByRole("link", { name: "Open hangnear" }).click();
   await expect(page).toHaveURL(/\/signin/);
   await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0);
-  for (const u of ["/calendar", "/map", "/explore", "/search?q=museum", "/p/marine-drive", `/e/${randomUUID()}`, "/post", "/account", "/reports", "/nothing-here"]) {
+  for (const u of ["/calendar", "/map", "/explore", "/search?q=museum", "/world", "/friends", "/notices", "/trip", "/security", `/u/${randomUUID()}`, `/e/${randomUUID()}/chat`, `/e/${randomUUID()}/guests`, `/post/${randomUUID()}`, "/post", "/account", "/reports", "/nothing/here"]) {
     const r = await page.request.get(u, { maxRedirects: 0 });
     expect(r.status(), u).toBe(307);
     expect(r.headers().location, u).toContain("/signin?next=");
