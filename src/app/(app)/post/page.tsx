@@ -3,8 +3,9 @@ import { PostForm } from "@/components/post-form";
 import { needViewer } from "@/lib/guard";
 import { findPlace } from "@/lib/outside";
 import { areaAt, areaFrom } from "@/lib/world";
+import { getT } from "@/i18n/server";
 
-export const metadata: Metadata = { title: "Post an event" };
+export async function generateMetadata(): Promise<Metadata> { const t = await getT(); return { title: t("Post an event") }; }
 export default async function Page({ searchParams }: { searchParams: Promise<{ at?: string | string[]; place?: string | string[] }> }) {
   await needViewer();
   const { at, place } = await searchParams;
