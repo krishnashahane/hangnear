@@ -103,3 +103,50 @@ test("the worldwide search can't be used without an account, abused, or tricked"
   for (let i = 0; i < 16; i++) codes.push((await a.context.request.get(`/api/areas?street=1&q=rivoli${i}`)).status());
   expect(codes.at(0)).toBe(200); expect(codes.at(-1)).toBe(429);
 });
+
+test("the pin follows the venue and address as they are typed, until it is placed by hand", async ({ browser }) => {
+  const { page, problems } = await visitor(browser);
+  await join(page);
+  await page.goto("/post");
+  const venue = page.getByLabel("Venue name"), address = page.getByLabel("Address", { exact: true }), says = page.locator(".pin-says");
+  await venue.fill("cafetunes"); await address.fill("swargate");
+  await expect(says).toHaveText("We know Swargate but not “cafetunes” itself. Drag the map to the exact spot.");
+  await venue.fill("Tilak Smarak Ranga Mandir"); await address.fill("Tilak Road, Pune");
+  await expect(says).toContainText("Found Tilak Smarak Ranga Mandir, Tilak Road, Pune");
+  await address.fill("zzz unknown lane"); await venue.fill("zzz nothing");
+  await expect(says).toContainText("We couldn't find that address");
+  await address.fill("busy street");
+  await expect(says).toContainText("The address search is busy");
+
+  // Once placed by hand, typing no longer moves it, unless asked.
+  const map = page.locator(".mini-map");
+  await map.scrollIntoViewIfNeeded();
+  await expect(map.locator("canvas")).toBeVisible({ timeout: 45_000 });
+  await map.locator("canvas").focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(says).toHaveText("The pin stays where you put it.");
+  await address.fill("swargate"); await venue.fill("");
+  await page.waitForTimeout(1500);
+  await expect(says).toHaveText("The pin stays where you put it.");
+  // Tapping the map puts the pin there, and zooming leaves it where it is.
+  await map.getByRole("button", { name: "Zoom in" }).click();
+  await map.locator("canvas").click({ position: { x: 60, y: 200 } });
+  await expect(says).toHaveText("The pin stays where you put it.");
+  await page.getByRole("button", { name: "Move the pin to the address" }).click();
+  await expect(says).toHaveText("The pin is in Swargate. Drag the map to the exact spot.");
+
+  // The event is saved exactly there, even when Next is pressed right after typing.
+  const title = `Pin check ${randomUUID().slice(0, 8)}`;
+  await page.getByLabel("Title").fill(title);
+  await page.getByRole("button", { name: "Community" }).click();
+  await venue.fill("Tilak Smarak Ranga Mandir"); await address.fill("Tilak Road, Pune");
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByLabel("Description").fill("Checking that the pin is on the hall.");
+  await page.locator("input[type=file]").setInputFiles({ name: "p.jpg", mimeType: "image/jpeg", buffer: await photo() });
+  await expect(page.getByAltText("Your event photo")).toBeVisible();
+  await page.getByRole("button", { name: "Post event" }).click();
+  await page.waitForURL(/\/e\/[0-9a-f-]{36}$/);
+  const [e] = await sql<{ lat: number; lng: number }>("select lat, lng from events where title = $1", [title]);
+  expect(e!.lat).toBeCloseTo(18.5089, 4); expect(e!.lng).toBeCloseTo(73.8492, 4);
+  expect(problems.filter((p) => !/status of 503/.test(p))).toEqual([]);
+});
