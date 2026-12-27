@@ -7,6 +7,7 @@ import { GEOCODER, SITE, WIKI } from "./env";
 import { fold } from "./fold";
 import { km } from "./geo";
 import { allow } from "./limit";
+import { bestAddress, bestVenue, type Found, type Pin, shorter } from "./match";
 import { placeById, placesNear } from "./places";
 import type { Address, CategoryId, Place, Point } from "./types";
 
@@ -122,32 +123,57 @@ const spotById = cache(async (id: string): Promise<Place | null> => {
 /** Any place with a page: written up by hand, or learned from Wikipedia. */
 export const findPlace = async (id: string): Promise<Place | null> => placeById(id) ?? spotById(id);
 
-/** Finds a street, address or venue anywhere. Asked only when someone presses search, and remembered. */
-export async function findAddress(query: string, near: Point | null): Promise<Address[] | null> {
-  const q = query.replace(/[\s\p{C}]+/gu, " ").trim().slice(0, 120);
+/** Everything the address service knows for some words, best first. Answers are remembered, so nobody has to ask twice. */
+async function search(query: string, near: Point | null): Promise<Found[] | null> {
+  const q = query.replace(/[\s\p{C}]+/gu, " ").trim().slice(0, 200);
   if (q.length < 3) return [];
   const c = near && cell(near);
-  const key = `find:${fold(q)}@${c ? `${c.lat},${c.lng}` : ""}`;
+  const key = `find:2:${fold(q)}@${c ? `${c.lat},${c.lng}` : ""}`;
   const old = await recall(key);
-  if (old && Date.now() - old.fetchedAt.getTime() < 30 * DAYS) return old.value as Address[];
-  if (!(await allow("geocoder", "all", 40, 60)) || !(await allow("geocoder-day", "all", 3000, 86_400))) return null;
+  if (old && Date.now() - old.fetchedAt.getTime() < 30 * DAYS) return old.value as Found[];
+  if (!(await allow("geocoder", "all", 60, 60)) || !(await allow("geocoder-day", "all", 5000, 86_400))) return null;
   await db.delete(answers).where(and(like(answers.key, "find:%"), lt(answers.fetchedAt, sql`now() - interval '30 days'`))); // keeps the store small
   try {
     const u = new URL(`${GEOCODER}/api/`);
-    u.search = String(new URLSearchParams({ q, limit: "8", lang: "en", ...(c ? { lat: String(c.lat), lon: String(c.lng) } : {}) }));
-    const j = await ask(u.href) as { features?: { geometry?: { coordinates?: number[] }; properties?: Record<string, string> }[] };
-    const seen = new Set<string>();
-    const out = (j.features ?? []).flatMap((f): Address[] => {
+    u.search = String(new URLSearchParams({ q, limit: "10", lang: "en", ...(c ? { lat: String(c.lat), lon: String(c.lng) } : {}) }));
+    // The free service sometimes refuses quick searches in a row. One more try a moment later usually works.
+    const j = await ask(u.href).catch(async () => { await new Promise((r) => setTimeout(r, 1200)); return ask(u.href); }) as { features?: { geometry?: { coordinates?: number[] }; properties?: Record<string, string> }[] };
+    const out = (j.features ?? []).flatMap((f): Found[] => {
       const p = f.properties ?? {}, [lng, lat] = f.geometry?.coordinates ?? [];
       if (typeof lat !== "number" || typeof lng !== "number") return [];
       const street = [p.housenumber, p.street].filter(Boolean).join(" ");
       const name = String(p.name || street || p.city || "").slice(0, 80);
       const sub = [...new Set([p.name ? street : "", p.locality, p.district, p.city, p.state, p.country])].filter((x) => x && x !== name).join(", ").slice(0, 160);
-      if (!name || seen.has(name + sub)) return [];
-      seen.add(name + sub);
-      return [{ name, sub, lat, lng }];
+      const size = p.type === "house" || (!p.type && p.housenumber) ? "spot" : p.type === "street" ? "street" : "area";
+      return name ? [{ name, sub, lat, lng, size }] : [];
     });
-    await remember(key, near ? out.sort((a, b) => Number(km(a, near) > 60) - Number(km(b, near) > 60)) : out);
+    if (near) out.sort((a, b) => Number(km(a, near) > 60) - Number(km(b, near) > 60));
+    await remember(key, out);
     return out;
   } catch { return null; }
+}
+
+/** Finds a street, address or venue anywhere, for a list to choose from. */
+export async function findAddress(query: string, near: Point | null): Promise<Address[] | null> {
+  const found = await search(query.slice(0, 120), near), seen = new Set<string>();
+  return found && found.flatMap(({ name, sub, lat, lng }) => (seen.has(name + sub) ? [] : (seen.add(name + sub), [{ name, sub, lat, lng }]))).slice(0, 8);
+}
+
+/** Works out where an event's pin belongs from its venue and address. Null means the service is busy; "none" that nothing fits. */
+export async function findPin(venue: string, address: string, near: Point | null): Promise<Pin | "none" | null> {
+  let at: Found | null = null, busy = false;
+  if (address.trim().length > 2) for (const part of shorter(address)) {
+    const found = await search(part, near);
+    if (!found) busy = true;
+    at = found && bestAddress(part, found, near);
+    if (at) break;
+  }
+  if (venue.trim().length > 2) for (const q of at ? [`${venue}, ${at.name}`, venue] : [venue]) {
+    const found = await search(q, at ?? near);
+    if (!found) busy = true;
+    const it = found && bestVenue(venue, found, at, near);
+    if (it) return { lat: it.lat, lng: it.lng, name: it.name, sub: it.sub, how: "venue" };
+  }
+  if (at) return { lat: at.lat, lng: at.lng, name: at.name, sub: at.sub, how: at.size === "area" ? "area" : "address" };
+  return busy ? null : "none"; // while it is busy we can't say that nothing fits
 }
