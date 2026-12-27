@@ -10,8 +10,8 @@ import { count, lockdown } from "./watch";
 /** Loaded when needed, because signing in uses these limits too. */
 const getOwner = async () => !!(await (await import("./auth")).getViewer())?.owner;
 
-/** While hangnear is paused, only signing in (for the owner) and our own timers go on. */
-const ALWAYS = /^(signin-|mfa$|password$|tick$)/;
+/** While hangnear is paused, only signing in (for the owner), looking around and our own timers go on. */
+const ALWAYS = /^(signin-|mfa$|password$|tick$|browse$)/;
 
 /** Counts one attempt and says whether it is still within the limit. Atomic, so parallel requests cannot slip past. */
 export async function allow(name: string, who: string, max: number, seconds: number) {
