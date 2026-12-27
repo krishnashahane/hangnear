@@ -32,7 +32,7 @@ test("nobody can change, take down or delete what isn't theirs", async ({ browse
   const p = host.page;
   await p.goto(`/post/${e.id}`);
   await p.getByLabel("Title").fill(`${title} v2`);
-  for (let i = 0; i < 4; i++) await p.getByRole("button", { name: "Next" }).click();
+  await p.getByRole("button", { name: "Next" }).click();
   const edit = await capture(p, () => p.getByRole("button", { name: "Save changes" }).click());
   await p.waitForURL(`**/e/${e.id}`);
   await sql("update events set title = $2 where id = $1", [e.id, title]);
