@@ -1,0 +1,14 @@
+.git
+.github
+.next
+.tmp
+.vercel
+.env*
+node_modules
+docs
+tests
+test-results
+playwright-report
+public/vendor
+*.tsbuildinfo
+*.md
