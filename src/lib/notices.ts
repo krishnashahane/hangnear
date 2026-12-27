@@ -6,6 +6,7 @@ import { clearOldChats } from "./chat";
 import { allow } from "./limit";
 import { notBlocked } from "./people";
 import { pushUnsent } from "./push";
+import { clearOld } from "./together";
 import { clock, relativeDay, dayOf } from "./time";
 import type { Notice } from "./types";
 
@@ -56,6 +57,7 @@ export async function tick() {
   }
   await db.delete(notices).where(lt(notices.createdAt, new Date(now - 60 * 86_400_000)));
   await clearOldChats();
+  await clearOld();
   return { events: soon.length, pushed: await pushUnsent() };
 }
 
