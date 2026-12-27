@@ -24,7 +24,7 @@ export function AuthForm({ mode, next, locked, word, reset, mail }: { reset?: bo
   return (
     <div className="auth">
       <h1>{up ? t("Join hangnear") : t("Welcome back")}</h1>
-      <p className="hint">{up ? t("A free account lets you see what's on, save things you like and post your own.") : t("Sign in to see what's on around you.")}</p>
+      <p className="hint">{up ? t("It's free. Save things you like, say you're going, ask friends along and post your own.") : t("Sign in to save, join in and post.")}</p>
       {locked && !state && <p className="notice" role="alert"><b>{word ? t("“{0}” isn't allowed on hangnear.", word) : t("You used a word that isn't allowed on hangnear.")}</b> {t("Swearing, sexual words and slurs can't be posted, so nothing was saved. We signed you out and locked your account for 2 minutes. After that you can sign in and try again without it.")}</p>}
       {reset && !state && <p className="notice good-notice" role="status">{t("Your password is changed. Sign in with the new one.")}</p>}
       <form className="form" action={action}>
