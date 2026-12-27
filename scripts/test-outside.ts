@@ -39,7 +39,12 @@ export const outside = (port: number) => createServer((q, r) => {
   if (u.pathname === "/api/") {
     const f = (name: string, lat: number, lng: number, more: object) => ({ geometry: { coordinates: [lng, lat] }, properties: { name, ...more } });
     if (/busy/.test(p.get("q")!)) { r.statusCode = 429; return void r.end(); }
-    return send({ features: /rivoli/i.test(p.get("q")!) ? [f("Rue de Rivoli", 48.8606, 2.3376, { city: "Paris", country: "France", postcode: "75001" }), f("Bad", NaN, 1, {})] : [] });
+    // A pocket-sized Pune: the neighbourhood is known, the café in it isn't, and a shop elsewhere has a similar name.
+    const q = p.get("q")!.toLowerCase(), pune = { city: "Pune", country: "India" };
+    if (/^swargate/.test(q)) return send({ features: [f("Swargate", 18.4997, 73.8575, { ...pune, type: "house" }), f("Swargate", 18.501, 73.8585, { ...pune, type: "district" })] });
+    if (/^tilak smarak/.test(q)) return send({ features: [f("Tilak Smarak Mobiles", 18.5, 73.8, { ...pune, type: "house" }), f("Tilak Smarak Ranga Mandir", 18.5089, 73.8492, { ...pune, type: "house", street: "Tilak Road" })] });
+    if (/^tilak road/.test(q)) return send({ features: [f("Tilak Road", 18.5078, 73.8507, { ...pune, type: "street" })] });
+    return send({ features: /rivoli/i.test(q) ? [f("Rue de Rivoli", 48.8606, 2.3376, { city: "Paris", country: "France", postcode: "75001" }), f("Bad", NaN, 1, {})] : [] });
   }
   const near = /nearcoord:15km,(-?[\d.]+),(-?[\d.]+)/.exec(p.get("gsrsearch") ?? "");
   if (near) return send({ query: { pages: PLACES.filter((x) => Math.abs(x.at[0]! - Number(near[1])) < 0.3 && Math.abs(x.at[1]! - Number(near[2])) < 0.3).map((x, i) => ({ index: i + 1, pageid: x.pageid, title: x.title, description: x.description, pageimage: x.file, thumbnail: { source: `https://upload.wikimedia.org/thumb/${x.file}` }, coordinates: [{ lat: x.at[0], lon: x.at[1] }] })) } });
