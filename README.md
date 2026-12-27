@@ -14,7 +14,9 @@ Things to do around you, on a calendar and a map, in any country, city, town or 
 - Photo memories and ratings from people who were there, and a badge for checked hosts
 - Trip planning by city and dates, and weekend picks based on what you like
 - Email confirmation and password reset, once a mail account is connected
-- Anyone can open event, place and city pages; joining, posting, chat and everything else needs a free account
+- Anyone can look around: calendar, map, search, events and places. Saving, joining, posting, chat and the rest need a free account, and a tap made before signing up is finished afterwards
+- Pubs, bars and monuments all over the world, from OpenStreetMap
+- "Down?": ask a friend along to an event; they answer yes or no, and can mute you
 - Any member can post an event and it is public straight away; members can report one, several reports hide it, and the owner decides
 - Swear words, sexual words and slurs can't be posted, and using one locks the account for two minutes
 - About 238,000 cities and towns, searchable in any alphabet, plus street search and a map you can tap anywhere
@@ -56,7 +58,7 @@ pnpm admin password <id>       # reset a forgotten password
 
 ## How it is built
 
-Next.js, React, Postgres (Drizzle), Better Auth, MapLibre with OpenFreeMap and a satellite view from MapTiler, and Vercel Blob. Cities come from GeoNames, famous places from Wikipedia, and street search from Photon.
+Next.js, React, Postgres (Drizzle), Better Auth, MapLibre with OpenFreeMap and a satellite view from MapTiler, and Vercel Blob. Cities come from GeoNames, famous places from Wikipedia, pubs, bars and monuments from OpenStreetMap through OpenFreeMap, and street search from Photon.
 
 | Folder | What is in it |
 |---|---|
