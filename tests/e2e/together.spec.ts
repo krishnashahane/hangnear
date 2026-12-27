@@ -176,3 +176,104 @@ test("a repeating event makes separate dates, and deleting one keeps the shared 
   expect(await rows()).toHaveLength(0);
   expect(await sql("select 1 from photos where id = $1", [all[0]!.photo_id])).toHaveLength(0);
 });
+
+test("group chat: replies, reactions, pins, unread counts and older messages", async ({ browser }) => {
+  const host = await visitor(browser), guest = await visitor(browser), out = await visitor(browser);
+  const h = await join(host.page, "Host Test"), g = await join(guest.page, "Guest Test"); await join(out.page);
+  const e = await post(host.page, name("Lively"));
+  await guest.page.goto(`/e/${e.id}`);
+  await guest.page.getByRole("button", { name: "I'm going" }).click();
+  await expect(guest.page.getByRole("link", { name: /Group chat/ })).toBeVisible();
+  // 120 older messages, a minute apart, then what the host says now.
+  await sql("insert into messages (event_id, user_id, body, created_at) select $1, $2, 'Old ' || n || '.', now() - interval '1 day' + n * interval '1 minute' from generate_series(1, 120) n", [e.id, h.id]);
+  await guest.page.reload();
+  await expect(guest.page.getByRole("link", { name: /Group chat/ })).toContainText("99+ new");
+  await guest.page.getByRole("link", { name: /Group chat/ }).click();
+  const G = guest.page, H = host.page;
+  await expect(G.getByText("Old 120.", { exact: true })).toBeInViewport();
+  await expect(G.getByText("Old 70.", { exact: true })).toHaveCount(0);
+  // Older messages load without moving what is on screen.
+  const first = G.getByText("Old 71.", { exact: true });
+  await G.getByRole("button", { name: "Earlier messages" }).scrollIntoViewIfNeeded();
+  const was = (await first.boundingBox())!.y;
+  await G.getByRole("button", { name: "Earlier messages" }).click();
+  await expect(G.getByText("Old 21.", { exact: true })).toBeAttached();
+  expect(Math.abs((await first.boundingBox())!.y - was)).toBeLessThan(60);
+  // Reading further up, a new message waits behind a button instead of pulling the page down.
+  await H.goto(`/e/${e.id}/chat`);
+  await H.getByLabel("Message", { exact: true }).fill("Meet at the north gate");
+  await H.getByRole("button", { name: "Send" }).click();
+  await G.getByRole("button", { name: "New messages" }).click();
+  await expect(G.getByText("Meet at the north gate")).toBeInViewport();
+  await expect(G.getByText("Old 21.", { exact: true })).toBeAttached(); // older ones stay
+  // React and reply.
+  await G.getByRole("button", { name: "Options for message: Meet at the north gate" }).click();
+  const reacted = await capture(G, () => G.getByRole("dialog").getByRole("button", { name: "🎉" }).click());
+  await expect(H.getByRole("button", { name: "🎉 1" })).toBeVisible();
+  await H.getByRole("button", { name: "🎉 1" }).click();
+  await expect(G.getByRole("button", { name: "🎉 2" })).toHaveAttribute("aria-pressed", "true");
+  await G.getByRole("button", { name: "Options for message: Meet at the north gate" }).click();
+  await G.getByRole("dialog").getByRole("button", { name: "Reply" }).click();
+  await G.getByLabel("Message", { exact: true }).fill("On my way");
+  await G.getByRole("button", { name: "Send" }).click();
+  await expect(H.locator("li", { hasText: "On my way" }).locator(".chat-quote")).toContainText("Meet at the north gate");
+  // Only the host can pin, and people outside can do nothing.
+  await G.getByRole("button", { name: "Options for message: Meet at the north gate" }).click();
+  await expect(G.getByRole("dialog").getByRole("button", { name: "Pin to the top" })).toHaveCount(0);
+  await expect(G.getByRole("dialog").getByRole("button", { name: "Delete message" })).toHaveCount(0);
+  await G.keyboard.press("Escape");
+  await H.getByRole("button", { name: "Options for message: Meet at the north gate" }).click();
+  const pinned = await capture(H, () => H.getByRole("dialog").getByRole("button", { name: "Pin to the top" }).click());
+  await expect(G.getByText("Pinned by the host")).toBeVisible();
+  await sql("update messages set pinned_at = null where event_id = $1", [e.id]);
+  await sql("delete from reactions where user_id in ($1, $2)", [h.id, g.id]);
+  await replay(guest.context, pinned); await replay(out.context, pinned); await replay(out.context, reacted);
+  expect(await sql("select 1 from messages where event_id = $1 and pinned_at is not null", [e.id])).toHaveLength(0);
+  expect(await sql("select 1 from reactions r join messages m on m.id = r.message_id where m.event_id = $1", [e.id])).toHaveLength(0);
+  // The host deletes a message: it goes for everyone, and the reply stays.
+  await H.getByRole("button", { name: "Options for message: Meet at the north gate" }).click();
+  await H.getByRole("dialog").getByRole("button", { name: "Delete message" }).click();
+  await expect(G.getByText("On my way")).toBeVisible();
+  await expect(G.getByText("Meet at the north gate")).toHaveCount(0);
+  // Away from the chat: one notice, however many messages. None once muted.
+  await G.goto("/calendar");
+  await sql("update chat_reads set read_at = now() - interval '1 minute' where user_id = $1", [g.id]);
+  for (const x of ["One", "Two"]) { await H.getByLabel("Message", { exact: true }).fill(x); await H.getByRole("button", { name: "Send" }).click(); await expect(H.getByText("Sending…")).toHaveCount(0); }
+  const told = () => sql("select 1 from notices where user_id = $1 and href = $2 and read_at is null", [g.id, `/e/${e.id}/chat`]);
+  await expect.poll(async () => (await told()).length).toBe(1);
+  await G.goto(`/e/${e.id}/chat`);
+  await expect(G.locator(".chat-day[data-new]")).toHaveText("New messages");
+  await expect.poll(async () => (await told()).length).toBe(0);
+  await G.getByRole("button", { name: "Mute" }).click();
+  await expect(G.getByRole("button", { name: "Muted" })).toHaveAttribute("aria-pressed", "true");
+  await G.goto("/calendar");
+  await sql("update chat_reads set read_at = now() - interval '1 minute' where user_id = $1", [g.id]);
+  await H.getByLabel("Message", { exact: true }).fill("Three"); await H.getByRole("button", { name: "Send" }).click(); await expect(H.getByText("Sending…")).toHaveCount(0);
+  await H.waitForTimeout(1500);
+  expect(await told()).toHaveLength(0);
+});
+
+test("a chat message that didn't go through waits and is sent once", async ({ browser }) => {
+  const { page, context } = await visitor(browser);
+  await join(page);
+  const e = await post(page, name("Patchy"));
+  await page.goto(`/e/${e.id}/chat`);
+  await context.setOffline(true);
+  await page.getByLabel("Message", { exact: true }).fill("Can anyone hear me?");
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByText("Not sent")).toBeVisible();
+  await context.setOffline(false);
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByText("Not sent")).toHaveCount(0);
+  await expect.poll(async () => (await sql("select 1 from messages where event_id = $1", [e.id])).length).toBe(1);
+  await expect(page.getByText("Can anyone hear me?", { exact: true })).toHaveCount(1);
+});
+
+test("a chat keeps up when every answer is slower than the next question", async ({ browser }) => {
+  const { page, context } = await visitor(browser);
+  const me = await join(page), e = await post(page, name("Slow"));
+  await context.route("**/api/chat?**", async (r) => { const answer = await r.fetch().catch(() => null); await new Promise((ok) => setTimeout(ok, 6000)); if (answer) await r.fulfill({ response: answer }).catch(() => {}); });
+  await page.goto(`/e/${e.id}/chat`);
+  await sql("insert into messages (event_id, user_id, body) values ($1, $2, 'Slow but here')", [e.id, me.id]);
+  await expect(page.getByText("Slow but here", { exact: true })).toBeVisible({ timeout: 20_000 });
+});
