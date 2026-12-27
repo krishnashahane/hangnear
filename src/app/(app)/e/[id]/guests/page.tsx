@@ -4,8 +4,9 @@ import { GuestList } from "@/components/going";
 import { findEvent } from "@/lib/data";
 import { needViewer } from "@/lib/guard";
 import { guests } from "@/lib/rsvp";
+import { getT } from "@/i18n/server";
 
-export const metadata: Metadata = { title: "Guest list", robots: { index: false } };
+export async function generateMetadata(): Promise<Metadata> { const t = await getT(); return { title: t("Guest list"), robots: { index: false } }; }
 /** Only for the event's host. */
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const me = await needViewer();
