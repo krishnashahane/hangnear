@@ -8,6 +8,7 @@ import { dayOf } from "@/lib/time";
 import type { Span } from "@/lib/search";
 import type { CategoryId, Area, EventItem, Follow, Place, Point } from "@/lib/types";
 import { attempt } from "@/lib/online";
+import { useT } from "@/i18n/client";
 
 export type Pin = { key: string; title: string; sub: string; href: string; thumb: string; lat: number; lng: number; place?: boolean };
 export type Me = { id: string; name: string; owner: boolean; waiting: number; asks: number; unread: number } | null;
@@ -31,6 +32,7 @@ export const useStore = () => {
 };
 
 export function StoreProvider({ data, children }: { data: Data; children: React.ReactNode }) {
+  const t = useT();
   const router = useRouter();
   const [saved, flip] = useOptimistic(data.saved, (now: string[], c: { id: string; on: boolean }) =>
     c.on ? [...now, c.id] : now.filter((x) => x !== c.id));
@@ -83,16 +85,16 @@ export function StoreProvider({ data, children }: { data: Data; children: React.
         start(async () => {
           flip({ id, on });
           const r = await attempt(setInterest(id, on));
-          if (!r.ok) say(r.error);
+          if (!r.ok) say(t.known(r.error));
         });
       },
       here, locating,
       locate: () => {
-        if (!("geolocation" in navigator)) { say("This browser can't share your location."); return; }
+        if (!("geolocation" in navigator)) { say(t("This browser can't share your location.")); return; }
         setLocating(true);
         navigator.geolocation.getCurrentPosition(
           (p) => { setHere({ lat: p.coords.latitude, lng: p.coords.longitude }); setLocating(false); },
-          () => { setLocating(false); say("Location is off. You can turn it on in your browser settings."); },
+          () => { setLocating(false); say(t("Location is off. You can turn it on in your browser settings.")); },
           { timeout: 10_000, maximumAge: 300_000 },
         );
       },
@@ -101,7 +103,7 @@ export function StoreProvider({ data, children }: { data: Data; children: React.
       span, setSpan, free, setFree, clear: () => { setCategories([]); setSpan("any"); setFree(false); },
       pins, setPins, hot, setHot, picked, setPicked, say,
     };
-  }, [data, learned, saved, here, locating, categories, span, free, pins, hot, picked, flip, router, say]);
+  }, [data, learned, saved, here, locating, categories, span, free, pins, hot, picked, flip, router, say, t]);
 
   return <Ctx value={store}>{children}{note && <div key={note.n} className="toast" role="status">{note.text}</div>}</Ctx>;
 }
