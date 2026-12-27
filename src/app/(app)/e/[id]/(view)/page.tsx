@@ -9,7 +9,10 @@ import { memoriesOf, myRating, wasThere } from "@/lib/after-event";
 import { chatAccess, unreadIn } from "@/lib/chat";
 import { friendsAt } from "@/lib/people";
 import { myRsvp } from "@/lib/rsvp";
-import { needViewer } from "@/lib/guard";
+import { asksFor, palsFor } from "@/lib/down";
+import { maybeViewer } from "@/lib/guard";
+import { address } from "@/lib/limit";
+import { eventPath } from "@/lib/slug";
 import { countView } from "@/lib/views";
 import { when, dayOf } from "@/lib/time";
 
@@ -22,21 +25,26 @@ async function load({ params }: Props) {
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const found = await load(props);
-  if (!found || !(await getViewer())) return { title: "Event not found" };
+  if (!found) return { title: "Event not found" };
   const { event: e } = found;
   if (e.status !== "approved") return { title: e.title, robots: { index: false } };
   const description = `${when(e, dayOf(new Date(0), e.tz))} at ${e.venue}, ${e.city}. ${e.details.slice(0, 120)}`;
-  return { title: e.title, description, openGraph: { title: e.title, description, images: [{ url: e.photo }] }, twitter: { card: "summary_large_image" } };
+  // Search engines are pointed to the public page, which says the same without the app around it.
+  return { title: e.title, description, robots: { index: true }, alternates: { canonical: eventPath(e) }, openGraph: { title: e.title, description, images: [{ url: e.photo }] }, twitter: { card: "summary_large_image" } };
 }
 
 export default async function Page(props: Props) {
-  const me = await needViewer();
+  const me = await maybeViewer();
   const found = await load(props);
   if (!found) notFound();
   const { event, mine } = found;
   const { status, note, ...item } = event;
   const agent = (await headers()).get("user-agent");
-  if (!mine && status === "approved") after(() => countView(item.id, me.id, agent));
-  const [rsvp, friends, series, chat, memories, there, rated] = await Promise.all([myRsvp(item.id, me.id), friendsAt(me.id, [item.id]), item.seriesId ? laterInSeries(item.seriesId, item.startsAt) : [], chatAccess(item.id, me.id).then((c) => (c ? unreadIn(item.id, me.id) : null)), memoriesOf(item.id, me.id), wasThere(item.id, me.id), myRating(item.id, me.id)]);
-  return <EventView event={item} rsvp={rsvp} friends={friends[item.id] ?? []} series={series} chat={chat} memories={memories} there={!!there} rated={rated} mine={mine} status={status} note={note} ended={new Date(event.endsAt) < new Date()} />;
+  const who = me?.id ?? await address(), ended = new Date(event.endsAt) < new Date();
+  if (!mine && status === "approved") after(() => countView(item.id, who, agent));
+  const later = item.seriesId ? laterInSeries(item.seriesId, item.startsAt, me?.id ?? null) : [];
+  if (!me) return <EventView event={item} series={await later} status={status} ended={ended} />;
+  const on = status === "approved" && !ended;
+  const [rsvp, friends, series, chat, memories, there, rated, asks, pals] = await Promise.all([myRsvp(item.id, me.id), friendsAt(me.id, [item.id]), later, chatAccess(item.id, me.id).then((c) => (c ? unreadIn(item.id, me.id) : null)), memoriesOf(item.id, me.id), wasThere(item.id, me.id), myRating(item.id, me.id), on ? asksFor(item.id, me.id) : [], on ? palsFor(item.id, item.hostId, me.id) : []]);
+  return <EventView event={item} rsvp={rsvp} friends={friends[item.id] ?? []} series={series} chat={chat} memories={memories} there={!!there} rated={rated} asks={asks} pals={pals} mine={mine} status={status} note={note} ended={ended} />;
 }
