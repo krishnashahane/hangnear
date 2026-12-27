@@ -9,7 +9,6 @@
 [**Open hangnear**](https://hangnear.vercel.app) · [Releases](https://github.com/krishnashahane/hangnear/releases) · [Container image](https://github.com/krishnashahane/hangnear/pkgs/container/hangnear) · [Security](SECURITY.md)
 
 [![Checks](https://github.com/krishnashahane/hangnear/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/krishnashahane/hangnear/actions/workflows/checks.yml)
-[![Latest release](https://img.shields.io/github/v/release/krishnashahane/hangnear?label=release&color=ffae1a)](https://github.com/krishnashahane/hangnear/releases/latest)
 
 </div>
 
