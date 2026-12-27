@@ -4,7 +4,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { Point } from "@/lib/types";
 import { Icon } from "./icons";
-import { calm, loadMap } from "./map-core";
+import { makeMap } from "./map-core";
 import { useT } from "@/i18n/client";
 
 /** A small map. With onPick, dragging it moves the spot under the fixed pin. */
@@ -24,10 +24,8 @@ export function MiniMap({ at, onPick, label }: { at: Point; onPick?: (p: Point) 
     const see = new IntersectionObserver(([e]) => {
       if (!e?.isIntersecting) return;
       see.disconnect();
-      loadMap().then(({ ml, style }) => {
-        if (dead) return;
-        const m = new ml.Map({ container: el, style, center: [start.current.lng, start.current.lat], zoom: 14.5, interactive: picking, attributionControl: { compact: true }, dragRotate: false, cooperativeGestures: false });
-        calm(m);
+      makeMap({ container: el, center: [start.current.lng, start.current.lat], zoom: 14.5, interactive: picking, cooperativeGestures: false }).then((m) => {
+        if (dead) { m.remove(); return; }
         remove = () => m.remove();
         move.current = (p) => { const c = m.getCenter(); if (Math.abs(c.lat - p.lat) + Math.abs(c.lng - p.lng) > 1e-5) m.jumpTo({ center: [p.lng, p.lat] }); };
         if (picking) m.on("moveend", (ev) => { if ("originalEvent" in ev && ev.originalEvent) { const c = m.getCenter(); picked({ lat: +c.lat.toFixed(6), lng: +c.lng.toFixed(6) }); } });
