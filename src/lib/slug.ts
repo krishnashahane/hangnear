@@ -11,9 +11,9 @@ export function eventRange(s: string): [string, string] | null {
   return [`${start}-0000-0000-000000000000`, `${start}-ffff-ffff-ffffffffffff`];
 }
 
-/** Places written up by hand are named by their id already. The rest carry their Wikipedia number. */
-export const placePath = (p: { id: string; name: string }) => `/places/${/^w\d+$/.test(p.id) ? `${slug(p.name) || "place"}-${p.id}` : p.id}`;
-export const placeId = (s: string) => /^(?:[a-z0-9-]{1,61}-)?(w\d{1,10})$/.exec(s)?.[1] ?? (/^[a-z0-9-]{1,80}$/.test(s) ? s : null);
+/** Places written up by hand are named by their id already. The rest carry their Wikipedia or OpenStreetMap number. */
+export const placePath = (p: { id: string; name: string }) => `/places/${/^[wo]\d+$/.test(p.id) ? `${slug(p.name) || "place"}-${p.id}` : p.id}`;
+export const placeId = (s: string) => /^(?:[a-z0-9-]{1,61}-)?(w\d{1,10}|o\d{2,15})$/.exec(s)?.[1] ?? (/^[a-z0-9-]{1,80}$/.test(s) ? s : null);
 
 /** First words of hangnear's own pages, which no city may take. */
 export const TAKEN = new Set(["account", "api", "calendar", "confirm", "credits", "e", "events", "explore", "forgot", "friends", "map", "notices", "open", "p", "places", "post", "privacy", "reports", "reset", "search", "security", "signin", "signup", "terms", "trip", "u", "vendor", "vote", "weekly", "world", "your-events"]);
