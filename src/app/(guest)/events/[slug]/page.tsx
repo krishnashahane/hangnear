@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
+import { after } from "next/server";
 import { fullDay, GuestHero } from "@/components/guest";
 import { CategoryIcon, Icon } from "@/components/icons";
 import { categoryById } from "@/lib/catalog";
@@ -11,6 +12,8 @@ import { price } from "@/lib/money";
 import { cityOf, cityPath, openEvent, type OpenEvent, openPlace, unhurried } from "@/lib/open";
 import { eventPath, placePath, safeJson } from "@/lib/slug";
 import { dayOf, offsetTime, shortDay, startClock, startDay, whenRange } from "@/lib/time";
+import { address } from "@/lib/limit";
+import { countView } from "@/lib/views";
 import { getT } from "@/i18n/server";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -40,6 +43,8 @@ export default async function Page({ params }: Props) {
   if (!e) notFound();
   if (eventPath(e) !== `/events/${s}`) permanentRedirect(eventPath(e));
   const [city, place, h] = await Promise.all([cityOf(e), e.placeId ? openPlace(e.placeId) : null, headers()]);
+  const from = await address(), agent = h.get("user-agent");
+  after(() => countView(e.id, from, agent));
   const ended = new Date(e.endsAt) < new Date(), join = `/signin?next=/e/${e.id}`;
   return (
     <article className="detail">
