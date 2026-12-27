@@ -40,6 +40,7 @@ jobs:
       NEXT_PUBLIC_MAPTILER_KEY: made-up-for-tests
       WIKI_URL: http://127.0.0.1:55433/w/api.php
       GEOCODER_URL: http://127.0.0.1:55433
+      TILES_URL: http://127.0.0.1:55433/planet
       SMTP_URL: smtp://127.0.0.1:55434
       MAIL_FROM: hello@hangnear.test
       CRON_SECRET: only-for-automated-checks-not-a-real-secret
