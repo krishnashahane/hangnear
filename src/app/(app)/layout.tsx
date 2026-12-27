@@ -12,6 +12,8 @@ import { lockdown } from "@/lib/watch";
 import { currentArea } from "@/lib/world";
 import { getT } from "@/i18n/server";
 
+export const metadata = { robots: { index: false } }; // everything in here needs an account
+
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const t = await getT();
   const viewer = await needViewer();
