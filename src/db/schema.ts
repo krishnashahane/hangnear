@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import {
+import { type AnyPgColumn,
   bigint, boolean, char, check, doublePrecision, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid,
 } from "drizzle-orm/pg-core";
 
@@ -175,8 +175,27 @@ export const messages = pgTable("messages", {
   eventId: uuid("event_id").notNull().references(() => events.id, { onDelete: "cascade" }),
   userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
   body: text("body").notNull(),
+  /** The message this one answers. */
+  replyTo: uuid("reply_to").references((): AnyPgColumn => messages.id, { onDelete: "set null" }),
+  /** The host can keep one message at the top. */
+  pinnedAt: time("pinned_at"),
   createdAt: time("created_at").notNull().defaultNow(),
-}, (t) => [index("messages_event").on(t.eventId, t.createdAt), index("messages_user").on(t.userId), check("messages_size", sql`length(${t.body}) between 1 and 1000`)]);
+}, (t) => [index("messages_reply").on(t.replyTo), index("messages_event").on(t.eventId, t.createdAt), index("messages_user").on(t.userId), check("messages_size", sql`length(${t.body}) between 1 and 1000`)]);
+
+/** One reaction per person per message. */
+export const reactions = pgTable("reactions", {
+  messageId: uuid("message_id").notNull().references(() => messages.id, { onDelete: "cascade" }),
+  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  emoji: text("emoji").notNull(),
+}, (t) => [primaryKey({ columns: [t.messageId, t.userId] }), index("reactions_user").on(t.userId), check("reactions_size", sql`length(${t.emoji}) between 1 and 8`)]);
+
+/** How far someone has read a chat, and whether they want to hear about new messages. Never shown to others. */
+export const chatReads = pgTable("chat_reads", {
+  eventId: uuid("event_id").notNull().references(() => events.id, { onDelete: "cascade" }),
+  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  readAt: time("read_at").notNull().defaultNow(),
+  muted: boolean("muted").notNull().default(false),
+}, (t) => [primaryKey({ columns: [t.eventId, t.userId] }), index("chat_reads_user").on(t.userId)]);
 
 /** What someone should know. The key makes sure nobody is told the same thing twice. */
 export const notices = pgTable("notices", {
