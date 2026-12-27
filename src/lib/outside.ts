@@ -9,6 +9,8 @@ import { km } from "./geo";
 import { allow } from "./limit";
 import { bestAddress, bestVenue, type Found, type Pin, shorter } from "./match";
 import { placeById, placesNear } from "./places";
+import { isPoi, learnPois, poiById, poisNear } from "./pois";
+import { WONDERS } from "./wonders";
 import type { Address, CategoryId, Place, Point } from "./types";
 
 const DAYS = 86_400_000;
@@ -44,7 +46,7 @@ const picture = (u: string | undefined) => { try { const x = new URL(u!); return
 
 /** One question covers a square of about 11 km, shared by everyone who looks there. */
 const cell = (p: Point) => ({ lat: Math.round(p.lat * 10) / 10, lng: Math.round(p.lng * 10) / 10 });
-const cellKey = (c: Point) => `near:${c.lat.toFixed(1)},${c.lng.toFixed(1)}`;
+const cellKey = (c: Point) => `near:2:${c.lat.toFixed(1)},${c.lng.toFixed(1)}`;
 
 const toPlace = (s: typeof spots.$inferSelect): Place => {
   const k = kindOf(s.kind);
@@ -52,6 +54,35 @@ const toPlace = (s: typeof spots.$inferSelect): Place => {
     ...(s.author ? { credit: { author: s.author, license: s.license ?? "See source", licenseUrl: s.licenseUrl ?? "", source: `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(s.file)}` } } : {}),
     article: `https://en.wikipedia.org/?curid=${s.id.slice(1)}` };
 };
+
+const wiki = (more: Record<string, string>) => { const u = new URL(WIKI); u.search = String(new URLSearchParams({ action: "query", format: "json", formatversion: "2", ...more })); return u.href; };
+const CARD = { prop: "pageimages|description|coordinates", piprop: "thumbnail|name", pithumbsize: "330", pilimit: "50", pilicense: "free", colimit: "50" };
+type Card = Pick<typeof spots.$inferSelect, "id" | "name" | "kind" | "lat" | "lng" | "thumb" | "file">;
+/** Articles that have a free photo, a description and a spot on the map. */
+const cards = (pages: Page[]): Card[] => [...new Map(pages.flatMap((x) => {
+  const thumb = picture(x.thumbnail?.source), at = x.coordinates?.[0];
+  return thumb && at && x.pageimage && x.description ? [[x.pageid, { id: `w${x.pageid}`, name: x.title.replace(/ \([^)]*\)$/, "").slice(0, 120), kind: x.description.slice(0, 160), lat: at.lat, lng: at.lon, thumb, file: x.pageimage }] as const] : [];
+})).values()];
+const keep = async (found: Card[]) => { if (found.length) await db.insert(spots).values(found).onConflictDoUpdate({ target: spots.id, set: { name: sql`excluded.name`, kind: sql`excluded.kind`, lat: sql`excluded.lat`, lng: sql`excluded.lng` } }); };
+
+/** Famous places from every part of the world. Never waits for Wikipedia. */
+export const wonders = cache(async (): Promise<Place[]> => {
+  const ids = ((await recall("wonders:1"))?.value ?? []) as string[];
+  const at = new Map((ids.length ? await db.select().from(spots).where(inArray(spots.id, ids)) : []).map((r) => [r.id, r]));
+  return ids.flatMap((id) => (at.has(id) ? [toPlace(at.get(id)!)] : []));
+});
+export async function learnWonders() {
+  const old = await recall("wonders:1");
+  if ((old && Date.now() - old.fetchedAt.getTime() < 45 * DAYS) || !(await allow("wonders", "all", 4, 3600))) return;
+  try {
+    const parts = Array.from({ length: Math.ceil(WONDERS.length / 50) }, (_, i) => WONDERS.slice(i * 50, i * 50 + 50));
+    const pages = (await Promise.all(parts.map((p) => ask(wiki({ titles: p.join("|"), redirects: "1", ...CARD }))))).flatMap((j) => (j as { query?: { pages?: Page[] } }).query?.pages ?? []);
+    const place = new Map(WONDERS.map((x, i) => [x, i])), found = cards(pages.sort((a, b) => (place.get(a.title) ?? 99) - (place.get(b.title) ?? 99)));
+    if (!found.length) return;
+    await keep(found);
+    await remember("wonders:1", found.map((f) => f.id));
+  } catch (e) { console.warn("famous places lookup failed:", e instanceof Error ? e.message : "unknown"); }
+}
 
 /** What we already know near here. Never waits for an outside service. */
 export async function knownNear(p: Point): Promise<{ places: Place[]; fresh: boolean }> {
@@ -66,27 +97,28 @@ export async function knownNear(p: Point): Promise<{ places: Place[]; fresh: boo
 /** Places written up by hand come first; the same place from Wikipedia is left out. */
 export async function placesAround(p: Point) {
   const own = placesNear(p, 40), names = new Set(own.map((x) => x.name.toLowerCase()));
-  const known = await knownNear(p);
-  return { places: [...own, ...known.places.filter((x) => !names.has(x.name.toLowerCase()))].slice(0, 60), fresh: known.fresh };
+  const [known, map] = await Promise.all([knownNear(p), poisNear(p)]);
+  const more = (list: Place[], max: number) => list.filter((x) => !names.has(x.name.toLowerCase()) && names.add(x.name.toLowerCase())).slice(0, max);
+  return { places: [...own, ...more(known.places, 60), ...more(map.monuments, 12), ...more(map.bars, 40)], fresh: known.fresh && map.fresh };
 }
 
-/** Learns the famous places near here, if nobody has looked yet. A failure is quiet: the next visit tries again. */
-export async function learnNear(p: Point) {
+/** Learns what is near here, if nobody has looked yet. A failure is quiet: the next visit tries again. */
+export const learnNear = (p: Point) => Promise.all([learnFamous(p), learnPois(p)]);
+async function learnFamous(p: Point) {
   const c = cell(p), key = cellKey(c);
   const old = await recall(key);
   if (old && Date.now() - old.fetchedAt.getTime() < 45 * DAYS) return;
   if (!(await allow("wiki", "all", 60, 60)) || !(await allow("wiki-day", "all", 2000, 86_400))) return;
   try {
-    const u = new URL(WIKI);
-    u.search = String(new URLSearchParams({ action: "query", format: "json", formatversion: "2", generator: "search", gsrsearch: `nearcoord:15km,${c.lat},${c.lng}`, gsrsort: "incoming_links_desc", gsrlimit: "50", gsrnamespace: "0",
-      prop: "pageimages|description|coordinates", piprop: "thumbnail|name", pithumbsize: "330", pilimit: "50", pilicense: "free", colimit: "50" }));
-    const j = await ask(u.href) as { error?: unknown; query?: { pages?: (Page & { index: number })[] } };
-    if (j.error) return;
-    const found = (j.query?.pages ?? []).sort((a, b) => a.index - b.index).flatMap((x) => {
-      const thumb = picture(x.thumbnail?.source), at = x.coordinates?.[0];
-      return thumb && at && x.pageimage && kindOf(x.description) ? [{ id: `w${x.pageid}`, name: x.title.replace(/ \([^)]*\)$/, "").slice(0, 120), kind: x.description!.slice(0, 160), lat: at.lat, lng: at.lon, thumb, file: x.pageimage }] : [];
-    });
-    if (found.length) await db.insert(spots).values(found).onConflictDoUpdate({ target: spots.id, set: { name: sql`excluded.name`, kind: sql`excluded.kind`, lat: sql`excluded.lat`, lng: sql`excluded.lng` } });
+    // Once for whatever is best known here, and once more just for monuments, which offices and stations would crowd out.
+    const look = async (words: string) => {
+      const j = await ask(wiki({ generator: "search", gsrsearch: `nearcoord:15km,${c.lat},${c.lng}${words}`, gsrsort: "incoming_links_desc", gsrlimit: "50", gsrnamespace: "0", ...CARD })) as { error?: unknown; query?: { pages?: (Page & { index: number })[] } };
+      if (j.error) throw new Error("wikipedia refused");
+      return (j.query?.pages ?? []).sort((a, b) => a.index - b.index).filter((x) => kindOf(x.description));
+    };
+    const [all, monuments] = await Promise.all([look(""), look(" (monument OR fort OR castle OR palace OR temple OR memorial OR tomb OR statue)")]);
+    const found = cards([...all.slice(0, 40), ...monuments, ...all.slice(40)]);
+    await keep(found);
     await remember(key, found.map((f) => f.id));
   } catch (e) { console.warn("places lookup failed:", e instanceof Error ? e.message : "unknown"); }
 }
@@ -95,7 +127,7 @@ const plain = (html: string | undefined) => (html ?? "").replace(/<[^>]*>/g, "")
 
 /** A Wikipedia place just as we have it, without asking Wikipedia. */
 export const storedPlace = cache(async (id: string): Promise<Place | null> => {
-  const own = placeById(id);
+  const own = placeById(id) ?? await poiById(id);
   if (own || !/^w\d{1,10}$/.test(id)) return own;
   const [s] = await db.select().from(spots).where(eq(spots.id, id));
   return s ? toPlace(s) : null;
@@ -120,8 +152,8 @@ const spotById = cache(async (id: string): Promise<Place | null> => {
     return toPlace({ ...s, ...set });
   } catch { return toPlace(s); }
 });
-/** Any place with a page: written up by hand, or learned from Wikipedia. */
-export const findPlace = async (id: string): Promise<Place | null> => placeById(id) ?? spotById(id);
+/** Any place with a page: written up by hand, learned from Wikipedia, or on the map. */
+export const findPlace = async (id: string): Promise<Place | null> => placeById(id) ?? (isPoi(id) ? poiById(id) : spotById(id));
 
 /** Everything the address service knows for some words, best first. Answers are remembered, so nobody has to ask twice. */
 async function search(query: string, near: Point | null): Promise<Found[] | null> {
