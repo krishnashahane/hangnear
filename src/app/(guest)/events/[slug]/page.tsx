@@ -45,7 +45,7 @@ export default async function Page({ params }: Props) {
   const [city, place, h] = await Promise.all([cityOf(e), e.placeId ? openPlace(e.placeId) : null, headers()]);
   const from = await address(), agent = h.get("user-agent");
   after(() => countView(e.id, from, agent));
-  const ended = new Date(e.endsAt) < new Date(), join = `/signin?next=/e/${e.id}`;
+  const ended = new Date(e.endsAt) < new Date(), join = `/e/${e.id}`;
   return (
     <article className="detail">
       {!ended && <script type="application/ld+json" nonce={h.get("x-nonce") ?? undefined} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: safeJson(facts(e)) }} />}
@@ -64,7 +64,7 @@ export default async function Page({ params }: Props) {
       <p className="prose">{e.details}</p>
       {e.link && <a className="btn light" href={e.link} target="_blank" rel="noopener noreferrer nofollow ugc"><Icon name={e.price > 0 && !e.ticketed ? "ticket" : "globe"} size={19} />{e.price > 0 && !e.ticketed && `${t("Get tickets")} · `}{new URL(e.link).hostname.replace(/^www\./, "")}</a>}
       {city && <Link className="row-card" href={await cityPath(city)} prefetch={false}><span className="row-icon"><Icon name="explore" size={28} /></span><span><b>{t("More in {0}", city.name)}</b><small>{t("Events and places")}</small></span><Icon name="right" /></Link>}
-      {!ended && <p className="hint"><Link className="link" href={join} prefetch={false}>{t("Sign in to report")}</Link></p>}
+      {!ended && <p className="hint"><Link className="link" href={join} prefetch={false}>{t("Report event")}</Link></p>}
     </article>
   );
 }
