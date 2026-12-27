@@ -5,7 +5,7 @@ import { openSealed, type SealKeys, sealTo } from "../src/lib/crypto";
 
 type Run = (text: string, values?: unknown[]) => Promise<{ rows: Record<string, unknown>[] }>;
 /** Parents first, so a restore never points at something missing. Left out on purpose: sessions, reset links, counters, and the world map, which `pnpm admin world` reloads. */
-export const TABLES = ["user", "account", "photos", "events", "interests", "reports", "blocks", "friends", "follows", "going", "messages", "notices", "pushes", "memories", "ratings", "vault_keys", "mfa", "audit_log", "audit_seals", "devices", "signals", "alerts", "switches"] as const;
+export const TABLES = ["user", "account", "photos", "events", "interests", "reports", "blocks", "friends", "follows", "going", "messages", "reactions", "chat_reads", "notices", "pushes", "memories", "ratings", "vault_keys", "mfa", "audit_log", "audit_seals", "devices", "signals", "alerts", "switches"] as const;
 type File = { version: 1; at: string; counts: Record<string, number>; digest: string; data: string };
 
 export async function backup(run: Run, to: SealKeys) {
@@ -28,7 +28,11 @@ export async function restore(run: Run, tables: Record<string, unknown[]>) {
   for (const t of TABLES) if ((await run(`select 1 from "${t}" limit 1`)).rows.length) throw new Error(`Restore needs an empty database, and ${t} has rows`);
   await run("begin");
   try {
-    for (const t of TABLES) for (let i = 0; i < tables[t]!.length; i += 500) await run(`insert into "${t}" select * from jsonb_populate_recordset(null::"${t}", $1::jsonb)`, [JSON.stringify(tables[t]!.slice(i, i + 500))]);
+    for (const t of TABLES) {
+      const rows = tables[t] ?? []; // a backup from before a table existed has none
+      if (t === "messages") (rows as { created_at: string }[]).sort((a, b) => (a.created_at < b.created_at ? -1 : 1)); // what a reply answers goes first
+      for (let i = 0; i < rows.length; i += 500) await run(`insert into "${t}" select * from jsonb_populate_recordset(null::"${t}", $1::jsonb)`, [JSON.stringify(rows.slice(i, i + 500))]);
+    }
     await run("commit");
   } catch (e) { await run("rollback"); throw e; }
 }
