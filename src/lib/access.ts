@@ -2,6 +2,7 @@ import "server-only";
 import { notFound, redirect } from "next/navigation";
 import { note } from "./audit";
 import { getViewer, type Viewer } from "./auth";
+import { needViewer } from "./guard";
 import { type Ability, decide, type Role, type Verdict } from "./policy";
 import { allow } from "./limit";
 import type { Result } from "./types";
@@ -24,8 +25,9 @@ export async function allowed(ability: Ability, about?: About): Promise<{ me: Vi
   const { me, verdict } = await ask(ability, about);
   return verdict.ok ? { me: me!, no: null } : { me: null, no: { ok: false, error: SAY[verdict.why] } };
 }
-/** For pages. People without the role see an ordinary "not found", so the page isn't advertised. */
+/** For pages. People without the role see an ordinary "not found", so the page isn't advertised. Guests are asked to sign in, as on every private page. */
 export async function needAbility(ability: Ability) {
+  await needViewer();
   const { me, verdict } = await ask(ability);
   if (verdict.ok) return me!;
   if (verdict.why === "mfa" || verdict.why === "stale") redirect("/account?secure=1");
