@@ -152,10 +152,9 @@ test("a repeating event makes separate dates, and deleting one keeps the shared 
   await join(page);
   await page.goto("/post");
   await fill(page, title);
-  for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "Back" }).click();
+  await page.getByText("More details").click();
   await page.getByLabel("Repeat").selectOption("week");
   await page.getByLabel("How many times").selectOption("3");
-  for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "Next" }).click();
   await page.getByRole("button", { name: "Post event" }).click();
   await page.waitForURL(/\/e\/[0-9a-f-]{36}$/);
   const rows = () => sql<{ id: string; photo_id: string }>("select id, photo_id from events where title = $1 order by starts_at", [title]);
