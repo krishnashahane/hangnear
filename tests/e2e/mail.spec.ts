@@ -64,7 +64,7 @@ test("a password reset works once, signs out every device, and never says who ha
   await change("lantern-river-mango-77");
   await b.page.waitForURL("**/signin?reset=1");
   expect(await sql("select 1 from session where user_id = $1", [me.id])).toHaveLength(0);
-  await a.page.goto("/calendar");
+  await a.page.goto("/account");
   await expect(a.page).toHaveURL(/signin/);
   await change("another-try-with-it-88");
   await expect(b.page.getByRole("alert").filter({ hasText: "already used" })).toBeVisible();
