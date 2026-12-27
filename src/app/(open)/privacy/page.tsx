@@ -13,10 +13,11 @@ export default function Page() {
         <li><b>What you do here:</b> events and photos you post, events you mark as interested or say you&apos;re going to, group chat messages and reactions, and reports you send.</li>
         <li><b>People:</b> your friends and friend requests, who and what you follow, and who you block.</li>
         <li><b>Sign-in sessions:</b> a random key and your browser type, for up to 30 days.</li>
-        <li><b>Attempt counts:</b> a scrambled form of your internet address, email or account number, used to stop password guessing and spam. Old counts are cleared.</li>
+        <li><b>Attempt counts:</b> a scrambled form of your internet address, email or account number, used to stop password guessing, spam and bulk copying. Old counts are cleared.</li>
       </ul>
       <h2>What others can see</h2>
-      <p>Your name appears on events you post. Your email never does. People see how many are interested in or going to an event, not who, with two exceptions: friends can see what you&apos;re into, unless you turn that off in your account, and an event&apos;s host sees the names on its guest list. Group chat messages and reactions are seen by the host and everyone who is going. People you block can&apos;t see you, and we don&apos;t tell them. The site owner can read reports.</p>
+      <p>Anyone on the internet can open an event you post, without an account: its title, photo, description, time, venue, address, price and link. Search engines can list it and may keep a copy for a while after you delete it. Your name isn&apos;t on that public page unless we have checked you as a host. Someone you blocked could still read the public page while signed out.</p>
+      <p>Members also see your name on events you post. Your email is never shown. People see how many are interested in or going to an event, not who, with two exceptions: friends can see what you&apos;re into, unless you turn that off in your account, and an event&apos;s host sees the names on its guest list. Group chat messages and reactions are seen by the host and everyone who is going. People you block can&apos;t see you, and we don&apos;t tell them. The site owner can read reports.</p>
       <h2>Finding friends</h2>
       <p>If you choose contacts from your phone, we compare their email addresses with members who agreed to be found and confirmed their address. We do that once and don&apos;t save the addresses. You are only found this way if you turn on &ldquo;Let contacts find me&rdquo;.</p>
       <h2>Location</h2>
