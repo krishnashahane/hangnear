@@ -29,7 +29,7 @@ test("the whole app changes language, fits, and remembers the choice", async ({ 
   await expect(page.getByRole("heading", { name: "Hola de nuevo" })).toBeVisible();
   await page.goto("/");
   await page.locator(".lang select").selectOption("en");
-  await expect(page.getByRole("heading", { name: "The world is out there. Go see it." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Find things to do near you" })).toBeVisible();
   expect(await faults(problems)).toEqual([]);
 });
 
