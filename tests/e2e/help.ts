@@ -34,7 +34,7 @@ export async function visitor(browser: Browser) {
   open.push(context);
   const from = Array.from({ length: 4 }, () => randomInt(1, 255)).join(".");
   // Uploads are left alone: Safari can lose a file when the test tool passes the request on.
-  await context.route((u) => u.origin === "http://localhost:3000" && u.pathname !== "/api/photos", (r) => (r.request().method() === "POST" ? r.continue({ headers: { ...r.request().headers(), "x-forwarded-for": from } }) : r.continue()));
+  await context.route((u) => u.origin === "http://localhost:3000" && u.pathname !== "/api/photos", (r) => (r.request().method() === "POST" || !new URL(r.request().url()).pathname.startsWith("/_next/") ? r.continue({ headers: { ...r.request().headers(), "x-forwarded-for": from } }) : r.continue()));
   // Wikipedia's photos are swapped for a small local one.
   await context.route(/^https:\/\/(upload|thumb)\.wikimedia\.org\//, async (r) => r.fulfill({ contentType: "image/jpeg", body: await photo() }));
   await context.route("https://api.maptiler.com/**", maptiler);
