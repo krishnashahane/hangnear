@@ -13,6 +13,8 @@ import { calm, loadMap } from "./map-core";
 import { nameSpot, type Spot } from "./spot";
 import { type Pin, useStore } from "./store";
 import { useGo } from "./where";
+import { useT } from "@/i18n/client";
+import type { T } from "@/i18n/say";
 
 /** A street needs a closer look than a city. */
 const near0 = (id: string) => (id.startsWith("p") ? 14.5 : 12);
@@ -30,14 +32,14 @@ function group(map: MapGL, pins: Pin[]): Stack[] {
   return out;
 }
 
-function draw(s: Stack) {
+function draw(s: Stack, t: T) {
   const b = document.createElement("button");
   const top = s.pins[0]!;
   b.type = "button";
   b.className = top.place ? "pin place" : "pin";
   b.dataset.keys = s.pins.map((p) => p.key).join(" ");
   const more = s.pins.length - 1;
-  b.setAttribute("aria-label", `${top.title}, ${top.sub}${more ? `, and ${more} more` : ""}`);
+  b.setAttribute("aria-label", `${top.title}, ${top.sub}${more ? t(", and {0} more", more) : ""}`);
   const photos = document.createElement("span");
   photos.className = "stack";
   for (const p of s.pins.slice(0, 3).reverse()) {
@@ -48,12 +50,13 @@ function draw(s: Stack) {
   const name = document.createElement("b");
   name.textContent = top.title;
   const sub = document.createElement("small");
-  sub.textContent = more ? `See ${more} more` : top.sub;
+  sub.textContent = more ? t("See {0} more", more) : top.sub;
   b.append(photos, name, sub);
   return b;
 }
 
 export default function MapView() {
+  const t = useT();
   const { pins, hot, area, here, locate, setPicked } = useStore();
   const { go, busy } = useGo();
   const path = usePathname();
@@ -87,7 +90,7 @@ export default function MapView() {
       const key = s.pins.map((p) => p.key + p.sub).join(" ");
       keep.add(key);
       if (marks.current.has(key)) continue;
-      const el = draw(s);
+      const el = draw(s, t);
       el.addEventListener("click", (e) => { e.stopPropagation(); open(s); });
       marks.current.set(key, new ml.Marker({ element: el, anchor: "top", offset: [0, -34] }).setLngLat([s.lng, s.lat]).addTo(m));
     }
@@ -143,31 +146,31 @@ export default function MapView() {
     loadMap().then(({ ml }) => {
       const m = map.current;
       if (!m) return;
-      if (!me.current) { const dot = document.createElement("span"); dot.className = "me"; dot.setAttribute("role", "img"); dot.setAttribute("aria-label", "You are here"); me.current = new ml.Marker({ element: dot }).setLngLat([here.lng, here.lat]).addTo(m); }
+      if (!me.current) { const dot = document.createElement("span"); dot.className = "me"; dot.setAttribute("role", "img"); dot.setAttribute("aria-label", t("You are here")); me.current = new ml.Marker({ element: dot }).setLngLat([here.lng, here.lat]).addTo(m); }
       me.current.setLngLat([here.lng, here.lat]);
       m.flyTo({ center: [here.lng, here.lat], zoom: 14 });
     });
-  }, [here, state]);
+  }, [here, state, t]);
 
   return (
     <div className="map">
       <div ref={box} className="map-box" data-state={state} />
-      {state === "failed" && <div className="map-failed" role="alert"><p>The map didn&apos;t load.</p><button type="button" className="btn small" onClick={() => { setState("wait"); setRound(round + 1); }}>Try again</button></div>}
-      {away && !spot && <button type="button" className="btn small explore-here" disabled={busy} onClick={() => go(away)}>{busy ? "Moving…" : "Explore this area"}</button>}
+      {state === "failed" && <div className="map-failed" role="alert"><p>{t("The map didn't load.")}</p><button type="button" className="btn small" onClick={() => { setState("wait"); setRound(round + 1); }}>{t("Try again")}</button></div>}
+      {away && !spot && <button type="button" className="btn small explore-here" disabled={busy} onClick={() => go(away)}>{busy ? t("Moving…") : t("Explore this area")}</button>}
       {spot && (
         <div className="spot" role="dialog" aria-label={spot.name}>
           <div><b>{spot.name}</b><small>{spot.sub}</small></div>
-          <button type="button" className="round flat" onClick={() => setSpot(null)} aria-label="Close"><Icon name="close" /></button>
+          <button type="button" className="round flat" onClick={() => setSpot(null)} aria-label={t("Close")}><Icon name="close" /></button>
           <div className="wrap">
-            <button type="button" className="btn small" disabled={busy} onClick={() => go({ lat: spot.lat, lng: spot.lng, label: spot.name })}>Explore here</button>
-            <Link href={`/post?at=${encodeURIComponent(spotKey(spot, spot.name, 5))}`} className="btn small light">Post here</Link>
-            <a href={directions(spot)} target="_blank" rel="noopener noreferrer" className="btn small light">Directions</a>
+            <button type="button" className="btn small" disabled={busy} onClick={() => go({ lat: spot.lat, lng: spot.lng, label: spot.name })}>{t("Explore here")}</button>
+            <Link href={`/post?at=${encodeURIComponent(spotKey(spot, spot.name, 5))}`} className="btn small light">{t("Post here")}</Link>
+            <a href={directions(spot)} target="_blank" rel="noopener noreferrer" className="btn small light">{t("Directions")}</a>
           </div>
         </div>
       )}
       <div className="map-tools">
-        <button type="button" className="round" onClick={() => setResets(resets + 1)} aria-label="Reset the map"><Icon name="reset" /></button>
-        <button type="button" className="round" onClick={locate} aria-label="Show where I am"><Icon name="arrow" /></button>
+        <button type="button" className="round" onClick={() => setResets(resets + 1)} aria-label={t("Reset the map")}><Icon name="reset" /></button>
+        <button type="button" className="round" onClick={locate} aria-label={t("Show where I am")}><Icon name="arrow" /></button>
       </div>
     </div>
   );
