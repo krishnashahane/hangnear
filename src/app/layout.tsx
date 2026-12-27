@@ -20,6 +20,7 @@ export const metadata: Metadata = {
   applicationName: "hangnear",
   appleWebApp: { capable: true, title: "hangnear", statusBarStyle: "default" },
   openGraph: { siteName: "hangnear", type: "website", locale: "en_IN" },
+  ...(process.env.GOOGLE_SITE_VERIFICATION && { verification: { google: process.env.GOOGLE_SITE_VERIFICATION } }),
   formatDetection: { telephone: false, address: false, email: false },
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#f5eee7" };
