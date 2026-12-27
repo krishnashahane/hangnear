@@ -50,6 +50,20 @@
       "when": 1798356422354,
       "tag": "0006_together_again",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798357971087,
+      "tag": "0007_weekend_email",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798358287131,
+      "tag": "0008_tickets",
+      "breakpoints": true
     }
   ]
 }
