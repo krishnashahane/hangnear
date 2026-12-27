@@ -19,6 +19,8 @@ export async function sql<T extends object>(text: string, values: unknown[] = []
  * the "map really draws" test still fails if the map or its worker is truly broken.
  */
 const CANCELLED = [/^TypeError: Load failed$/, /^Error: Worker failed to load\. Check that the worker URL is correct\.$/];
+/** The same, for the map's stylesheet. Chrome still reports it, so a file that is really missing is caught there. */
+const LEFT = /^(ChunkLoadError: )?Failed to load chunk \/_next\/static\/chunks\/[\w-]+\.css /;
 
 const open: BrowserContext[] = [];
 /** Closes every visitor after every test. A plain afterEach here would only run for the first test file a worker loads. */
@@ -37,8 +39,8 @@ export async function visitor(browser: Browser) {
   await context.route(/^https:\/\/(upload|thumb)\.wikimedia\.org\//, async (r) => r.fulfill({ contentType: "image/jpeg", body: await photo() }));
   const page = await context.newPage();
   const problems: string[] = [];
-  page.on("pageerror", (e) => problems.push(`${page.url()}: ${e.message}`));
   const safari = browser.browserType().name() === "webkit";
+  page.on("pageerror", (e) => { if (!(safari && LEFT.test(e.message))) problems.push(`${page.url()}: ${e.message}`); });
   page.on("console", (m) => { if (m.type() === "error" && !(safari && CANCELLED.some((c) => c.test(m.text())))) problems.push(`${page.url()}: ${m.text()} (${m.location().url})`); });
   return { context, page, problems };
 }
