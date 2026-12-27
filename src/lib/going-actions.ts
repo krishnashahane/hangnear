@@ -1,27 +1,28 @@
 "use server";
 
-import { and, eq, isNull, or } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, or } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { db } from "@/db";
-import { events, going, messages, user } from "@/db/schema";
+import { chatReads, events, going, messages, reactions, user } from "@/db/schema";
 import { allowed } from "./access";
 import { record } from "./audit";
 import { getViewer, mustConfirm } from "./auth";
 import { chatAccess } from "./chat";
 import { allow } from "./limit";
 import { lockIfBad } from "./lock";
-import { tellSpot } from "./notices";
+import { tellChat, tellSpot } from "./notices";
 import { blockedEither } from "./people";
 import { pushUnsent } from "./push";
 import { join, moveUp } from "./rsvp";
 import type { Result } from "./types";
-import { chatInput, firstIssue, id as idSchema } from "./validate";
+import { chatInput, firstIssue, id as idSchema, reactInput } from "./validate";
 
 const fail = (error: string): Result => ({ ok: false, error });
 const SIGN_IN = fail("Please sign in first.");
 const SLOW = fail("That's a lot at once. Please wait a little.");
 const CONFIRM = fail("Confirm your email first. You can get a new link in your account.");
+const CLOSED = fail("This chat is closed."), GONE_MESSAGE = fail("That message was deleted.");
 const GONE = fail("That event isn't available any more.");
 
 export async function setGoing(eventId: string, on: boolean): Promise<Result & { state?: "going" | "waiting" }> {
@@ -64,16 +65,64 @@ export async function checkIn(eventId: string, by: { code: string } | { userId: 
   return { ok: true };
 }
 
-export async function sendMessage(eventId: string, body: string): Promise<Result> {
+export async function sendMessage(input: { id: string; eventId: string; body: string; replyTo: string | null }): Promise<Result> {
   const me = await getViewer();
   if (!me) return SIGN_IN;
-  await lockIfBad(me.id, body);
-  const v = chatInput.safeParse({ eventId, body });
+  if (typeof input?.body === "string") await lockIfBad(me.id, input.body);
+  const v = chatInput.safeParse(input);
   if (!v.success) return firstIssue(v.error);
   if (mustConfirm(me)) return CONFIRM;
   if (!(await allow("chat", me.id, 20, 60)) || !(await allow("chat-day", me.id, 500, 86_400))) return SLOW;
-  if (!(await chatAccess(v.data.eventId, me.id))) return fail("This chat is closed.");
-  await db.insert(messages).values({ ...v.data, userId: me.id });
+  const e = await chatAccess(v.data.eventId, me.id);
+  if (!e) return CLOSED;
+  if (v.data.replyTo && !(await messageFor(v.data.replyTo, me.id, e.id))) return fail("That message was deleted.");
+  const [sent] = await db.insert(messages).values({ ...v.data, userId: me.id }).onConflictDoNothing().returning({ id: messages.id });
+  if (sent) after(async () => { await tellChat(e, me.id); await pushUnsent(); });
+  return { ok: true };
+}
+
+/** A message this person may see, in a chat that's open to them. */
+async function messageFor(id: string, me: string, eventId?: string) {
+  const [m] = await db.select({ eventId: messages.eventId, by: messages.userId }).from(messages).where(eq(messages.id, id));
+  if (!m || (eventId && m.eventId !== eventId) || await blockedEither(me, m.by)) return null;
+  return eventId ? { host: false, eventId } : await chatAccess(m.eventId, me).then((e) => e && { host: e.host, eventId: e.id });
+}
+
+/** Adds, changes or (with null) takes back a reaction. */
+export async function react(id: string, emoji: string | null): Promise<Result> {
+  const me = await getViewer();
+  if (!me) return SIGN_IN;
+  const v = reactInput.safeParse({ id, emoji });
+  if (!v.success) return GONE_MESSAGE;
+  if (mustConfirm(me)) return CONFIRM;
+  if (!(await allow("react", me.id, 60, 60))) return SLOW;
+  if (!(await messageFor(v.data.id, me.id))) return GONE_MESSAGE;
+  if (v.data.emoji === null) await db.delete(reactions).where(and(eq(reactions.messageId, v.data.id), eq(reactions.userId, me.id)));
+  else await db.insert(reactions).values({ messageId: v.data.id, userId: me.id, emoji: v.data.emoji }).onConflictDoUpdate({ target: [reactions.messageId, reactions.userId], set: { emoji: v.data.emoji } });
+  return { ok: true };
+}
+
+/** Host only. One message at a time stays at the top. */
+export async function pinMessage(id: string, on: boolean): Promise<Result> {
+  const me = await getViewer();
+  if (!me) return SIGN_IN;
+  if (!idSchema.safeParse(id).success || typeof on !== "boolean") return GONE_MESSAGE;
+  if (!(await allow("pin", me.id, 30, 3600))) return SLOW;
+  const m = await messageFor(id, me.id);
+  if (!m?.host) return GONE_MESSAGE;
+  await db.transaction(async (tx) => {
+    await tx.update(messages).set({ pinnedAt: null }).where(and(eq(messages.eventId, m.eventId), isNotNull(messages.pinnedAt)));
+    if (on) await tx.update(messages).set({ pinnedAt: new Date() }).where(eq(messages.id, id));
+  });
+  return { ok: true };
+}
+
+export async function muteChat(eventId: string, muted: boolean): Promise<Result> {
+  const me = await getViewer();
+  if (!me) return SIGN_IN;
+  if (typeof muted !== "boolean" || !(await chatAccess(eventId, me.id))) return CLOSED;
+  if (!(await allow("mute", me.id, 30, 3600))) return SLOW;
+  await db.insert(chatReads).values({ eventId, userId: me.id, muted }).onConflictDoUpdate({ target: [chatReads.eventId, chatReads.userId], set: { muted } });
   return { ok: true };
 }
 
