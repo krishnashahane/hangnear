@@ -5,7 +5,7 @@ export default function Page() {
   return (
     <div className="narrow legal">
       <h1>Terms</h1>
-      <p>Last updated 26 December 2026.</p>
+      <p>Last updated 27 December 2026.</p>
       <h2>Posting events</h2>
       <ul>
         <li>Post only real events that you run or have permission to share.</li>
@@ -17,6 +17,9 @@ export default function Page() {
       <p>Swearing, sexual content, scams, hate, harassment, sexual services, illegal activity, anything that puts people in danger, or attempts to break or misuse the site. Using a word that isn&apos;t allowed signs you out and locks your account for 2 minutes.</p>
       <h2>Going to events</h2>
       <p>If you can&apos;t come after all, leave the list so someone on the waitlist gets your spot. Your ticket is yours alone and works once.</p>
+      <h2>Tickets</h2>
+      <p>Some hosts sell tickets on hangnear. The host runs the event and is responsible for it. Razorpay takes the payment, and hangnear keeps a small part of the price. The host is paid after the event.</p>
+      <p>You get all your money back if you leave at least a day before the start, if the host changes the event after you paid and you leave before it starts, or if the event is cancelled or taken down. If you leave later than that, the ticket isn&apos;t refunded.</p>
       <h2>Reports</h2>
       <p>Events are public as soon as they are posted, and nobody checks them first. We don&apos;t run these events or check the people behind them. If something looks wrong, use Report on the event. We can remove any event. An event reported by several people is hidden until we have looked at it. You can also block anyone.</p>
       <h2>Staying safe</h2>
