@@ -109,5 +109,6 @@
 .poll { display: grid; gap: 14px; margin-top: 18px; } .poll li { display: grid; gap: 10px; padding: 10px; border-radius: 30px; background: var(--card); } .poll li[data-lead="true"] { box-shadow: inset 0 0 0 2px var(--sun); } .poll-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 8px 6px; } .poll-row small { display: block; color: var(--soft); overflow-wrap: anywhere; }
 .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; } .tiles div { padding: 14px 16px; border-radius: 22px; background: var(--card); } .tiles dt { color: var(--soft); font-size: 14px; } .tiles dd { margin: 0; font: 700 26px var(--font-head); } .tiles small { display: block; color: var(--soft); font: 500 13px var(--font-body, inherit); }
 @media (min-width: 560px) { .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-.vote-link { margin: 14px 0; } .narrow > .shelf + .form { margin-top: 26px; }
+.vote-link { margin: 14px 0; } .narrow > .shelf + .form { margin-top: 26px; } .narrow > .hint + .form { margin-top: 20px; }
 .numbers { display: grid; gap: 10px; padding: 16px 0; } .numbers > a { text-decoration: none; } .numbers > a small { display: block; color: var(--soft); }
+.poster-pick { position: relative; justify-self: start; cursor: pointer; } .poster-pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; } .poster-pick:focus-within { outline: 3px solid var(--ink); outline-offset: 3px; } .poster-pick[data-busy="true"] { opacity: 0.7; }
