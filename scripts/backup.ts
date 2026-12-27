@@ -5,7 +5,7 @@ import { openSealed, type SealKeys, sealTo } from "../src/lib/crypto";
 
 type Run = (text: string, values?: unknown[]) => Promise<{ rows: Record<string, unknown>[] }>;
 /** Parents first, so a restore never points at something missing. Left out on purpose: sessions, reset links, counters, and the world map, which `pnpm admin world` reloads. */
-export const TABLES = ["user", "account", "photos", "events", "interests", "reports", "blocks", "friends", "follows", "going", "messages", "reactions", "chat_reads", "notices", "pushes", "memories", "ratings", "vault_keys", "mfa", "audit_log", "audit_seals", "devices", "signals", "alerts", "switches"] as const;
+export const TABLES = ["user", "account", "photos", "events", "interests", "reports", "blocks", "friends", "follows", "going", "messages", "reactions", "chat_reads", "notices", "pushes", "memories", "ratings", "polls", "poll_events", "poll_votes", "free_tonight", "event_views", "vault_keys", "mfa", "audit_log", "audit_seals", "devices", "signals", "alerts", "switches"] as const;
 type File = { version: 1; at: string; counts: Record<string, number>; digest: string; data: string };
 
 export async function backup(run: Run, to: SealKeys) {
