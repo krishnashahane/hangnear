@@ -1,5 +1,6 @@
 allowBuilds:
   esbuild: true
   sharp: true
+  tesseract.js: false # only prints a request for donations
 overrides:
   '@esbuild-kit/core-utils>esbuild': ^0.25.12
