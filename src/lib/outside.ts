@@ -92,6 +92,14 @@ export async function learnNear(p: Point) {
 
 const plain = (html: string | undefined) => (html ?? "").replace(/<[^>]*>/g, "").replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
 
+/** A Wikipedia place just as we have it, without asking Wikipedia. */
+export const storedPlace = cache(async (id: string): Promise<Place | null> => {
+  const own = placeById(id);
+  if (own || !/^w\d{1,10}$/.test(id)) return own;
+  const [s] = await db.select().from(spots).where(eq(spots.id, id));
+  return s ? toPlace(s) : null;
+});
+
 /** One Wikipedia place, with its text and the photo's author and licence filled in the first time it is opened. */
 const spotById = cache(async (id: string): Promise<Place | null> => {
   if (!/^w\d{1,10}$/.test(id)) return null;
