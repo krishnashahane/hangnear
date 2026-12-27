@@ -32,8 +32,24 @@ const PLACES = [
   { pageid: 88888, title: "Old attack", description: "2015 terrorist attack at a theatre in Paris", at: [48.863, 2.37], file: "No.jpg" },
   { pageid: 55555, title: "Tuileries Garden", description: "Public garden in Paris, France", at: [48.8635, 2.327], file: "Tuileries.jpg" },
 ];
-export const outside = (port: number) => createServer((q, r) => {
+/** A pretend Razorpay. A test "pays" a link by visiting /pretend/pay?link=, and can see what was sent at /pretend/seen?ref=. */
+type Pretend = { id: string; status: string; reference_id: string; amount: number; amount_paid: number; currency: string; payments: { payment_id: string; status: string }[] | null; sent: unknown; refunds: { amount: number; reverse_all: boolean }[] };
+const sales = new Map<string, Pretend>();
+export const outside = (port: number) => createServer(async (q, r) => {
   const u = new URL(q.url!, "http://x"), p = u.searchParams;
+  if (/^\/(v1|pretend)\//.test(u.pathname)) {
+    const json = (x: unknown, status = 200) => { r.statusCode = status; r.setHeader("content-type", "application/json"); r.end(JSON.stringify(x)); }, n = String(sales.size + 1).padStart(8, "0");
+    if (u.pathname === "/pretend/pay") { const l = sales.get(p.get("link")!)!; l.status = "paid"; l.amount_paid = Number(p.get("amount") ?? l.amount); l.payments = [{ payment_id: l.id.replace("plink", "pay"), status: "captured" }]; return json({}); }
+    if (u.pathname === "/pretend/seen") return json([...sales.values()].find((l) => l.reference_id === p.get("ref")) ?? null);
+    if (q.headers.authorization !== `Basic ${Buffer.from("rzp_test_madeup:made-up-for-tests").toString("base64")}`) return json({}, 401);
+    let body = ""; for await (const c of q) body += c;
+    const sent = body ? JSON.parse(body) : {}, [, , kind, id, what] = u.pathname.split("/");
+    if (kind === "payment_links" && !id) { const l: Pretend = { id: `plink_${n}`, status: "created", reference_id: sent.reference_id, amount: sent.amount, amount_paid: 0, currency: "INR", payments: null, sent, refunds: [] }; sales.set(l.id, l); return json({ ...l, short_url: `https://rzp.io/i/${l.id}` }); }
+    const l = sales.get(id!.replace("pay_", "plink_"));
+    if (!l) return json({}, 400);
+    if (what === "refund") { l.refunds.push(sent); return json({}); }
+    return json(kind === "payments" ? { amount: l.amount_paid, amount_refunded: l.refunds.reduce((a, x) => a + x.amount, 0) } : l);
+  }
   if (u.pathname === "/mail") { r.setHeader("content-type", "application/json"); r.end(JSON.stringify(post.filter((m) => m.to === p.get("to")).map((m) => m.text))); return; }
   const send = (x: unknown) => { r.setHeader("content-type", "application/json"); r.end(JSON.stringify(x)); };
   if (u.pathname === "/api/") {
