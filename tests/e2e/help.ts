@@ -37,6 +37,8 @@ export async function visitor(browser: Browser) {
   await context.route((u) => u.origin === "http://localhost:3000" && u.pathname !== "/api/photos", (r) => (r.request().method() === "POST" ? r.continue({ headers: { ...r.request().headers(), "x-forwarded-for": from } }) : r.continue()));
   // Wikipedia's photos are swapped for a small local one.
   await context.route(/^https:\/\/(upload|thumb)\.wikimedia\.org\//, async (r) => r.fulfill({ contentType: "image/jpeg", body: await photo() }));
+  // Satellite photos come from a stand-in, so tests never use up the real allowance.
+  await context.route("https://ibasemaps-api.arcgis.com/**", async (r) => r.fulfill({ contentType: "image/jpeg", headers: { "access-control-allow-origin": "*" }, body: await photo() }));
   const page = await context.newPage();
   const problems: string[] = [];
   const safari = browser.browserType().name() === "webkit";
