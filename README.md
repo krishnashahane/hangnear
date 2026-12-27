@@ -14,7 +14,7 @@ Things to do around you, on a calendar and a map, in any country, city, town or 
 - Photo memories and ratings from people who were there, and a badge for checked hosts
 - Trip planning by city and dates, and weekend picks based on what you like
 - Email confirmation and password reset, once a mail account is connected
-- You need a free account to look around
+- Anyone can open event, place and city pages; joining, posting, chat and everything else needs a free account
 - Any member can post an event and it is public straight away; members can report one, several reports hide it, and the owner decides
 - Swear words, sexual words and slurs can't be posted, and using one locks the account for two minutes
 - About 238,000 cities and towns, searchable in any alphabet, plus street search and a map you can tap anywhere
