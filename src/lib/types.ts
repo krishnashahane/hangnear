@@ -37,5 +37,7 @@ export type Notice = { id: string; title: string; body: string; href: string; at
 export type Memory = { id: string; url: string; thumb: string; by: Person; mine: boolean };
 export type Review = { id: string; stars: number; body: string; by: string; at: string };
 export type Score = { average: number; count: number };
-export type ChatLine = { id: string; body: string; at: string; person: Person; mine: boolean };
+export type ChatLine = { id: string; body: string; at: string; person: Person; mine: boolean; reply: { id: string; name: string; body: string } | null; reactions: { emoji: string; n: number; mine: boolean }[] };
+/** Part of a chat, oldest first. `more` says older messages exist. */
+export type ChatPage = { lines: ChatLine[]; more: boolean; pinned: { id: string; name: string; body: string } | null; people: number };
 export type Point = { lat: number; lng: number };
