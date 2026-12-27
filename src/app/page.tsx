@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { preload } from "react-dom";
 import { Mark } from "@/components/icons";
 import { Phones } from "@/components/phones";
 import { PLACES } from "@/lib/places";
@@ -12,6 +13,8 @@ export const metadata = { alternates: { canonical: "/" } };
 export default async function Home({ searchParams }: { searchParams: Promise<{ bye?: string }> }) {
   const t = await getT();
   const { bye } = await searchParams;
+  // The largest picture here. It sits in the stylesheet, so without this the browser finds it late.
+  preload("/landing-map.webp", { as: "image", fetchPriority: "high" });
   return (
     <div className="landing">
       <main id="main" tabIndex={-1}>
