@@ -8,9 +8,10 @@ import { dayOf } from "@/lib/time";
 import type { Span } from "@/lib/search";
 import type { CategoryId, Area, EventItem, Follow, Place, Point } from "@/lib/types";
 import { attempt } from "@/lib/online";
+import type { Want } from "./join";
 import { useT } from "@/i18n/client";
 
-export type Pin = { key: string; title: string; sub: string; href: string; thumb: string; lat: number; lng: number; place?: boolean };
+export type Pin = { key: string; title: string; sub: string; href: string; thumb: string; lat: number; lng: number; place?: boolean; /** From the map's own data, with an icon in place of a photo. */ plain?: boolean };
 export type Me = { id: string; name: string; owner: boolean; waiting: number; asks: number; unread: number } | null;
 type Data = { area: Area; fresh: boolean; events: EventItem[]; places: Place[]; saved: string[]; follows: Follow[]; withFriends: Record<string, string[]>; me: Me; today: string; now: number };
 
@@ -22,6 +23,10 @@ type Store = Omit<Data, "saved"> & {
   pins: Pin[]; setPins: (p: Pin[]) => void; hot: string | null; setHot: (k: string | null) => void;
   picked: string[] | null; setPicked: (keys: string[] | null) => void;
   say: (message: string) => void;
+  /** Asks a guest to sign up first, and what for. */
+  wanted: Want | null; need: (w: Want | null) => void;
+  /** What someone was about to do before they signed up, for the page that can carry on with it. */
+  resume: Want | null; setResume: (w: Want | null) => void;
 };
 
 const Ctx = createContext<Store | null>(null);
@@ -45,6 +50,8 @@ export function StoreProvider({ data, children }: { data: Data; children: React.
   const [pins, setPins] = useState<Pin[]>([]);
   const [hot, setHot] = useState<string | null>(null);
   const [picked, setPicked] = useState<string[] | null>(null);
+  const [wanted, need] = useState<Want | null>(null);
+  const [resume, setResume] = useState<Want | null>(null);
   const [note, setNote] = useState<{ text: string; n: number } | null>(null);
 
   const say = useCallback((text: string) => setNote((p) => ({ text, n: (p?.n ?? 0) + 1 })), []);
@@ -80,7 +87,7 @@ export function StoreProvider({ data, children }: { data: Data; children: React.
       ...data, ...(learned && { places: learned, fresh: true }),
       isSaved: (id) => set.has(id),
       toggle: ({ id }) => {
-        if (!data.me) { router.push(`/signin?next=${encodeURIComponent(`/e/${id}`)}`); return; }
+        if (!data.me) { need({ do: "save", id }); return; }
         const on = !set.has(id);
         start(async () => {
           flip({ id, on });
@@ -101,15 +108,15 @@ export function StoreProvider({ data, children }: { data: Data; children: React.
       away: (p) => (here ? km(here, p) : null),
       categories, pick: (c) => setCategories((x) => (x.includes(c) ? x.filter((y) => y !== c) : [...x, c])),
       span, setSpan, free, setFree, clear: () => { setCategories([]); setSpan("any"); setFree(false); },
-      pins, setPins, hot, setHot, picked, setPicked, say,
+      pins, setPins, hot, setHot, picked, setPicked, say, wanted, need, resume, setResume,
     };
-  }, [data, learned, saved, here, locating, categories, span, free, pins, hot, picked, flip, router, say, t]);
+  }, [data, learned, saved, here, locating, categories, span, free, pins, hot, picked, wanted, resume, flip, say, t]);
 
   return <Ctx value={store}>{children}{note && <div key={note.n} className="toast" role="status">{note.text}</div>}</Ctx>;
 }
 
 export const eventPin = (e: EventItem, sub: string): Pin => ({ key: e.id, title: e.title, sub, href: `/e/${e.id}`, thumb: e.thumb, lat: e.lat, lng: e.lng });
-export const placePin = (p: Place): Pin => ({ key: p.id, title: p.name, sub: p.kind, href: `/p/${p.id}`, thumb: p.thumb, lat: p.lat, lng: p.lng, place: true });
+export const placePin = (p: Place): Pin => ({ key: p.id, title: p.name, sub: p.kind, href: `/p/${p.id}`, thumb: p.thumb, lat: p.lat, lng: p.lng, place: true, plain: !!p.osm });
 
 /** Puts a page's items on the map beside it. */
 export function useMapPins(pins: Pin[]) {
