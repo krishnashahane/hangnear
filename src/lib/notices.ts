@@ -3,6 +3,7 @@ import { and, count, desc, eq, gt, isNull, lt, ne, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { chatReads, events, follows, going, interests, notices, user } from "@/db/schema";
 import { clearOldChats } from "./chat";
+import { asksByNotice } from "./down";
 import { allow } from "./limit";
 import { notBlocked } from "./people";
 import { pushUnsent } from "./push";
@@ -67,7 +68,8 @@ export async function tick() {
 
 export async function myNotices(me: string): Promise<Notice[]> {
   const rows = await db.select().from(notices).where(eq(notices.userId, me)).orderBy(desc(notices.createdAt)).limit(60);
-  return rows.map((n) => ({ id: n.id, title: n.title, body: n.body, href: n.href, at: n.createdAt.toISOString(), unread: !n.readAt }));
+  const asks = await asksByNotice(me, rows.map((n) => n.key));
+  return rows.map((n) => ({ id: n.id, title: n.title, body: n.body, href: n.href, at: n.createdAt.toISOString(), unread: !n.readAt, ...(asks.has(n.key) && { ask: asks.get(n.key) }) }));
 }
 export async function unread(me: string) {
   const [r] = await db.select({ n: count() }).from(notices).where(and(eq(notices.userId, me), isNull(notices.readAt)));
