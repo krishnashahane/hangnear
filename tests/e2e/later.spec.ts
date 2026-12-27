@@ -35,10 +35,9 @@ test("reminders, changes and cancellations reach people once", async ({ browser 
   await sql("update events set starts_at = now() + interval '3 days', ends_at = now() + interval '4 days' where id = $1", [e.id]);
   const p = host.page;
   await p.goto(`/post/${e.id}`);
-  await p.getByRole("button", { name: "Next" }).click();
   const start = await p.getByLabel("Starts").inputValue();
   await p.getByLabel("Starts").fill(start.replace(/T.*/, "T07:00"));
-  for (let i = 0; i < 3; i++) await p.getByRole("button", { name: "Next" }).click();
+  await p.getByRole("button", { name: "Next" }).click();
   await p.getByRole("button", { name: "Save changes" }).click();
   await p.waitForURL(`**/e/${e.id}`);
   await expect.poll(() => titles(G.id)).toContain(`${title} has changed`);
