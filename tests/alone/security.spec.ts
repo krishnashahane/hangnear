@@ -155,7 +155,9 @@ test("pausing stops everyone but the owner; the breach button ends sessions and 
   await o.page.getByRole("button", { name: "Sign everyone out" }).click();
   await expect.poll(key).not.toBe(before);
   await expect.poll(async () => (await sql("select 1 from session where user_id <> $1", [owner.id])).length).toBe(0);
-  expect((await sql<{ secret: string }>("select secret from mfa where user_id = $1", [member.id]))[0]!.secret).toContain(await key());
+  // The new key is saved first, then each secret is moved to it.
+  const now = await key();
+  await expect.poll(async () => (await sql<{ secret: string }>("select secret from mfa where user_id = $1", [member.id]))[0]!.secret).toContain(now);
   await n.page.waitForTimeout(5100);
   await again(member.id);
   await signIn(n.page, member.email, appCode(secret)); // still opens under the new key
