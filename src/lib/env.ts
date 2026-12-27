@@ -8,6 +8,8 @@ export const SITE = process.env.SITE_URL
 
 /** Outside services, swappable for a self-hosted or paid copy, and for stand-ins in tests. */
 export const WIKI = process.env.WIKI_URL ?? "https://en.wikipedia.org/w/api.php";
+/** Where the map's own data is listed. Pubs, bars and monuments are read from it. */
+export const TILES = (local && process.env.TILES_URL) || "https://tiles.openfreemap.org/planet";
 export const GEOCODER = process.env.GEOCODER_URL ?? "https://photon.komoot.io";
 
 export function secret() {
