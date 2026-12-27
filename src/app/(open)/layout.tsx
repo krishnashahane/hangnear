@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Mark } from "@/components/icons";
 
-/** The only pages anyone can open without an account. No app menu, no events. */
+/** Signing in, policies and credits. No app menu, no events. */
 export default function OpenLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="open">
