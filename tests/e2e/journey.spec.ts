@@ -10,9 +10,9 @@ test("post, discover, save, share and leave", async ({ browser }) => {
   expect(event.status).toBe("approved");
   await expect(host.page.getByText("Everyone can see it now")).toBeVisible();
 
-  // Without an account, the shared link opens the public page, which doesn't say who posted it.
+  // Without an account, the shared link opens the event, which doesn't say who posted it.
   await guest.page.goto(`/e/${event.id}`);
-  await expect(guest.page).toHaveURL(/\/events\/kite-meet-/);
+  await expect(guest.page).toHaveURL(new RegExp(`/e/${event.id}$`));
   await expect(guest.page.getByRole("heading", { level: 1 })).toHaveText(title);
   await expect(guest.page.getByText("Host Person")).toHaveCount(0);
   await join(guest.page, "Guest Person");
@@ -165,27 +165,24 @@ test("a tap made before the page has finished waking up still counts", async ({ 
   await expect(page.getByRole("dialog")).toBeVisible({ timeout: 15_000 });
 });
 
-test("without an account, the app itself stays shut", async ({ browser }) => {
+test("without an account, everything personal stays shut", async ({ browser }) => {
   const { page, problems } = await visitor(browser);
-  await page.goto("/");
-  await page.getByRole("link", { name: "Open hangnear" }).click();
-  await expect(page).toHaveURL(/\/signin/);
-  await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0);
-  for (const u of ["/calendar", "/map", "/explore", "/search?q=museum", "/world", "/friends", "/notices", "/trip", "/security", `/u/${randomUUID()}`, `/e/${randomUUID()}/chat`, `/e/${randomUUID()}/guests`, `/post/${randomUUID()}`, "/post", "/account", "/reports", "/nothing/here"]) {
+  for (const u of ["/friends", "/notices", "/account", "/vote", "/your-events", "/security", `/u/${randomUUID()}`, `/e/${randomUUID()}/chat`, `/e/${randomUUID()}/guests`, `/post/${randomUUID()}`, "/post", "/account", "/reports"]) {
     const r = await page.request.get(u, { maxRedirects: 0 });
     expect(r.status(), u).toBe(307);
     expect(r.headers().location, u).toContain("/signin?next=");
     const inside = await page.request.get(u, { maxRedirects: 0, headers: { RSC: "1" } });
     expect(await inside.text(), u).not.toMatch(/Shaniwar|startsAt/);
   }
+  expect((await page.request.get("/nothing/here")).status()).toBe(404);
   // Signing up goes back to the page they asked for.
-  await page.goto("/search?q=museum");
+  await page.goto("/friends");
   await page.getByRole("link", { name: "Create an account" }).click();
   await page.getByLabel("Name").fill("New Person");
   await page.getByLabel("Email").fill(`t-${randomUUID()}@test.invalid`);
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
-  await page.waitForURL("**/search?q=museum");
+  await page.waitForURL("**/friends");
   expect(problems).toEqual([]);
 });
 
@@ -258,7 +255,7 @@ test("a bad word stops the post, signs out and locks the account for two minutes
   await page.getByRole("button", { name: "Community" }).click();
   await page.getByRole("button", { name: "Next" }).click();
   await locked("n*des");
-  await other.page.goto("/calendar"); await expect(other.page).toHaveURL(/signin/); // other devices too
+  await other.page.goto("/account"); await expect(other.page).toHaveURL(/signin/); // other devices too
   await signIn(page);
   await expect(page.getByText(/Try again in \d+ seconds/)).toBeVisible();
   await waitOver();
@@ -335,7 +332,7 @@ test("the map has a pin for every listed place, all in view", async ({ browser }
   if (page.viewportSize()!.width < 900) await page.getByRole("button", { name: "Show list" }).click();
   const listed = await page.locator('.cards:visible a[href^="/p/"]').evaluateAll((a) => [...new Set(a.map((x) => x.getAttribute("href")!.slice(3)))].sort());
   expect(listed.length).toBeGreaterThan(5);
-  const pins = () => page.locator(".pin.place").evaluateAll((a) => a.map((x) => (x as HTMLElement).dataset.keys!).sort());
+  const pins = () => page.locator(".pin.place").evaluateAll((a) => a.flatMap((x) => (x as HTMLElement).dataset.keys!.split(" ")).filter((k) => !/^[0-9a-f-]{36}$/.test(k)).sort()); // pubs close together share a pin
   await expect.poll(pins).toEqual(listed);
   const map = (await page.locator(".map-box").boundingBox())!;
   await expect.poll(async () => (await page.locator(".pin.place .stack").evaluateAll((a) => a.map((x) => { const r = x.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; })))
