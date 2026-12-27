@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useEffectEvent, useRef, useState, useTransition } from "react";
 import { CATEGORIES } from "@/lib/catalog";
 import { checkWords, saveEvent } from "@/lib/event-actions";
 import { price as money } from "@/lib/money";
 import { sendPhoto } from "@/lib/send-photo";
 import { notAllowed } from "@/lib/validate";
 import { addDays, dayOf, fromLocal, type Repeat, repeats, shiftLocal, shortDay, whenRange } from "@/lib/time";
+import type { Pin } from "@/lib/match";
 import type { Area, CategoryId, Place, Point } from "@/lib/types";
 import { describeSpot } from "@/lib/world-actions";
 import { CategoryIcon, Icon } from "./icons";
@@ -50,6 +51,30 @@ export function PostForm({ id, start, at, place }: { id: string | null; start?: 
     const a = await describeSpot({ lat: p.lat, lng: p.lng }).catch(() => null);
     if (a && n === latest.current) setD((x) => ({ ...x, ...townOf(a) }));
   };
+  // The pin follows the venue and address as they are typed, until someone places it by hand.
+  const [byHand, setByHand] = useState(!!start || !!at);
+  const [pin, setPin] = useState<{ state: "looking" | "none" | "busy" } | ({ state: "found" } & Pin) | null>(null);
+  const asked = useRef("");
+  const locate = async (venue: string, address: string) => {
+    const typed = `${venue.trim()}\n${address.trim()}`;
+    if (typed === asked.current || (address.trim().length < 3 && venue.trim().length < 4)) return;
+    asked.current = typed;
+    setPin({ state: "looking" });
+    try {
+      const r = await fetch(`/api/areas?${new URLSearchParams({ pin: "1", venue: venue.trim(), address: address.trim(), lat: String(area.lat), lng: String(area.lng) })}`, { signal: AbortSignal.timeout(9000) });
+      const j = await r.json() as { pin?: Pin | null };
+      if (asked.current !== typed) return; // something newer was typed, or the pin was placed by hand
+      if (!r.ok) { asked.current = ""; setPin({ state: "busy" }); return; }
+      if (!j.pin) { setPin({ state: "none" }); return; }
+      const { lat, lng } = j.pin;
+      setPin({ state: "found", ...j.pin });
+      setD((x) => ({ ...x, lat, lng }));
+      await settle({ lat, lng });
+    } catch { if (asked.current === typed) { asked.current = ""; setPin({ state: "busy" }); } }
+  };
+  const placed = (p: Point) => { asked.current = "by hand"; setByHand(true); setPin(null); setD((x) => ({ ...x, lat: p.lat, lng: p.lng })); setBad(null); void settle(p); };
+  const typed = useEffectEvent(() => { if (!byHand && !d.placeId) void locate(d.venue, d.address); });
+  useEffect(() => { const wait = setTimeout(typed, 800); return () => clearTimeout(wait); }, [d.venue, d.address, d.placeId]);
   const [bad, setBad] = useState<{ field: string; error: string } | null>(null);
   const [more, setMore] = useState(!!start && (start.price !== "0" || !!start.spots || !!start.link));
   const fail = (b: { field: string; error: string }) => { setBad(b); if (EXTRA.includes(b.field)) setMore(true); };
@@ -83,7 +108,7 @@ export function PostForm({ id, start, at, place }: { id: string | null; start?: 
     if (n === 0) {
       if (d.title.trim().length < 4) return { field: "title", error: t("Title needs at least 4 characters") };
       if (!d.category) return { field: "category", error: t("Choose a category") };
-      if (!d.startsAt || fromLocal(d.startsAt, d.tz).getTime() < Date.now()) return { field: "startsAt", error: t("Choose a start time in the future") };
+      if (!d.startsAt || fromLocal(d.startsAt, d.tz) < new Date()) return { field: "startsAt", error: t("Choose a start time in the future") };
       if (!d.endsAt || d.endsAt <= d.startsAt) return { field: "endsAt", error: t("The end must be after the start") };
       if (!d.placeId && d.venue.trim().length < 2) return { field: "venue", error: t("Venue is needed") };
       if (!d.placeId && d.address.trim().length < 4) return { field: "address", error: t("Address needs at least 4 characters") };
@@ -99,7 +124,12 @@ export function PostForm({ id, start, at, place }: { id: string | null; start?: 
   };
   const next = () => {
     const b = check(step);
-    if (!b) { setBad(null); return step === 0 ? jump(1) : submit(); }
+    if (!b) {
+      setBad(null);
+      if (step === 1) return submit();
+      if (!byHand && !d.placeId) void locate(d.venue, d.address); // typed a moment ago, so not looked up yet
+      return jump(1);
+    }
     fail(b);
     const text = d[b.field as "title"];
     if (typeof text === "string" && notAllowed(text)) go(async () => { await attempt(checkWords(text)); }); // signs out and locks for two minutes
@@ -139,12 +169,21 @@ export function PostForm({ id, start, at, place }: { id: string | null; start?: 
               set({ startsAt: v, endsAt: shifted });
             }} />}</Field>
             <Field label={t("Ends")} name="endsAt" error={err("endsAt")}>{(p) => <input {...p} type="datetime-local" value={d.endsAt} min={d.startsAt} onChange={(e) => set({ endsAt: e.target.value })} />}</Field>
-            <Field label={t("Place")} name="placeId">{(p) => <select {...p} value={d.placeId ?? ""} onChange={(e) => { const x = known.find((y) => y.id === e.target.value); if (x) { set({ placeId: x.id, venue: x.name, address: x.area || d.town, lat: x.lat, lng: x.lng }); settle(x); } else set({ placeId: null, venue: "", address: "" }); }}><option value="">{t("Somewhere else")}</option>{known.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>}</Field>
+            <Field label={t("Place")} name="placeId">{(p) => <select {...p} value={d.placeId ?? ""} onChange={(e) => { const x = known.find((y) => y.id === e.target.value); if (x) { set({ placeId: x.id, venue: x.name, address: x.area || d.town, lat: x.lat, lng: x.lng }); settle(x); } else { set({ placeId: null, venue: "", address: "" }); setByHand(false); setPin(null); asked.current = ""; } }}><option value="">{t("Somewhere else")}</option>{known.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>}</Field>
             {!d.placeId && <>
-              <StreetPicker onPick={(a) => { set({ lat: a.lat, lng: a.lng, venue: d.venue || a.name, address: [a.name, a.sub].filter(Boolean).join(", ").slice(0, 160) }); void settle(a); }} />
+              <StreetPicker onPick={(a) => { placed(a); set({ venue: d.venue || a.name, address: [a.name, a.sub].filter(Boolean).join(", ").slice(0, 160) }); }} />
               <Field label={t("Venue name")} name="venue" error={err("venue")}>{(p) => <input {...p} value={d.venue} maxLength={80} onChange={(e) => set({ venue: e.target.value })} />}</Field>
               <Field label={t("Address")} name="address" error={err("address")} hint={t("Please don't post a private home address. Everyone can see this.")}>{(p) => <input {...p} value={d.address} maxLength={160} onChange={(e) => set({ address: e.target.value })} />}</Field>
-              <div><p className="legend">{t("Drag the map so the pin is on the spot")}</p>{err("lat") && <p className="error">{err("lat")}</p>}<MiniMap at={d} onPick={(p) => { set(p); void settle(p); }} label={t("Choose the spot. Drag, or use the arrow keys.")} /></div>
+              <div>
+                <p className="legend">{t("Drag or tap the map to put the pin on the exact spot")}</p>{err("lat") && <p className="error">{err("lat")}</p>}
+                <p className="hint pin-says" role="status">{byHand ? t("The pin stays where you put it.") : !pin ? t("Type a venue or address above and the pin moves there.")
+                  : pin.state !== "found" ? (pin.state === "looking" ? t("Finding it on the map…") : pin.state === "none" ? t("We couldn't find that address. Drag the map to the spot.") : t("The address search is busy. Drag the map to the spot."))
+                  : pin.how === "venue" ? t("Found {0}. Check that the pin is on the right spot.", [pin.name, pin.sub].filter(Boolean).join(", "))
+                  : pin.how === "address" ? t("The pin is at {0}. Drag the map if the entrance is somewhere else.", [pin.name, pin.sub].filter(Boolean).join(", "))
+                  : d.venue.trim() ? t("We know {0} but not “{1}” itself. Drag the map to the exact spot.", pin.name, d.venue.trim()) : t("The pin is in {0}. Drag the map to the exact spot.", pin.name)}</p>
+                {byHand && (d.address.trim().length > 2 || d.venue.trim().length > 3) && <button type="button" className="link" onClick={() => { setByHand(false); asked.current = ""; void locate(d.venue, d.address); }}>{t("Move the pin to the address")}</button>}
+                <MiniMap at={d} zoom={pin?.state === "found" ? (pin.how === "area" ? 15 : 17) : start || at ? 16 : 14.5} onPick={placed} label={t("Choose the spot. Drag, or use the arrow keys.")} />
+              </div>
             </>}
             <p className="hint" role="status">{t("In {0}. Times and prices are local there.", d.town)}</p>
           </>}
@@ -174,6 +213,7 @@ export function PostForm({ id, start, at, place }: { id: string | null; start?: 
               </div>
             </details>
           </>}
+          {step === 1 && !d.placeId && !byHand && pin && !(pin.state === "found" && pin.how !== "area") && <p className="hint" role="status">{t("The pin may not be on the exact spot. Go back to check it on the map.")}</p>}
           {step === 1 && <p>{t("Anyone on the internet can see this as soon as you post it, and search engines can list it. You can change or delete it any time.")} <Link className="link" href="/terms">{t("What's allowed")}</Link></p>}
           {bad && !["title", "category", "details", "price", "spots", "link", "repeat", "startsAt", "endsAt", "venue", "address", "lat", "photoId"].includes(bad.field) && <p className="error" role="alert">{t.known(bad.error)}</p>}
           <div className="pair">
