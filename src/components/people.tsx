@@ -9,6 +9,7 @@ import { setModerator } from "@/lib/security-actions";
 import type { EventItem, Follow, FollowKind, Person, Result, Review, Score, Tie } from "@/lib/types";
 import { Reviews, Stars } from "./after-event";
 import { Empty, EventCard } from "./cards";
+import { MuteButton } from "./down";
 import { Icon } from "./icons";
 import { eventPin, useMapPins, useStore } from "./store";
 import { FreeTonight } from "./together";
@@ -19,7 +20,7 @@ import { useT } from "@/i18n/client";
 export const Verified = () => { const t = useT(); return <span className="verified"><Icon name="shield" size={17} /><span className="sr">{t("(checked host)")}</span></span>; };
 
 /** Runs a change and says what happened. */
-function useDo() {
+export function useDo() {
   const t = useT();
   const { say } = useStore();
   const [busy, start] = useTransition();
@@ -31,10 +32,10 @@ function useDo() {
 
 export function FollowButton({ kind, target }: { kind: FollowKind; target: string }) {
   const t = useT();
-  const { follows } = useStore();
+  const { follows, me, need } = useStore();
   const { busy, act } = useDo();
   const on = follows.some((f) => f.kind === kind && f.target === target);
-  return <button type="button" className={`btn small ${on ? "light" : ""}`} aria-pressed={on} disabled={busy} onClick={() => act(() => setFollow(kind, target, !on))}>{on ? t("Following") : t("Follow")}</button>;
+  return <button type="button" className={`btn small ${on ? "light" : ""}`} aria-pressed={on} disabled={busy} onClick={() => (me ? act(() => setFollow(kind, target, !on)) : need({ do: "follow", kind, target }))}>{on ? t("Following") : t("Follow")}</button>;
 }
 
 export function BlockDialog({ open, onClose, id, name }: { open: boolean; onClose: () => void; id: string; name: string }) {
@@ -63,7 +64,7 @@ export function PersonRow({ person: p, note, children }: { person: Person; note?
   return <li className="row-card"><Face name={p.name} /><span><Link href={`/u/${p.id}`}><b>{p.name}{p.verified && <Verified />}</b></Link>{note && <small>{note}</small>}</span>{children}</li>;
 }
 
-export function ProfileView({ person: p, tie, events, self, score, reviews }: { person: Person; tie: Tie; events: EventItem[]; self: boolean; score: Score | null; reviews: Review[] }) {
+export function ProfileView({ person: p, tie, events, self, muted, score, reviews }: { muted: boolean; person: Person; tie: Tie; events: EventItem[]; self: boolean; score: Score | null; reviews: Review[] }) {
   const t = useT();
   const { me, now } = useStore();
   const { busy, act } = useDo();
@@ -72,7 +73,7 @@ export function ProfileView({ person: p, tie, events, self, score, reviews }: { 
   return (
     <div className="narrow">
       <header className="you"><span className="face" aria-hidden="true">{[...p.name][0]?.toUpperCase()}</span><div><h1>{p.name}{p.verified && <Verified />}</h1><p className="hint">{self ? t("This is how others see you") : tie === "friends" ? t("You're friends") : tie === "asks" ? t("Wants to be friends") : p.verified ? t("Checked by hangnear") : t("On hangnear")}</p>{score && <p className="hint"><Stars score={score} /></p>}</div></header>
-      {!self && <div className="wrap"><FriendButtons id={p.id} tie={tie} /><FollowButton kind="host" target={p.id} /><button type="button" className="btn small light" onClick={() => setBlocking(true)}>{t("Block")}</button>
+      {!self && <div className="wrap"><FriendButtons id={p.id} tie={tie} /><FollowButton kind="host" target={p.id} />{(tie === "friends" || muted) && <MuteButton id={p.id} name={p.name} muted={muted} />}<button type="button" className="btn small light" onClick={() => setBlocking(true)}>{t("Block")}</button>
         {me?.owner && <button type="button" className="btn small light" disabled={busy} onClick={() => act(() => setVerified(p.id, !p.verified), p.verified ? t("Badge removed") : t("Marked as checked"))}>{p.verified ? t("Remove badge") : t("Mark as checked host")}</button>}
         {me?.owner && <><button type="button" className="btn small light" disabled={busy} onClick={() => act(() => setModerator(p.id, true), t("They can now handle reports"))}>{t("Make moderator")}</button><button type="button" className="btn small light" disabled={busy} onClick={() => act(() => setModerator(p.id, false), t("They're an ordinary member now"))}>{t("Remove moderator")}</button></>}</div>}
       <section className="shelf"><div className="shelf-head"><h2>{t("Coming up")}</h2></div>
