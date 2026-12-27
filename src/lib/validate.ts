@@ -53,6 +53,7 @@ export const eventInput = z.object({
   price: z.number("Enter a price").int("Use a whole number").min(0).max(100_000_000, "That price is too high"),
   link,
   photoId: z.uuid("Add a photo"),
+  ticketed: z.boolean().default(false),
   spots: z.number("Use a whole number").int("Use a whole number").min(1, "At least 1 person has to be able to come").max(100_000, "That's more than we can handle").nullable(),
   repeat: z.object({ every: z.enum(["week", "fortnight", "month"]), times: z.number().int().min(2).max(12) }).nullable(),
 }).refine((v) => v.endsAt > v.startsAt, { path: ["endsAt"], message: "The end must be after the start" });
