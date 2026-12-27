@@ -280,3 +280,27 @@ test("a bad word stops the post, signs out and locks the account for two minutes
   await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
   await locked("sexy");
 });
+
+test("the map shows photos from above, folds its credit away, and copes when photos stop", async ({ browser }) => {
+  const { page, context, problems } = await visitor(browser);
+  await join(page);
+  const asked: string[] = [];
+  page.on("request", (r) => { if (r.url().includes("ibasemaps-api")) asked.push(r.url()); });
+  await page.goto("/map");
+  const box = page.locator(".map-box");
+  await expect(box).toHaveAttribute("data-drawn", "true", { timeout: 45_000 });
+  await expect(box).toHaveAttribute("data-photo", "true");
+  expect(asked[0]).toMatch(/World_Imagery\/MapServer\/tile\/\d+\/\d+\/\d+\?blankTile=false&token=/);
+  // The credit shows first, then only its button stays, and it still opens.
+  const credit = page.locator(".maplibregl-ctrl-attrib-inner");
+  await expect(credit).toBeHidden({ timeout: 10_000 });
+  await page.locator(".maplibregl-ctrl-attrib-button").click();
+  await expect(credit).toContainText("OpenStreetMap");
+  await expect(credit).toContainText("Esri");
+  expect(problems).toEqual([]);
+  // A used-up or withdrawn key: the drawn map takes over by itself.
+  await context.route("https://ibasemaps-api.arcgis.com/**", (r) => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: '{"error":{"code":498,"message":"Token Invalid."}}' }));
+  await page.reload();
+  await expect(box).toHaveAttribute("data-photo", "false", { timeout: 30_000 });
+  await expect(box).toHaveAttribute("data-drawn", "true", { timeout: 45_000 });
+});
