@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const title = `${p.name}${city && !p.name.includes(city.name) ? `, ${city.name}` : ""}: ${p.kind.toLowerCase()} and events`, url = placePath(p);
   const about = p.about || `${p.name}: ${p.kind}${city ? ` in ${city.name}, ${city.country}` : ""}.`, description = about.length > 158 ? `${about.slice(0, 157).replace(/\s+\S*$/, "")}…` : about;
   // Text that is only Wikipedia's adds nothing to a search, until something is on there.
-  return { title, description, alternates: { canonical: url }, ...(p.article && !events.length && { robots: { index: false } }), openGraph: { siteName: "hangnear", type: "website", url, title, description, images: [{ url: p.image, alt: p.name }] }, twitter: { card: "summary_large_image", title, description, images: [p.image] } };
+  return { title, description, alternates: { canonical: url }, ...((p.osm || p.article) && !events.length && { robots: { index: false } }), openGraph: { siteName: "hangnear", type: "website", url, title, description, images: [{ url: p.image, alt: p.name }] }, twitter: { card: "summary_large_image", title, description, images: [p.image] } };
 }
 
 export default async function Page({ params }: Props) {
@@ -37,6 +37,7 @@ export default async function Page({ params }: Props) {
       </div>
       {p.about && <><h2>{t("About")}</h2><p className="prose">{p.about}</p></>}
       {p.article && <p className="hint">{t.rich("Text from {0}, {1}.", <a className="link" href={p.article} target="_blank" rel="noopener noreferrer">Wikipedia</a>, <a className="link" href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer license">CC BY-SA 4.0</a>)}</p>}
+      {p.osm && <p className="hint">{t.rich("This place is on the map thanks to {0}. If something is wrong, anyone can correct it there.", <a className="link" href={p.osm} target="_blank" rel="noopener noreferrer">OpenStreetMap</a>)}</p>}
       {p.credit && <p className="hint">{t("Photo:")} <a className="link" href={p.credit.source} target="_blank" rel="noopener noreferrer">{p.credit.author}</a>, {p.credit.licenseUrl ? <a className="link" href={p.credit.licenseUrl} target="_blank" rel="noopener noreferrer license">{p.credit.license}</a> : p.credit.license}, {t("resized.")}</p>}
       <h2>{t("Coming up")}</h2>
       {events.length ? <GuestEvents events={events} /> : <><p className="hint">{t("Nothing posted here yet")}</p><Link className="btn small sun" href={`/signin?next=${encodeURIComponent(`/post?place=${p.id}`)}`} prefetch={false}>{t("Post event")}</Link></>}
