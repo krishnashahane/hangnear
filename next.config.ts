@@ -1,11 +1,13 @@
 import type { NextConfig } from "next";
 
+const READER = "tesseract.js,tesseract.js-core,bmp-js,is-url,node-fetch,regenerator-runtime,wasm-feature-detect,zlibjs,whatwg-url,tr46,webidl-conversions";
 const config: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
   serverExternalPackages: ["@node-rs/argon2", "tesseract.js"], // compiled programs, loaded as they are
-  // The poster reader opens these files by name while running, so they have to travel with it.
-  outputFileTracingIncludes: { "/api/poster": ["./node_modules/@tesseract.js-data/eng/4.0.0_best_int/*", ...["tesseract.js", "tesseract.js-core", "bmp-js", "is-url", "node-fetch", "regenerator-runtime", "wasm-feature-detect", "zlibjs", "whatwg-url", "tr46", "webidl-conversions"].map((n) => `./node_modules/.pnpm/${n}@*/node_modules/${n}/**/*.{js,json,wasm}`)] },
+  // The poster reader opens these files by name while running, so they have to travel with it. Packages find each other
+  // through links that aren't packed, so each one is also listed under the packages that use it.
+  outputFileTracingIncludes: { "/api/poster": ["./node_modules/@tesseract.js-data/eng/4.0.0_best_int/*", `./node_modules/.pnpm/{${READER}}@*/node_modules/{${READER}}/**/*.{js,cjs,json,wasm}`] },
   productionBrowserSourceMaps: false,
   experimental: { serverActions: { bodySizeLimit: "64kb" } },
   headers: async () => [
