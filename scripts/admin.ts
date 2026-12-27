@@ -5,6 +5,7 @@
  *   pnpm admin people                     newest accounts and their ids
  *   pnpm admin owner <account id>         make that account the site owner
  *   pnpm admin password <account id>      set a new random password and sign them out everywhere
+ *   pnpm admin payee <account id> <acc_…> let a host sell tickets, paid into that Razorpay account ("off" stops it)
  *   pnpm admin security-keys              print new values for VAULT_ROOT and AUDIT_SIGNING_KEY
  *   pnpm admin backup-keys <folder>       make the keys for backups. Keep backup-secret.json offline, in two places
  *   pnpm admin backup <folder>            save a locked backup, using backup-public.json from that folder
@@ -40,6 +41,10 @@ try {
     await one("update account set password = $2, updated_at = now() where user_id = $1 and provider_id = 'credential'", [id, await hashPassword(password)]);
     await pool.query("delete from session where user_id = $1", [id]);
     console.log(`New password: ${password}\nShare it privately and ask them to change it.`);
+  } else if (command === "payee" && id && extra) {
+    if (extra === "off") await one("delete from payees where user_id = $1", [id]);
+    else await one("insert into payees(user_id, account_id) select id, $2 from \"user\" where id = $1 on conflict (user_id) do update set account_id = excluded.account_id", [id, extra]);
+    console.log(extra === "off" ? "They can't sell tickets any more. Tickets already sold still count." : "They can sell tickets now.");
   } else if (command === "security-keys") console.log(`VAULT_ROOT=${randomBytes(32).toString("base64url")}\nAUDIT_SIGNING_KEY=${newPair("ed25519").secret}`);
   else if (command === "backup-keys" && id) {
     const k = newSealKeys();
