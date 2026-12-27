@@ -7,6 +7,7 @@ import { MotionConfig } from "motion/react";
 import { useState, useSyncExternalStore } from "react";
 import { useVisits } from "./hero";
 import { Icon, type IconName, Mark } from "./icons";
+import { JoinDialog, PRIVATE } from "./join";
 import { useStore } from "./store";
 import { Dialog } from "./ui";
 import { WhereTo } from "./where";
@@ -33,13 +34,21 @@ export function AppShell({ nonce: given, children }: { nonce?: string; children:
   const path = usePathname();
   useVisits(path);
   const wide = useWide();
-  const { me } = useStore();
+  const { me, need } = useStore();
+  // A guest who taps something that needs an account is asked first, instead of being sent away.
+  const ask = (e: React.MouseEvent) => {
+    if (me || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = (e.target as Element).closest?.("a[href]"), to = a?.getAttribute("href") ?? "";
+    if (!PRIVATE.test(to)) return;
+    e.preventDefault(); e.stopPropagation();
+    need({ do: "open", path: to });
+  };
   const detail = /^\/(e|p)\/[^/]+$/.test(path);
   const split = detail || /^\/u\/[^/]+$/.test(path) || TABS.some((x) => x.href === path);
   const onMap = path === "/map";
   return (
     <MotionConfig reducedMotion="user" nonce={nonce}>
-      <div className="app" data-view={onMap ? "map" : split ? "split" : "plain"} data-detail={detail || undefined}>
+      <div className="app" data-view={onMap ? "map" : split ? "split" : "plain"} data-detail={detail || undefined} onClickCapture={ask}>
         <nav className="tabs" aria-label={t("Main")}>
           <Link href="/" className="brand" aria-label={t("hangnear home")}><Mark size={34} /></Link>
           {TABS.map((x) => (
@@ -47,10 +56,11 @@ export function AppShell({ nonce: given, children }: { nonce?: string; children:
           ))}
           <span className="rail-end">
             <Link href="/post" aria-current={path === "/post" ? "page" : undefined}><Icon name="plus" size={26} /><span>{t("Post")}</span></Link>
-            <Link href={me ? "/account" : "/signin"} aria-current={path === "/account" ? "page" : undefined}><Icon name="user" size={26} /><span>{me ? t("You") : t("Sign in")}</span></Link>
+            <Link href={me ? "/account" : `/signin?next=${encodeURIComponent(path)}`} aria-current={path === "/account" ? "page" : undefined}><Icon name="user" size={26} /><span>{me ? t("You") : t("Sign in")}</span></Link>
           </span>
         </nav>
         <main id="main" tabIndex={-1} className="pane">{children}</main>
+        <JoinDialog />
         {split && (wide || onMap) && <aside className="map-side" aria-label={t("Map")}><MapView /></aside>}
       </div>
     </MotionConfig>
@@ -59,7 +69,7 @@ export function AppShell({ nonce: given, children }: { nonce?: string; children:
 
 export function TopBar({ children }: { children?: React.ReactNode }) {
   const t = useT();
-  const { area, me, here } = useStore();
+  const { area, me, here } = useStore(), path = usePathname();
   const [open, setOpen] = useState(false);
   return (
     <header className="top">
@@ -71,7 +81,7 @@ export function TopBar({ children }: { children?: React.ReactNode }) {
         {children}
         <Link href="/notices" className="round" aria-label={me?.unread ? t("Notifications, {0} new", me.unread) : t("Notifications")}><Icon name="bell" />{!!me?.unread && <span className="badge" aria-hidden="true">{Math.min(me.unread, 99)}</span>}</Link>
         <Link href="/post" className="round only-small" aria-label={t("Post an event")}><Icon name="plus" /></Link>
-        <Link href={me ? "/account" : "/signin"} className="round only-small" aria-label={me ? t("Your account") : t("Sign in")}>
+        <Link href={me ? "/account" : `/signin?next=${encodeURIComponent(path)}`} className="round only-small" aria-label={me ? t("Your account") : t("Sign in")}>
           {me ? <span className="initial">{[...me.name][0]?.toUpperCase()}</span> : <Icon name="user" />}
           {!!me && me.waiting + me.asks > 0 && <span className="badge"><span className="sr">{t("Waiting for you:")}</span>{me.waiting + me.asks}</span>}
         </Link>
