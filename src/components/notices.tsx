@@ -7,6 +7,7 @@ import { attempt } from "@/lib/online";
 import { dayOf, relativeDay } from "@/lib/time";
 import type { Notice } from "@/lib/types";
 import { Empty } from "./cards";
+import { Answer } from "./down";
 import { Icon } from "./icons";
 import { useStore } from "./store";
 import { useT } from "@/i18n/client";
@@ -65,7 +66,9 @@ export function NoticesView({ list, publicKey }: { list: Notice[]; publicKey: st
       <h1 className="page-title">{t("Notifications")}</h1>
       {publicKey && <PushSwitch publicKey={publicKey} />}
       {!list.length && <Empty title={t("Nothing yet")}><p>{t("Say you're going to something and we'll remind you before it starts.")}</p></Empty>}
-      <ul className="plain-list">{[...list.filter((n) => !known.has(n.id)), ...shown].map((n) => <li key={n.id}><Link href={n.href} className={`row-card ${n.unread ? "fresh" : ""}`}><span className="row-icon"><Icon name="bell" size={26} /></span><span><b>{n.unread && <span className="sr">{t("New:")}</span>}{n.title}</b><small>{n.body} {relativeDay(dayOf(n.at, area.tz), today, t)}</small></span><Icon name="right" /></Link></li>)}</ul>
+      <ul className="plain-list">{[...list.filter((n) => !known.has(n.id)), ...shown.map((n) => list.find((x) => x.id === n.id && x.ask) ? { ...n, ask: list.find((x) => x.id === n.id)!.ask } : n)].map((n) => n.ask ? (
+        <li key={n.id} className={`row-card stacked ${n.unread ? "fresh" : ""}`}><span className="row-icon"><Icon name="community" size={26} /></span><span><Link href={n.href}><b>{n.unread && <span className="sr">{t("New:")}</span>}{t.known(n.title)}</b></Link><small>{n.body} {relativeDay(dayOf(n.at, area.tz), today, t)}</small></span><Answer ask={n.ask} /></li>
+      ) : <li key={n.id}><Link href={n.href} className={`row-card ${n.unread ? "fresh" : ""}`}><span className="row-icon"><Icon name="bell" size={26} /></span><span><b>{n.unread && <span className="sr">{t("New:")}</span>}{n.title}</b><small>{n.body} {relativeDay(dayOf(n.at, area.tz), today, t)}</small></span><Icon name="right" /></Link></li>)}</ul>
     </div>
   );
 }
