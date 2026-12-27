@@ -19,8 +19,8 @@ export async function sql<T extends object>(text: string, values: unknown[] = []
  * the "map really draws" test still fails if the map or its worker is truly broken.
  */
 const CANCELLED = [/^TypeError: Load failed$/, /^Error: Worker failed to load\. Check that the worker URL is correct\.$/];
-/** The same, for the map's stylesheet. Chrome still reports it, so a file that is really missing is caught there. */
-const LEFT = /^(ChunkLoadError: )?Failed to load chunk \/_next\/static\/chunks\/[\w-]+\.css /;
+/** The same, for scripts and styles loaded on demand. Chrome still reports them, so a file that is really missing is caught there. */
+const LEFT = /^(ChunkLoadError: )?Failed to load chunk \/_next\/static\/chunks\/[\w-]+\.(css|js) /;
 
 const open: BrowserContext[] = [];
 /** Closes every visitor after every test. A plain afterEach here would only run for the first test file a worker loads. */
