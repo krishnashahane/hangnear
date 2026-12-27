@@ -20,6 +20,14 @@ test("a backup opens only with the private keys, restores exactly, and never ove
   await a.run("insert into mfa(user_id, secret, recovery) values ('u1', 'v1.k.a.b', '[\"x\"]')");
   await a.run("insert into audit_log(seq, at, action, detail, prev, hash) values (1, '2026-12-27T01:02:03.456Z', 'x', '{\"a\":1}', 'p', 'h')");
   await a.run("insert into session(id, token, user_id, expires_at) values ('s', 'secret-token', 'u1', now())");
+  // A chat where the first message was changed after hundreds of others, so it sits last on disk but must be restored first.
+  const E = "00000000-0000-4000-8000-000000000001", M = "00000000-0000-4000-8000-000000000002";
+  await a.run(`insert into photos(id, owner_id, url, thumb_url, color) values ('${E}', 'u1', 'https://x.test/a', 'https://x.test/b', '#ffffff')`);
+  await a.run(`insert into events(id, owner_id, photo_id, city, cc, country, tz, currency, category, title, details, venue, address, lat, lng, starts_at, ends_at) values ('${E}', 'u1', '${E}', 'Pune', 'IN', 'India', 'Asia/Kolkata', 'INR', 'food', 'Chai walk', 'A walk with chai for everyone.', 'Gate', 'Road', 18.5, 73.8, now(), now() + interval '1 hour')`);
+  await a.run(`insert into messages(id, event_id, user_id, body, created_at) values ('${M}', '${E}', 'u1', 'Meet here', now() - interval '1 day')`);
+  await a.run(`insert into messages(event_id, user_id, body, reply_to) select '${E}', 'u2', 'Reply ' || n, '${M}' from generate_series(1, 600) n`);
+  await a.run(`update messages set pinned_at = now() where id = '${M}'`);
+  await a.run(`insert into reactions values ('${M}', 'u2', '🎉')`); await a.run(`insert into chat_reads(event_id, user_id) values ('${E}', 'u2')`);
   const { box, counts } = await backup(a.run, keys.public);
   expect(counts).toMatchObject({ user: 2, mfa: 1, audit_log: 1 });
   expect(box.includes("test.invalid")).toBe(false);
