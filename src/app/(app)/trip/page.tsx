@@ -5,8 +5,9 @@ import { needViewer } from "@/lib/guard";
 import { placesAround } from "@/lib/outside";
 import { addDays, dayOf, daysBetween, fromLocal, isDay } from "@/lib/time";
 import { areaFrom, currentArea } from "@/lib/world";
+import { getT } from "@/i18n/server";
 
-export const metadata: Metadata = { title: "Plan a trip", robots: { index: false } };
+export async function generateMetadata(): Promise<Metadata> { const t = await getT(); return { title: t("Plan a trip"), robots: { index: false } }; }
 type Q = { at?: string | string[]; from?: string | string[]; to?: string | string[] };
 /** What's on somewhere between two dates, on that place's own calendar. */
 export default async function Page({ searchParams }: { searchParams: Promise<Q> }) {
