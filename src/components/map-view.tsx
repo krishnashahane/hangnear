@@ -9,7 +9,7 @@ import { directions, km, wrap } from "@/lib/geo";
 import { spotKey } from "@/lib/spot-key";
 import type { Point } from "@/lib/types";
 import { Icon } from "./icons";
-import { calm, loadMap } from "./map-core";
+import { loadMap, makeMap } from "./map-core";
 import { nameSpot, type Spot } from "./spot";
 import { type Pin, useStore } from "./store";
 import { useGo } from "./where";
@@ -115,12 +115,10 @@ export default function MapView() {
   useEffect(() => {
     let dead = false;
     const drawn = marks.current;
-    loadMap().then(({ ml, style }) => {
-      if (dead || !box.current) return;
-      const m = new ml.Map({ container: box.current, style, ...start(), minZoom: 1, maxZoom: 18, attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false });
+    makeMap({ container: box.current!, ...start(), minZoom: 1, maxZoom: 18, pitchWithRotate: false }).then((m) => {
+      if (dead) { m.remove(); return; }
       m.touchZoomRotate.disableRotation();
       map.current = m;
-      calm(m);
       m.once("idle", () => { if (box.current) box.current.dataset.drawn = "true"; });
       m.on("moveend", (e) => {
         place();
