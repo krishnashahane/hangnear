@@ -16,10 +16,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
         <section className="pitch">
           <p className="wordmark"><Mark size={46} />hangnear</p>
           {bye === "1" && <p className="bye" role="status">{t("Your account has been deleted.")}</p>}
-          <h1>{t("The world is out there. Go see it.")}</h1>
-          <p className="lede">{t("Events and places around you, on a calendar and a map. Any street, any city, any country. All you need is a free account.")}</p>
+          <h1>{t("Find things to do near you")}</h1>
+          <p className="lede">{t("See events and places nearby on a calendar or map. Save the ones you like, or post your own. You need a free account.")}</p>
           <div className="cta"><Link href="/calendar" className="btn sun">{t("Open hangnear")}</Link><Link href="/post" className="btn ghost">{t("Post an event")}</Link></div>
-          <p className="cities">{t("Pune · Paris · Nairobi · New York · Suva · everywhere else")}</p>
         </section>
         <Phones places={PLACES.filter((p) => p.city === "pune")} today={dayOf(new Date(), "Asia/Kolkata")} />
       </main>
