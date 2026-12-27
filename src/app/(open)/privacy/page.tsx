@@ -32,9 +32,9 @@ export default function Page() {
       <h2>Photos</h2>
       <p>We redraw every photo you upload, which removes hidden details such as where it was taken. A photo&apos;s web address is long and random, but anyone who has it can open the photo without signing in.</p>
       <h2>Cookies</h2>
-      <p>One keeps you signed in and one remembers the place you are exploring. There are no advertising or tracking cookies.</p>
+      <p>One keeps you signed in and one remembers the place you are exploring. Your browser also remembers whether you chose the map or satellite view. There are no advertising or tracking cookies.</p>
       <h2>Who helps us run this</h2>
-      <p>Vercel hosts the site and photos, Neon hosts the database, and OpenFreeMap provides the map.{process.env.NEXT_PUBLIC_MAP_PHOTO_KEY && " Esri provides its satellite photos, so it sees your IP address and which part of the map you look at."} Vercel also keeps short-term technical logs. Directions open in Google Maps only when you tap them.</p>
+      <p>Vercel hosts the site and photos, Neon hosts the database, and OpenFreeMap provides the map.{process.env.NEXT_PUBLIC_MAPTILER_KEY && " MapTiler provides its satellite view, so when that is on it sees your IP address and which part of the map you look at."} Vercel also keeps short-term technical logs. Directions open in Google Maps only when you tap them.</p>
       <h2>Your choices</h2>
       <p>You can download your data or delete your account at any time from <Link className="link" href="/account">your account</Link>. Deleting erases your account, events, photos, messages, friends and lists straight away. A group chat closes a day after its event. Copies may stay in our providers&apos; backups and caches for a short time.</p>
       <h2>Questions</h2>
