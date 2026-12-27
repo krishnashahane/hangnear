@@ -3,8 +3,9 @@ import { WorldView } from "@/components/world";
 import { eventCounts } from "@/lib/data";
 import { needViewer } from "@/lib/guard";
 import { allCountries } from "@/lib/world";
+import { getT } from "@/i18n/server";
 
-export const metadata: Metadata = { title: "The whole world" };
+export async function generateMetadata(): Promise<Metadata> { const t = await getT(); return { title: t("The whole world") }; }
 export default async function Page() {
   await needViewer();
   const [countries, counts] = await Promise.all([allCountries(), eventCounts()]);
