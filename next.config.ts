@@ -3,7 +3,9 @@ import type { NextConfig } from "next";
 const config: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
-  serverExternalPackages: ["@node-rs/argon2"], // a compiled program, loaded as it is
+  serverExternalPackages: ["@node-rs/argon2", "tesseract.js"], // compiled programs, loaded as they are
+  // The poster reader opens these files by name while running, so they have to travel with it.
+  outputFileTracingIncludes: { "/api/poster": ["./node_modules/@tesseract.js-data/eng/4.0.0_best_int/*", ...["tesseract.js", "tesseract.js-core", "bmp-js", "is-url", "node-fetch", "regenerator-runtime", "wasm-feature-detect", "zlibjs", "whatwg-url", "tr46", "webidl-conversions"].map((n) => `./node_modules/.pnpm/${n}@*/node_modules/${n}/**/*.{js,json,wasm}`)] },
   productionBrowserSourceMaps: false,
   experimental: { serverActions: { bodySizeLimit: "64kb" } },
   headers: async () => [
