@@ -49,6 +49,7 @@ export function AccountView({ name, email, owner, posted, saved, going, privacy,
       <section className="shelf"><div className="shelf-head"><h2>{t("Interested")}</h2></div>
         {saved.length ? <ul className="cards">{saved.map((e) => <li key={e.id}><EventCard event={e} /></li>)}</ul> : <Empty title={t("Nothing saved yet")}><p>{t("Tap Interested on an event and it will wait for you here.")}</p><Link href="/explore" className="btn light">{t("Look around")}</Link></Empty>}</section>
       <section className="shelf"><div className="shelf-head"><h2>{t("Your events")}</h2><Link href="/post" className="round" aria-label={t("Post an event")}><Icon name="plus" /></Link></div>
+        {posted.length > 0 && <Link href="/your-events" className="row-card"><span className="row-icon"><Icon name="list" size={28} /></span><span><b>{t("How your events are doing")}</b><small>{t("Views, sign-ups and turnout")}</small></span><Icon name="right" /></Link>}
         {posted.length ? <ul className="cards">{posted.map((e) => <li key={e.id} className="mine"><EventCard event={e} /><span className="status" data-status={e.status}>{t(LABEL[e.status])}</span>{e.note && <p className="hint">{e.note}</p>}</li>)}</ul> : <p className="hint">{t("Events you post show up here.")}</p>}</section>
       <PrivacyChoices start={privacy} />
       <section className="shelf"><div className="shelf-head"><h2>{t("Account")}</h2></div>
