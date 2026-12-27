@@ -4,7 +4,7 @@ import { expect } from "@playwright/test";
 import { crown, deleted, join, post, visitor, test } from "./help";
 
 /** Follows every link on the site as one kind of visitor. */
-async function crawl(page: import("@playwright/test").Page, starts: string[]) {
+async function crawl(page: import("@playwright/test").Page, starts: string[], skip = /^$/) {
   const seen = new Set(starts), broken: string[] = [], outside = new Set<string>();
   for (const url of seen) {
     const r = await page.request.get(url);
@@ -15,7 +15,7 @@ async function crawl(page: import("@playwright/test").Page, starts: string[]) {
     const html = await r.text();
     for (const [, raw] of html.matchAll(/(?:href|src)="([^"]+)"/g)) {
       const link = raw!.replace(/&amp;/g, "&");
-      if (link.startsWith("/") && !link.startsWith("//")) seen.add(link.split("#")[0]!);
+      if (link.startsWith("/") && !link.startsWith("//") && !skip.test(link)) seen.add(link.split("#")[0]!);
       else if (link.startsWith("https://")) outside.add(link);
     }
   }
@@ -25,7 +25,7 @@ async function crawl(page: import("@playwright/test").Page, starts: string[]) {
 test("no broken links for anyone", async ({ browser }, info) => {
   test.skip(info.project.name !== "chrome-pc", "links are the same in every browser");
   const out = await visitor(browser);
-  const a = await crawl(out.page, ["/", "/signin", "/signup", "/robots.txt", "/sitemap.xml"]);
+  const a = await crawl(out.page, ["/", "/signin", "/signup", "/robots.txt", "/sitemap.xml"], /^\/world\/../); // members follow those below
   expect(a.broken).toEqual([]);
   expect(a.seen.size).toBeGreaterThan(20);
   for (const u of a.outside) expect(u).toMatch(/^https:\/\//);
