@@ -9,12 +9,12 @@ const LAYERS: [layer: string, reach: number][] = [["poi", 30], ["transportation_
 /** Names whatever was tapped, using the words already in the map's own tiles: a venue, else a street, else the neighbourhood or town. */
 export function nameSpot(m: MapGL, x: number, y: number): Spot {
   const at = m.unproject([x, y]);
-  const source = Object.entries(m.getStyle().sources).find(([, s]) => s.type === "vector")?.[0];
+  const sources = Object.entries(m.getStyle().sources).filter(([, s]) => s.type === "vector").map(([id]) => id);
   const best: { layer: string; name: string; d: number; kind: string }[] = [];
-  for (const [sourceLayer, reach] of source ? LAYERS : []) {
+  for (const [sourceLayer, reach] of LAYERS) {
     if (m.getZoom() < 13 && sourceLayer !== "place" && sourceLayer !== "water_name") continue;
     let top: (typeof best)[number] | null = null;
-    for (const f of m.querySourceFeatures(source!, { sourceLayer })) {
+    for (const f of sources.flatMap((s) => m.querySourceFeatures(s, { sourceLayer }))) {
       const name = String(f.properties["name:en"] ?? f.properties["name:latin"] ?? f.properties.name ?? "").slice(0, 80);
       const kind = String(f.properties.class ?? "");
       if (!name || (sourceLayer === "place" && m.getZoom() > 9 && /^(country|state|continent)$/.test(kind))) continue;
