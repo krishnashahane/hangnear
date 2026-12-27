@@ -5,9 +5,11 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { Point } from "@/lib/types";
 import { Icon } from "./icons";
 import { calm, loadMap } from "./map-core";
+import { useT } from "@/i18n/client";
 
 /** A small map. With onPick, dragging it moves the spot under the fixed pin. */
 export function MiniMap({ at, onPick, label }: { at: Point; onPick?: (p: Point) => void; label: string }) {
+  const t = useT();
   const box = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState(false);
   const picking = !!onPick;
@@ -36,7 +38,7 @@ export function MiniMap({ at, onPick, label }: { at: Point; onPick?: (p: Point) 
   }, [picking]);
   return (
     <div className="mini-map" role="group" aria-label={label}>
-      <div ref={box} />{failed ? <p>The map didn&apos;t load.</p> : <span className="mini-pin"><Icon name="pin" size={42} /></span>}
+      <div ref={box} />{failed ? <p>{t("The map didn't load.")}</p> : <span className="mini-pin"><Icon name="pin" size={42} /></span>}
     </div>
   );
 }
