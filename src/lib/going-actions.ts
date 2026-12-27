@@ -15,6 +15,7 @@ import { tellChat, tellSpot } from "./notices";
 import { blockedEither } from "./people";
 import { pushUnsent } from "./push";
 import { join, moveUp } from "./rsvp";
+import { leaving, startOrder, tidyOrders } from "./tickets";
 import type { Result } from "./types";
 import { chatInput, firstIssue, id as idSchema, reactInput } from "./validate";
 
@@ -25,16 +26,18 @@ const CONFIRM = fail("Confirm your email first. You can get a new link in your a
 const CLOSED = fail("This chat is closed."), GONE_MESSAGE = fail("That message was deleted.");
 const GONE = fail("That event isn't available any more.");
 
-export async function setGoing(eventId: string, on: boolean): Promise<Result & { state?: "going" | "waiting" }> {
+export async function setGoing(eventId: string, on: boolean): Promise<Result & { state?: "going" | "waiting"; money?: "free" | "back" | "kept" }> {
   const me = await getViewer();
   if (!me) return SIGN_IN;
   if (!idSchema.safeParse(eventId).success || typeof on !== "boolean") return GONE;
   if (!(await allow("going", me.id, 40, 3600))) return SLOW;
   if (!on) {
+    const money = await leaving(eventId, me.id);
+    if (money === "back") after(tidyOrders);
     const [left] = await db.delete(going).where(and(eq(going.eventId, eventId), eq(going.userId, me.id))).returning({ state: going.state });
     if (left?.state === "going") { await tellSpot(eventId, await moveUp(eventId)); after(pushUnsent); }
     revalidatePath("/", "layout");
-    return { ok: true };
+    return { ok: true, money };
   }
   const [e] = await db.select({ ownerId: events.ownerId }).from(events).where(eq(events.id, eventId));
   if (!e || await blockedEither(me.id, e.ownerId)) return GONE;
@@ -43,6 +46,21 @@ export async function setGoing(eventId: string, on: boolean): Promise<Result & {
   if (!state) return GONE;
   revalidatePath("/", "layout");
   return { ok: true, state };
+}
+
+/** Answers with Razorpay's page to pay on. */
+export async function buyTicket(eventId: string): Promise<Result & { url?: string }> {
+  const me = await getViewer();
+  if (!me) return SIGN_IN;
+  if (!idSchema.safeParse(eventId).success) return GONE;
+  if (mustConfirm(me)) return CONFIRM;
+  if (!(await allow("buy", me.id, 10, 3600))) return SLOW;
+  const [e] = await db.select({ ownerId: events.ownerId }).from(events).where(eq(events.id, eventId));
+  if (!e || await blockedEither(me.id, e.ownerId)) return GONE;
+  const r = await startOrder(eventId, me.id);
+  if (typeof r === "object") return { ok: true, url: r.url };
+  revalidatePath("/", "layout");
+  return fail(r === "full" ? "The last tickets are taken right now. Try again in half an hour, in case someone doesn't pay." : r === "have" ? "You already have a ticket." : r === "busy" ? "Payments are busy. Try again in half an hour." : "Tickets for this event aren't on sale.");
 }
 
 /** Host only. By the code on someone's QR, or by picking them from the guest list. */
