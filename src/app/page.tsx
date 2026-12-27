@@ -7,6 +7,8 @@ import "./landing.css";
 import { LangPicker } from "@/i18n/client";
 import { getT } from "@/i18n/server";
 
+export const metadata = { alternates: { canonical: "/" } };
+
 export default async function Home({ searchParams }: { searchParams: Promise<{ bye?: string }> }) {
   const t = await getT();
   const { bye } = await searchParams;
