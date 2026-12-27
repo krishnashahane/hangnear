@@ -11,6 +11,7 @@ import { Reviews, Stars } from "./after-event";
 import { Empty, EventCard } from "./cards";
 import { Icon } from "./icons";
 import { eventPin, useMapPins, useStore } from "./store";
+import { FreeTonight } from "./together";
 import { dayOf, when } from "@/lib/time";
 import { Dialog } from "./ui";
 import { useT } from "@/i18n/client";
@@ -122,7 +123,7 @@ function FindPeople() {
   );
 }
 
-export function FriendsView({ friends, asks, asked, suggested, blocked }: { friends: Person[]; asks: Person[]; asked: Person[]; suggested: (Person & { shared: number })[]; blocked: Person[] }) {
+export function FriendsView({ friends, asks, asked, suggested, blocked, free }: { free: { on: boolean; friends: Person[] }; friends: Person[]; asks: Person[]; asked: Person[]; suggested: (Person & { shared: number })[]; blocked: Person[] }) {
   const t = useT();
   const { follows } = useStore();
   const { busy, act } = useDo();
@@ -132,6 +133,8 @@ export function FriendsView({ friends, asks, asked, suggested, blocked }: { frie
   return (
     <div className="narrow">
       <h1 className="page-title">{t("Friends")}</h1>
+      {friends.length > 0 && <FreeTonight on={free.on} friends={free.friends} />}
+      <Link href="/vote" className="row-card vote-link"><span className="row-icon"><Icon name="check" size={28} /></span><span><b>{t("Pick something together")}</b><small>{t("Send friends a few events and let everyone vote")}</small></span><Icon name="right" /></Link>
       <FindPeople />
       {list(t("Want to be friends"), asks, "asks")}
       {list(t("Your friends"), friends, "friends")}
