@@ -32,6 +32,13 @@ export async function allow(name: string, who: string, max: number, seconds: num
   return n <= max;
 }
 
+/** True the first time in this period, for counting. The key is a keyed hash that is thrown away afterwards. */
+export async function firstTime(name: string, who: string, seconds: number) {
+  const key = `${name}:${createHmac("sha256", secret()).update(who).digest("base64url")}`, resetAt = sql`now() + make_interval(secs => ${seconds})`;
+  const rows = await db.insert(hits).values({ key, count: 1, resetAt }).onConflictDoUpdate({ target: hits.key, set: { resetAt }, setWhere: lt(hits.resetAt, sql`now()`) }).returning({ key: hits.key });
+  return rows.length > 0;
+}
+
 /** Vercel sets these headers itself and discards any a visitor sends. */
 export async function address() {
   const h = await headers();
