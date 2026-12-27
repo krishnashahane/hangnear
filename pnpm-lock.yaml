@@ -188,6 +188,9 @@ importers:
 
   .:
     dependencies:
+      '@mapbox/vector-tile':
+        specifier: 3.0.0
+        version: 3.0.0
       '@noble/post-quantum':
         specifier: ^0.8.1
         version: 0.8.1
@@ -218,6 +221,9 @@ importers:
       nodemailer:
         specifier: ^11.2.0
         version: 11.2.0
+      pbf:
+        specifier: 5.2.1
+        version: 5.2.1
       pg:
         specifier: ^8.23.1
         version: 8.23.1
