@@ -24,7 +24,10 @@ export function proxy(request: NextRequest) {
   headers.set("x-nonce", nonce);
   headers.set("x-path", request.nextUrl.pathname + request.nextUrl.search); // where to return after signing in
   headers.set("Content-Security-Policy", csp);
-  const response = NextResponse.next({ request: { headers } });
+  // Links from inside hangnear lead to a public page for anyone without an account. Whether a session is real is checked by the pages, never here.
+  const shared = /^\/(e|p)\/([\w-]{1,80})$/.exec(request.nextUrl.pathname);
+  const member = request.cookies.has("hangnear.session_token") || request.cookies.has("__Secure-hangnear.session_token");
+  const response = shared && !member ? NextResponse.rewrite(new URL(`/open/${shared[1]}/${shared[2]}`, request.url), { request: { headers } }) : NextResponse.next({ request: { headers } });
   response.headers.set("Content-Security-Policy", csp);
   return response;
 }
