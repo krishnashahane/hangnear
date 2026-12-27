@@ -44,10 +44,10 @@ export async function visitor(browser: Browser) {
   page.on("pageerror", (e) => { if (!(safari && LEFT.test(e.message))) problems.push(`${page.url()}: ${e.message}`); });
   page.on("console", (m) => {
     if (m.type() !== "error" || (safari && CANCELLED.some((c) => c.test(m.text())))) return;
-    const problem = `${page.url()}: ${m.text()} (${m.location().url})`, photo = /status of 404/.test(m.text()) && /\/api\/photos\/([0-9a-f-]{36})/.exec(m.location().url)?.[1];
+    const problem = `${page.url()}: ${m.text()} (${m.location().url})`, photo = /status of 404/.test(m.text()) && /\/api\/photos\//.test(m.location().url);
     if (!photo) { problems.push(problem); return; }
     // Another test may delete its event, and so its photo, while this page shows it. A photo that should still be there is a real problem.
-    sql("select 1 from photos where id = $1", [photo]).then((kept) => { if (kept.length) problems.push(problem); }, () => { problems.push(problem); });
+    deleted(m.location().url).then((gone) => { if (!gone) problems.push(problem); }, () => { problems.push(problem); });
   });
   return { context, page, problems };
 }
