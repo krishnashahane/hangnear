@@ -23,6 +23,7 @@
     "e2e:security": "playwright test --config playwright.security.config.ts"
   },
   "dependencies": {
+    "@mapbox/vector-tile": "3.0.0",
     "@noble/post-quantum": "^0.8.1",
     "@node-rs/argon2": "^2.2.2",
     "@tesseract.js-data/eng": "1.0.0",
@@ -33,6 +34,7 @@
     "motion": "^15.0.3",
     "next": "16.5.3",
     "nodemailer": "^11.2.0",
+    "pbf": "5.2.1",
     "pg": "^8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
