@@ -45,6 +45,16 @@ export async function visitor(browser: Browser) {
   return { context, page, problems };
 }
 
+/** What went wrong, leaving out photos of events another test deleted at that very moment. A photo missing while an event still uses it counts. */
+export async function faults(problems: string[]) {
+  const real: string[] = [];
+  for (const x of problems) {
+    const id = /status of 404 .*\/api\/photos\/([0-9a-f-]{36})(-s)?\.webp\)$/.exec(x)?.[1];
+    if (!id || (await sql("select 1 from photos where id::text = $1 or url like '%' || $1 || '%'", [id])).length) real.push(x);
+  }
+  return real;
+}
+
 export async function join(page: Page, name = "Asha Test") {
   const email = `t-${randomUUID()}@test.invalid`;
   await page.goto("/signup");
