@@ -3,8 +3,9 @@ import { SecurityView } from "@/components/security";
 import { needAbility } from "@/lib/access";
 import { auditKey, checkLog, recentLines } from "@/lib/audit";
 import { lockdown, openAlerts } from "@/lib/watch";
+import { getT } from "@/i18n/server";
 
-export const metadata: Metadata = { title: "Security", robots: { index: false } };
+export async function generateMetadata(): Promise<Metadata> { const t = await getT(); return { title: t("Security"), robots: { index: false } }; }
 const when = (d: Date) => `${d.toISOString().slice(0, 16).replace("T", " ")} UTC`;
 export default async function Page() {
   await needAbility("security.read");
