@@ -95,6 +95,8 @@ export const events = pgTable("events", {
   link: text("link"),
   /** How many people can come. Empty means no limit. */
   spots: integer("spots"),
+  /** Tickets are sold here, not at the door. Only for hosts the site owner has set up for payouts. */
+  ticketed: boolean("ticketed").notNull().default(false),
   /** Events made together by "repeat" share this. */
   seriesId: uuid("series_id"),
   /** "hidden" is automatic, after several reports, until the site owner decides. */
@@ -268,6 +270,49 @@ export const freeTonight = pgTable("free_tonight", {
   userId: text("user_id").primaryKey().references(() => user.id, { onDelete: "cascade" }),
   until: time("until").notNull(),
 }, (t) => [index("free_tonight_until").on(t.until)]);
+
+/** Hosts who may sell tickets, and their Razorpay account. Set with `pnpm admin payee`, never from the site. */
+export const payees = pgTable("payees", {
+  userId: text("user_id").primaryKey().references(() => user.id, { onDelete: "cascade" }),
+  accountId: text("account_id").notNull(),
+  createdAt: time("created_at").notNull().defaultNow(),
+}, (t) => [check("payees_account", sql`${t.accountId} ~ '^acc_[A-Za-z0-9]{8,30}$'`)]);
+
+/**
+ * Ticket sales. They outlive the event and both accounts, because money has to be accounted for.
+ * open: a spot is held while someone pays. paid. refund: money is owed back. kept: they left too late for a refund.
+ */
+export const orders = pgTable("orders", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  eventId: uuid("event_id").references(() => events.id, { onDelete: "set null" }),
+  userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+  hostId: text("host_id").references(() => user.id, { onDelete: "set null" }),
+  /** In paise, as is the part that hangnear keeps. */
+  amount: integer("amount").notNull(),
+  fee: integer("fee").notNull(),
+  state: text("state", { enum: ["open", "paid", "refund", "refunded", "kept", "expired"] }).notNull().default("open"),
+  linkId: text("link_id").unique(),
+  url: text("url"),
+  paymentId: text("payment_id").unique(),
+  holdUntil: time("hold_until").notNull(),
+  endsAt: time("ends_at").notNull(),
+  paidAt: time("paid_at"),
+  createdAt: time("created_at").notNull().defaultNow(),
+}, (t) => [
+  uniqueIndex("orders_one").on(t.eventId, t.userId).where(sql`${t.state} in ('open','paid')`),
+  index("orders_event").on(t.eventId, t.state), index("orders_user").on(t.userId), index("orders_host").on(t.hostId), index("orders_todo").on(t.state, t.createdAt),
+  check("orders_state", sql`${t.state} in ('open','paid','refund','refunded','kept','expired')`), check("orders_amount", sql`${t.amount} >= 100 and ${t.fee} between 0 and ${t.amount}`),
+]);
+
+/** People who asked for the weekend email, and where they want it for. No row means no email. */
+export const digests = pgTable("digests", {
+  userId: text("user_id").primaryKey().references(() => user.id, { onDelete: "cascade" }),
+  areaId: text("area_id").notNull(),
+  lang: text("lang").notNull().default("en"),
+  /** The Thursday it last went out for, so nobody gets it twice. */
+  sentFor: date("sent_for"),
+  createdAt: time("created_at").notNull().defaultNow(),
+}, (t) => [index("digests_sent").on(t.sentFor)]);
 
 /** How often an event was opened each day. Only totals: never who looked. */
 export const eventViews = pgTable("event_views", {
