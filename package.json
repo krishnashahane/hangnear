@@ -1,6 +1,6 @@
 {
   "name": "hangnear",
-  "version": "1.0.0",
+  "version": "1.7.0",
   "private": true,
   "packageManager": "pnpm@12.26.0",
   "type": "module",
@@ -57,6 +57,7 @@
     "@types/react-dom": "^19.3.0",
     "@types/web-push": "^3.6.4",
     "drizzle-kit": "^0.31.11",
+    "esbuild": "0.28.2",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.5.3",
     "tsx": "^4.23.16",
