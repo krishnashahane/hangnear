@@ -7,7 +7,7 @@ import { categoryById, REPORT_REASONS } from "@/lib/catalog";
 import { deleteEvent, reportEvent } from "@/lib/event-actions";
 import { directions, distance } from "@/lib/geo";
 import { dayOf, isZone, toLocal, when, whenRange } from "@/lib/time";
-import type { EventItem, EventStatus, Memory, Rsvp } from "@/lib/types";
+import type { Ask, EventItem, EventStatus, Memory, Pal, Rsvp } from "@/lib/types";
 import { price } from "@/lib/money";
 import { Hero } from "./hero";
 import { CategoryIcon, Icon } from "./icons";
@@ -15,6 +15,7 @@ import { Memories, RateCard } from "./after-event";
 import { EventCard, Shelf } from "./cards";
 import { GoingCard } from "./going";
 import { MiniMap } from "./mini-map";
+import { AskCard, DownDialog } from "./down";
 import { BlockDialog, Verified } from "./people";
 import { ShareDialog } from "./share-card";
 import { eventPin, useMapPins, useStore } from "./store";
@@ -22,13 +23,16 @@ import { Dialog } from "./ui";
 import { attempt } from "@/lib/online";
 import { useT } from "@/i18n/client";
 
-export function EventView({ event: e, mine, status = "approved", note, ended, rsvp = null, friends = [], series = [], chat = null, memories = [], there = false, rated = null, pending = false }: { /** Only a quick preview: what depends on the person comes with the full page. */ pending?: boolean; memories?: Memory[]; there?: boolean; rated?: { stars: number; body: string } | null; event: EventItem; rsvp?: Rsvp; friends?: string[]; series?: EventItem[]; /** Unread messages, or null without a chat. */ chat?: number | null; mine?: boolean; status?: EventStatus; note?: string | null; ended?: boolean }) {
+export function EventView({ event: e, mine, status = "approved", note, ended, rsvp = null, friends = [], series = [], chat = null, memories = [], there = false, rated = null, asks = [], pals = [], pending = false }: { /** "Down?" from friends. */ asks?: Ask[]; /** Friends to ask along. */ pals?: Pal[]; /** Only a quick preview: what depends on the person comes with the full page. */ pending?: boolean; memories?: Memory[]; there?: boolean; rated?: { stars: number; body: string } | null; event: EventItem; rsvp?: Rsvp; friends?: string[]; series?: EventItem[]; /** Unread messages, or null without a chat. */ chat?: number | null; mine?: boolean; status?: EventStatus; note?: string | null; ended?: boolean }) {
   const t = useT();
-  const { now, away, isSaved, toggle, me, say } = useStore();
+  const { now, away, isSaved, toggle, me, say, need, resume, setResume } = useStore();
   const router = useRouter();
   const [sharing, setSharing] = useState(false);
   const [menu, setMenu] = useState(false);
   const [report, setReport] = useState(false);
+  const [down, setDown] = useState(false);
+  // Carrying on with what they tapped before signing up.
+  const back = resume && "id" in resume && resume.id === e.id && !pending ? resume.do : null;
   const [remove, setRemove] = useState(false);
   const [block, setBlock] = useState(false);
   const [busy, start] = useTransition();
@@ -55,9 +59,10 @@ export function EventView({ event: e, mine, status = "approved", note, ended, rs
       {!live && <p className="notice">{t("This event isn't public.")}{note && <><br />{note}</>}</p>}
       {ended && <p className="notice">{t("This event has finished.")}</p>}
       {friends.length > 0 && <p className="notice good-notice">{friends.length > 3 ? t("{0} and {1} more friends are into this.", friends.slice(0, 3).join(", "), friends.length - 3) : t(friends.length === 1 ? "{0} is into this." : "{0} are into this.", friends.join(", "))}</p>}
+      {live && !ended && asks.map((a) => <AskCard key={a.id} ask={a} />)}
       {live && !ended && !pending && <GoingCard event={e} mine={!!mine} rsvp={rsvp} />}
       {chat !== null && <Link href={`/e/${e.id}/chat`} className="row-card"><span className="row-icon"><Icon name="chat" size={28} /></span><span><b>{t("Group chat")}</b><small>{t("For everyone who's coming. Closes a day after.")}</small></span>{chat > 0 && <span className="count">{t("{0} new", chat > 99 ? "99+" : chat)}</span>}<Icon name="right" /></Link>}
-      <div className="row-card"><span className="row-icon"><CategoryIcon id={e.category} size={28} /></span><span><Link href={`/u/${e.hostId}`}><b>{t("Posted by {0}", e.host)}{e.verified && <Verified />}</b></Link><small>{t(categoryById(e.category).name)} · {price(e.price, e.currency, t)}</small></span></div>
+      <div className="row-card"><span className="row-icon"><CategoryIcon id={e.category} size={28} /></span><span>{e.hostId ? <Link href={`/u/${e.hostId}`}><b>{t("Posted by {0}", e.host)}{e.verified && <Verified />}</b></Link> : <b>{e.host ? t("Posted by {0}", e.host) : t("Posted by a member")}{e.verified && <Verified />}</b>}<small>{t(categoryById(e.category).name)} · {price(e.price, e.currency, t)}</small></span></div>
       <div className="row-card">
         <span className="row-icon"><Icon name="pin" size={28} /></span>
         <span>{e.placeId ? <Link href={`/p/${e.placeId}`}><b>{e.venue}</b></Link> : <b>{e.venue}</b>}<small>{e.address}{!e.address.includes(e.city) && `, ${e.city}`}{!e.address.includes(e.country) && `, ${e.country}`}</small></span>
@@ -73,6 +78,7 @@ export function EventView({ event: e, mine, status = "approved", note, ended, rs
       {live && (
         <div className="action-bar">
           {!ended && <button type="button" className="btn main" data-on={on} aria-pressed={on} onClick={() => toggle(e)}><Icon name={on ? "starred" : "star"} size={23} />{t("Interested")}</button>}
+          {!ended && <button type="button" className="btn light down" disabled={pending} onClick={() => (me ? setDown(true) : need({ do: "down", id: e.id }))} aria-haspopup="dialog">{t("Down?")}</button>}
           <button type="button" className="round big" disabled={pending} onClick={() => setSharing(true)} aria-label={t("Share")} aria-haspopup="dialog"><Icon name="share" size={24} /></button>
         </div>
       )}
@@ -84,15 +90,16 @@ export function EventView({ event: e, mine, status = "approved", note, ended, rs
           {mine && <Link href="/your-events"><Icon name="list" />{t("Views and sign-ups")}</Link>}
           {mine && <Link href={`/post/${e.id}`}><Icon name="edit" />{t("Edit event")}</Link>}
           {mine && <button type="button" onClick={() => { setMenu(false); setRemove(true); }}><Icon name="trash" />{t("Delete event")}</button>}
-          {live && !mine && (me ? <button type="button" onClick={() => { setMenu(false); setReport(true); }}><Icon name="flag" />{t("Report event")}</button> : <Link href={`/signin?next=/e/${e.id}`}><Icon name="flag" />{t("Sign in to report")}</Link>)}
-          {!mine && <button type="button" onClick={() => { setMenu(false); setBlock(true); }}><Icon name="close" />{t("Block {0}", e.host)}</button>}
+          {live && !mine && <button type="button" onClick={() => { setMenu(false); if (me) setReport(true); else need({ do: "report", id: e.id }); }}><Icon name="flag" />{t("Report event")}</button>}
+          {!mine && !!me && <button type="button" onClick={() => { setMenu(false); setBlock(true); }}><Icon name="close" />{t("Block {0}", e.host)}</button>}
           <a href={directions(e)} target="_blank" rel="noopener noreferrer"><Icon name="arrow" />{t("Get directions")}</a>
         </div>
       </Dialog>
-      <Dialog open={report} onClose={() => setReport(false)} title={t("What's wrong?")}>
+      <DownDialog event={e} pals={pals} open={!ended && (down || back === "down")} onClose={() => { setDown(false); setResume(null); }} />
+      <Dialog open={report || (back === "report" && !mine)} onClose={() => { setReport(false); setResume(null); }} title={t("What's wrong?")}>
         <form className="form" action={(f) => start(async () => {
           const r = await attempt(reportEvent({ eventId: e.id, reason: f.get("reason"), details: f.get("details") }));
-          if (r.ok) { setReport(false); say(t("Thanks. We'll look into it.")); } else say(t.known(r.error));
+          if (r.ok) { setReport(false); setResume(null); say(t("Thanks. We'll look into it.")); } else say(t.known(r.error));
         })}>
           <fieldset className="radios"><legend className="sr">{t("Reason")}</legend>{REPORT_REASONS.map((r, i) => <label key={r}><input type="radio" name="reason" value={r} defaultChecked={i === 0} />{t(r)}</label>)}</fieldset>
           <div className="field"><label htmlFor="report-details">{t("Anything to add? (optional)")}</label><textarea id="report-details" name="details" maxLength={500} /></div>
