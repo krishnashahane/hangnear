@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect } from "@playwright/test";
-import { join, post, test, visitor } from "./help";
+import { faults, join, post, test, visitor } from "./help";
 
 test("the whole app changes language, fits, and remembers the choice", async ({ browser }) => {
   const { page, context, problems } = await visitor(browser);
@@ -30,7 +30,7 @@ test("the whole app changes language, fits, and remembers the choice", async ({ 
   await page.goto("/");
   await page.locator(".lang select").selectOption("en");
   await expect(page.getByRole("heading", { name: "The world is out there. Go see it." })).toBeVisible();
-  expect(problems).toEqual([]);
+  expect(await faults(problems)).toEqual([]);
 });
 
 test("a new visitor gets the language their browser asks for", async ({ browser }) => {
