@@ -89,10 +89,12 @@ test("only people who were there can add photos and rate", async ({ browser }) =
 });
 
 test("a photo picked before the page has finished waking up is still added, once", async ({ browser }) => {
-  const { page, context, problems } = await visitor(browser);
-  const me = await join(page, "Early Bird"), e = await post(page, name("Early"));
+  const { page: first, context } = await visitor(browser);
+  const me = await join(first, "Early Bird"), e = await post(first, name("Early"));
   await sql("update events set starts_at = now() - interval '3 hours', ends_at = now() - interval '1 hour' where id = $1", [e.id]);
-  await page.waitForLoadState("networkidle"); // leaving while the map still loads would log a cancelled download
+  // A tab of its own: leaving the first one while its map still loads would log a cancelled download.
+  const page = await context.newPage(), problems: string[] = [];
+  page.on("pageerror", (e) => problems.push(e.message));
   const held = "**/_next/static/chunks/*.js";
   await context.route(held, async (r) => { await new Promise((ok) => setTimeout(ok, 2500)); await r.continue().catch(() => {}); });
   await page.goto(`/e/${e.id}`, { waitUntil: "commit" });
