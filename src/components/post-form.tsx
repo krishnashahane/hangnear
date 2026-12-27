@@ -174,7 +174,7 @@ export function PostForm({ id, start, at, place }: { id: string | null; start?: 
               </div>
             </details>
           </>}
-          {step === 1 && <p>{t("Everyone on hangnear can see this as soon as you post it. You can change or delete it any time.")} <Link className="link" href="/terms">{t("What's allowed")}</Link></p>}
+          {step === 1 && <p>{t("Anyone on the internet can see this as soon as you post it, and search engines can list it. You can change or delete it any time.")} <Link className="link" href="/terms">{t("What's allowed")}</Link></p>}
           {bad && !["title", "category", "details", "price", "spots", "link", "repeat", "startsAt", "endsAt", "venue", "address", "lat", "photoId"].includes(bad.field) && <p className="error" role="alert">{t.known(bad.error)}</p>}
           <div className="pair">
             {step > 0 && <button type="button" className="btn light" onClick={() => { setBad(null); jump(step - 1); }}>{t("Back")}</button>}
