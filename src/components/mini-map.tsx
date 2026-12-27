@@ -24,7 +24,7 @@ export function MiniMap({ at, onPick, label }: { at: Point; onPick?: (p: Point) 
     const see = new IntersectionObserver(([e]) => {
       if (!e?.isIntersecting) return;
       see.disconnect();
-      makeMap({ container: el, center: [start.current.lng, start.current.lat], zoom: 14.5, interactive: picking, cooperativeGestures: false }).then((m) => {
+      makeMap({ container: el, center: [start.current.lng, start.current.lat], zoom: 14.5, interactive: picking, cooperativeGestures: false }).then(({ m }) => {
         if (dead) { m.remove(); return; }
         remove = () => m.remove();
         move.current = (p) => { const c = m.getCenter(); if (Math.abs(c.lat - p.lat) + Math.abs(c.lng - p.lng) > 1e-5) m.jumpTo({ center: [p.lng, p.lat] }); };
