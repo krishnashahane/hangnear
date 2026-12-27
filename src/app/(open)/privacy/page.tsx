@@ -25,10 +25,15 @@ export default function Page() {
       <p>&ldquo;Show distances from me&rdquo; uses your location on your device only. &ldquo;Explore around me&rdquo; sends us your area, rounded to about 1 km, and it is kept in a cookie on your device, not in your account. Until you choose a place, we guess your city from your internet address and don&apos;t store that guess. The map does load tiles for the area you are looking at from OpenFreeMap, which can see your internet address and that area.</p>
       <h2>Other services</h2>
       <p>Photos of famous places load from Wikimedia, which can see your internet address. When you press &ldquo;Search streets and addresses&rdquo;, or type a venue and address for an event, our server passes the words you typed and your rough area to Photon, without your name or address. We keep the words and the answer for about 30 days, not linked to you, so we don&apos;t have to ask again.</p>
+      <h2>Posters</h2>
+      <p>When you fill in an event from a poster, our own server reads the words in the picture. The reader doesn&apos;t keep the picture or send it to anyone. The same picture becomes your event photo unless you change it.</p>
+      <h2>Tickets</h2>
+      <p>You pay on Razorpay&apos;s own page, so we never see your card or UPI details. We keep what was bought, the price and the payment&apos;s number. If you delete your account, that record stays without your name, because sales have to be accounted for.</p>
       <h2>View counts</h2>
       <p>Hosts see how many times their event was opened each day, never by whom. To count each person once, we keep a scrambled code for about a day that we can&apos;t turn back into a name or address. Pictures you share of an event are made on your own device.</p>
       <h2>Reminders and email</h2>
       <p>If you turn on reminders, your browser gives us an address for sending them, which goes through your browser maker (Google, Apple, Mozilla or Microsoft). The message is encrypted on the way. Turning reminders off or signing out removes it. Notifications in the app are cleared after 60 days. We only email you to confirm your address and about your password.</p>
+      <p>The weekend email only comes if you turn it on. We remember the town and language you chose for it, and every email has a link that stops it.</p>
       <h2>After an event</h2>
       <p>Photo memories can be seen by every member. A rating shows your name on the host&apos;s profile. You can remove your photos, and deleting your account removes both.</p>
       <h2>Keeping accounts safe</h2>
