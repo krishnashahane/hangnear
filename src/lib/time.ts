@@ -1,4 +1,7 @@
 const DAY = 86_400_000;
+/** Turns words into the reader's language. Left out, they stay English. */
+type Say = (text: string, ...bits: (string | number)[]) => string;
+const plain: Say = (text, ...bits) => text.replace(/\{(\d)\}/g, (_, i: string) => String(bits[+i] ?? ""));
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
@@ -26,40 +29,40 @@ export const isDay = (s: unknown): s is string => typeof s === "string" && /^\d{
 export const addDays = (day: string, n: number) => new Date(noon(day).getTime() + n * DAY).toISOString().slice(0, 10);
 export const daysBetween = (a: string, b: string) => Math.round((noon(b).getTime() - noon(a).getTime()) / DAY);
 export const weekday = (day: string) => noon(day).getUTCDay();
-export const weekdayShort = (day: string) => WEEKDAYS[weekday(day)]!.slice(0, 3);
+export const weekdayShort = (day: string, t = plain) => t(WEEKDAYS[weekday(day)]!.slice(0, 3));
 export const dayNumber = (day: string) => noon(day).getUTCDate();
-export const monthYear = (day: string) => `${MONTHS[noon(day).getUTCMonth()]} ${noon(day).getUTCFullYear()}`;
+export const monthYear = (day: string, t = plain) => `${t(MONTHS[noon(day).getUTCMonth()]!)} ${noon(day).getUTCFullYear()}`;
 export const weekOf = (day: string) => {
   const monday = addDays(day, -((weekday(day) + 6) % 7));
   return Array.from({ length: 7 }, (_, i) => addDays(monday, i));
 };
-export const longDay = (day: string) => `${WEEKDAYS[weekday(day)]}, ${dayNumber(day)} ${MONTHS[noon(day).getUTCMonth()]}`;
+export const longDay = (day: string, t = plain) => t("{0}, {1} {2}", t(WEEKDAYS[weekday(day)]!), dayNumber(day), t(MONTHS[noon(day).getUTCMonth()]!));
 
 export function clock(d: string | Date, tz: string) {
   const s = wall(d, tz), h = s.getUTCHours(), m = s.getUTCMinutes();
   return `${h % 12 || 12}${m ? `:${String(m).padStart(2, "0")}` : ""} ${h < 12 ? "AM" : "PM"}`;
 }
 
-export const shortDay = (day: string) => `${dayNumber(day)} ${MONTHS[noon(day).getUTCMonth()]!.slice(0, 3)}`;
-export function relativeDay(day: string, today: string) {
+export const shortDay = (day: string, t = plain) => `${dayNumber(day)} ${t(MONTHS[noon(day).getUTCMonth()]!.slice(0, 3))}`;
+export function relativeDay(day: string, today: string, t = plain) {
   const n = daysBetween(today, day);
-  if (n === 0) return "Today";
-  if (n === 1) return "Tomorrow";
-  if (n > 1 && n < 7) return weekdayShort(day);
-  return `${dayNumber(day)} ${MONTHS[noon(day).getUTCMonth()]!.slice(0, 3)}`;
+  if (n === 0) return t("Today");
+  if (n === 1) return t("Tomorrow");
+  if (n > 1 && n < 7) return weekdayShort(day, t);
+  return shortDay(day, t);
 }
 
 /** An event's times are always shown on the clock of the place it happens in. */
 export type Timed = { startsAt: string; endsAt: string; tz: string };
 export const startDay = (e: Timed) => dayOf(e.startsAt, e.tz);
 export const startClock = (e: Timed) => clock(e.startsAt, e.tz);
-export const when = (e: Timed, today: string) => `${relativeDay(startDay(e), today)}, ${startClock(e)}`;
+export const when = (e: Timed, today: string, t = plain) => `${relativeDay(startDay(e), today, t)}, ${startClock(e)}`;
 
-export function whenRange(e: Timed, today: string) {
+export function whenRange(e: Timed, today: string, t = plain) {
   const a = startDay(e), b = dayOf(e.endsAt, e.tz), end = clock(e.endsAt, e.tz);
   return a === b || (daysBetween(a, b) === 1 && wall(e.endsAt, e.tz).getUTCHours() < 6)
-    ? `${relativeDay(a, today)}, ${startClock(e)} – ${end}`
-    : `${relativeDay(a, today)}, ${startClock(e)} – ${relativeDay(b, today)}, ${end}`;
+    ? `${relativeDay(a, today, t)}, ${startClock(e)} – ${end}`
+    : `${relativeDay(a, today, t)}, ${startClock(e)} – ${relativeDay(b, today, t)}, ${end}`;
 }
 
 /** Reads what a datetime-local box holds as that place's time. In the hour a clock change skips, moves on past it. */
