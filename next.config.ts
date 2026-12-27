@@ -4,6 +4,7 @@ const READER = "tesseract.js,tesseract.js-core,bmp-js,is-url,node-fetch,regenera
 const config: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
+  output: process.env.STANDALONE === "1" ? "standalone" : undefined, // only for the container image
   serverExternalPackages: ["@node-rs/argon2", "tesseract.js"], // compiled programs, loaded as they are
   // The poster reader opens these files by name while running, so they have to travel with it. Packages find each other
   // through links that aren't packed, so each one is also listed under the packages that use it.
