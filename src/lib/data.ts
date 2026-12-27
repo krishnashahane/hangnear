@@ -61,6 +61,9 @@ export const findEvent = cache(async (id: string, viewerId: string | null, siteO
   return { event: toMine(mine || siteOwner ? r : { ...r, note: null }), mine, photoId: mine ? r.photoId : null, updatedAt: r.updatedAt.toISOString() };
 });
 
+/** These public events, soonest first, leaving out any that are gone or blocked. */
+export const eventsByIds = async (ids: string[], me: string) => (ids.length ? (await select(and(inArray(events.id, ids), eq(events.status, "approved"), notBlocked(me, events.ownerId))).orderBy(asc(events.startsAt)).limit(20)).map(toItem) : []);
+
 export const myEvents = async (userId: string) => (await select(eq(events.ownerId, userId)).orderBy(desc(events.createdAt))).map(toMine);
 
 export async function savedEvents(userId: string) {
