@@ -2,7 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 
 const gl = { launchOptions: { args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] } };
 const desk = { viewport: { width: 1440, height: 900 } };
-const all = /journey|open|crawl|world|together|later|mail|languages/;
+const all = /journey|open|crawl|world|together|friends|later|mail|languages/;
 /** Expects a production build. Start the test database and the app first, or let CI do it (see README). */
 export default defineConfig({
   testDir: "tests/e2e",
