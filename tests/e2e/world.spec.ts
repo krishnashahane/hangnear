@@ -83,10 +83,10 @@ test("streets, browsing and the map reach anywhere", async ({ browser }) => {
   expect(problems).toEqual([]);
 });
 
-test("the worldwide search can't be used without an account, abused, or tricked", async ({ browser }) => {
+test("the worldwide search can't be abused or tricked", async ({ browser }) => {
   const out = await visitor(browser), a = await visitor(browser);
-  expect((await out.context.request.get("/api/areas?q=paris")).status()).toBe(401);
-  expect((await out.context.request.get("/world", { maxRedirects: 0 })).status()).toBe(307);
+  expect((await out.context.request.get("/api/areas?q=paris")).status()).toBe(200);
+  expect((await out.context.request.get("/api/areas?pin=1&venue=x&address=paris")).status()).toBe(401); // only for posting
   await join(a.page);
   const get = async (q: string) => { const r = await a.context.request.get(`/api/areas?q=${encodeURIComponent(q)}`); return { status: r.status(), areas: (await r.json() as { areas: unknown[] }).areas }; };
   for (const q of ["%", "%%%%", "_____", "' or 1=1 --", "\\", "x".repeat(5000), "\u0000\u0000", ",,,,", "a, , b"]) expect(await get(q), q.slice(0, 10)).toEqual({ status: 200, areas: [] });
