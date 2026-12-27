@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useDeferredValue, useState } from "react";
 import { fold } from "@/lib/fold";
-import type { EventItem } from "@/lib/types";
-import { EventCard } from "./cards";
+import type { EventItem, Place } from "@/lib/types";
+import { EventCard, PlacePoster } from "./cards";
 import { Icon } from "./icons";
 import { AreaRows, useAreas, useGo } from "./where";
 import { useT } from "@/i18n/client";
@@ -12,7 +12,7 @@ import { useT } from "@/i18n/client";
 type Country = { cc: string; name: string; continent: string; events: number };
 const CONTINENTS = [["AS", "Asia"], ["EU", "Europe"], ["AF", "Africa"], ["NA", "North America"], ["SA", "South America"], ["OC", "Oceania"], ["AN", "Antarctica"]] as const;
 
-export function WorldView({ countries }: { countries: Country[] }) {
+export function WorldView({ countries, famous }: { famous: Place[]; countries: Country[] }) {
   const t = useT();
   const [text, setText] = useState("");
   const q = fold(useDeferredValue(text));
@@ -22,6 +22,7 @@ export function WorldView({ countries }: { countries: Country[] }) {
     <div className="world">
       <h1 className="page-title">{t("The whole world")}</h1>
       <div className="search-box"><Icon name="search" size={22} /><input type="search" value={text} maxLength={80} onChange={(e) => setText(e.target.value)} aria-label={t("Search countries, regions, cities and towns")} placeholder={t("Country, region, city or town")} autoComplete="off" /></div>
+      {!q && famous.length > 0 && <section className="shelf"><div className="shelf-head"><h2>{t("Famous around the world")}</h2></div><div className="posters">{famous.map((p) => <PlacePoster key={p.id} place={p} />)}</div></section>}
       {q ? <AreaRows areas={areas} then="/explore" /> : CONTINENTS.map(([id, name]) => {
         const here = list.filter((c) => c.continent === id);
         return here.length > 0 && (
