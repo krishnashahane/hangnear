@@ -42,6 +42,7 @@ export function PlaceView({ place: p, events }: { place: Place; events: EventIte
           <div className="about">
             {p.about && <p className="prose">{p.about}</p>}
             {p.article && <p className="hint">{t.rich("Text from {0}, {1}.", <a className="link" href={p.article} target="_blank" rel="noopener noreferrer">Wikipedia</a>, <a className="link" href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer license">CC BY-SA 4.0</a>)}</p>}
+            {p.osm && <p className="prose">{t.rich("This place is on the map thanks to {0}. If something is wrong, anyone can correct it there.", <a className="link" href={p.osm} target="_blank" rel="noopener noreferrer">OpenStreetMap</a>)}</p>}
             <div className="only-small-block"><MiniMap at={p} label={t("Map showing {0}", p.name)} /></div>
             <p className="hint">{t("Check opening times before you go; we don't have them.")}{p.credit && <> {t("Photo:")} <a className="link" href={p.credit.source} target="_blank" rel="noopener noreferrer">{p.credit.author}</a>, {p.credit.licenseUrl ? <a className="link" href={p.credit.licenseUrl} target="_blank" rel="noopener noreferrer license">{p.credit.license}</a> : p.credit.license}, {t("resized.")}</>}</p>
           </div>
