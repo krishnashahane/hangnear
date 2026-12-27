@@ -4,7 +4,7 @@ import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { db } from "@/db";
-import { blocks, events, follows, friends, going, interests, user } from "@/db/schema";
+import { blocks, events, follows, friends, going, interests, notices, user } from "@/db/schema";
 import { allowed } from "./access";
 import { record } from "./audit";
 import { getViewer, mustConfirm } from "./auth";
@@ -63,6 +63,8 @@ export async function setBlock(id: string, on: boolean): Promise<Result> {
   const freed = await db.transaction(async (tx) => {
     await tx.insert(blocks).values({ userId: me.id, blockedId: id }).onConflictDoNothing();
     await tx.delete(friends).where(pair(me.id, id));
+    // Their "Down?" goes from both lists of notifications.
+    await tx.delete(notices).where(or(and(eq(notices.userId, me.id), sql`${notices.key} like 'down:%'`, sql`split_part(${notices.key}, ':', 3) = ${id}`), and(eq(notices.userId, id), sql`${notices.key} like 'down:%'`, sql`split_part(${notices.key}, ':', 3) = ${me.id}`)));
     await tx.delete(follows).where(and(eq(follows.kind, "host"), or(and(eq(follows.userId, me.id), eq(follows.target, id)), and(eq(follows.userId, id), eq(follows.target, me.id)))));
     // Neither stays on the other's guest list.
     const at = (guest: string, host: string) => ({ g: and(eq(going.userId, guest), inArray(going.eventId, tx.select({ id: events.id }).from(events).where(eq(events.ownerId, host)))), i: and(eq(interests.userId, guest), inArray(interests.eventId, tx.select({ id: events.id }).from(events).where(eq(events.ownerId, host)))) });
