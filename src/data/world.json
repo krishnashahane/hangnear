@@ -1,0 +1,101 @@
+[
+ {
+  "id": "taj-mahal",
+  "name": "Taj Mahal",
+  "area": "Agra, India",
+  "photo": {
+   "author": "Yann; edited by Jim Carter",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Taj_Mahal_(Edited).jpeg"
+  }
+ },
+ {
+  "id": "colosseum",
+  "name": "Colosseum",
+  "area": "Rome, Italy",
+  "photo": {
+   "author": "FeaturedPics",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Colosseo_2020.jpg"
+  }
+ },
+ {
+  "id": "machu-picchu",
+  "name": "Machu Picchu",
+  "area": "Cusco, Peru",
+  "photo": {
+   "author": "Draceane",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Machu_Picchu%2C_2023_(012).jpg"
+  }
+ },
+ {
+  "id": "eiffel-tower",
+  "name": "Eiffel Tower",
+  "area": "Paris, France",
+  "photo": {
+   "author": "Benh LIEU SONG",
+   "license": "Public domain",
+   "licenseUrl": "",
+   "source": "https://commons.wikimedia.org/wiki/File:Tour_Eiffel_Wikimedia_Commons_(cropped).jpg"
+  }
+ },
+ {
+  "id": "petra",
+  "name": "Petra",
+  "area": "Petra, Jordan",
+  "photo": {
+   "author": "Susanahajer",
+   "license": "CC BY-SA 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Al_khazneh.jpg"
+  }
+ },
+ {
+  "id": "angkor-wat",
+  "name": "Angkor Wat",
+  "area": "Siem Reap, Cambodia",
+  "photo": {
+   "author": "Bjørn Christian Tørrissen",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Angkor_Wat.jpg"
+  }
+ },
+ {
+  "id": "statue-of-liberty",
+  "name": "Statue of Liberty",
+  "area": "New York, USA",
+  "photo": {
+   "author": "AskALotl",
+   "license": "CC0",
+   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+   "source": "https://commons.wikimedia.org/wiki/File:Front_view_of_Statue_of_Liberty_(cropped).jpg"
+  }
+ },
+ {
+  "id": "great-pyramid",
+  "name": "Great Pyramid of Giza",
+  "area": "Giza, Egypt",
+  "photo": {
+   "author": "Douwe C. van der Zee",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Great_Pyramid_of_Giza_-_Pyramid_of_Khufu.jpg"
+  }
+ },
+ {
+  "id": "sydney-opera-house",
+  "name": "Sydney Opera House",
+  "area": "Sydney, Australia",
+  "photo": {
+   "author": "Mfield, Matthew Field, http://www.photography.mattfield.com",
+   "license": "CC BY-SA 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+   "source": "https://commons.wikimedia.org/wiki/File:Sydney_opera_house_side_view.jpg"
+  }
+ }
+]
