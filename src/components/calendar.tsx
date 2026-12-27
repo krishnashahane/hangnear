@@ -10,8 +10,10 @@ import { FilterChips, useFiltered } from "./filters";
 import { Icon } from "./icons";
 import { TopBar } from "./shell";
 import { eventPin, placePin, useMapPins, useStore } from "./store";
+import { useT } from "@/i18n/client";
 
 export function CalendarView() {
+  const t = useT();
   const { events, places, today, isSaved } = useStore();
   const asked = useSearchParams().get("day");
   const day = isDay(asked) && Math.abs(daysBetween(today, asked)) <= 366 ? asked : today;
@@ -47,18 +49,18 @@ export function CalendarView() {
 
   return (
     <>
-      <TopBar>{day !== today && <button type="button" className="btn small light" onClick={() => go(today)}>Today</button>}</TopBar>
-      <h1 className="sr">Calendar</h1>
+      <TopBar>{day !== today && <button type="button" className="btn small light" onClick={() => go(today)}>{t("Today")}</button>}</TopBar>
+      <h1 className="sr">{t("Calendar")}</h1>
       <div className="weeks">
         <AnimatePresence initial={false}>
           {month && (
             <motion.div className="month-head" initial={{ height: 0, opacity: 0 }} animate={{ height: 48, opacity: 1 }} exit={{ height: 0, opacity: 0 }}>
-              <button type="button" className="round flat" onClick={() => step(-1)} aria-label="Previous month"><Icon name="left" /></button><b>{monthYear(day)}</b>
-              <button type="button" className="round flat" onClick={() => step(1)} aria-label="Next month"><Icon name="right" /></button>
+              <button type="button" className="round flat" onClick={() => step(-1)} aria-label={t("Previous month")}><Icon name="left" /></button><b>{monthYear(day, t)}</b>
+              <button type="button" className="round flat" onClick={() => step(1)} aria-label={t("Next month")}><Icon name="right" /></button>
             </motion.div>
           )}
         </AnimatePresence>
-        <div className="week-names" aria-hidden="true">{weekOf(day).map((d) => <span key={d}>{weekdayShort(d)}</span>)}</div>
+        <div className="week-names" aria-hidden="true">{weekOf(day).map((d) => <span key={d}>{weekdayShort(d, t)}</span>)}</div>
         <motion.div drag="x" dragDirectionLock dragConstraints={{ left: 0, right: 0 }} dragElastic={0.25} dragSnapToOrigin style={{ touchAction: "pan-y" }}
           onDragEnd={(_, i) => { if (Math.abs(i.offset.x) > 60 || Math.abs(i.velocity.x) > 500) step(i.offset.x < 0 ? 1 : -1); }}>
           {weeks.map((w) => (
@@ -68,7 +70,7 @@ export function CalendarView() {
                 const mine = on.find((e) => isSaved(e.id));
                 return (
                   <button key={d} type="button" className="day" disabled={d < today} data-out={month && d.slice(0, 7) !== day.slice(0, 7)} aria-current={d === day ? "date" : undefined}
-                    onClick={() => go(d)} aria-label={`${longDay(d)}, ${on.length} event${on.length === 1 ? "" : "s"}${mine ? ", one you saved" : ""}`}>
+                    onClick={() => go(d)} aria-label={`${longDay(d, t)}, ${t(on.length === 1 ? "{0} event" : "{0} events", on.length)}${mine ? t(", one you saved") : ""}`}>
                     {d === day && <motion.span layoutId="day" className="day-dot" transition={{ type: "spring", stiffness: 500, damping: 36 }} />}
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     {mine && d !== day ? <img src={mine.thumb} alt="" width={320} height={320} draggable={false} /> : <span>{dayNumber(d)}</span>}
@@ -81,14 +83,14 @@ export function CalendarView() {
         </motion.div>
       </div>
 
-      <section className="sheet" aria-label={longDay(day)}>
-        <motion.button type="button" className="grab" aria-expanded={month} aria-label={month ? "Show one week" : "Show the whole month"} onClick={() => { if (!dragged.current) setMonth(!month); dragged.current = false; }} onDragStart={() => { dragged.current = true; }} onPointerDown={() => { dragged.current = false; }}
+      <section className="sheet" aria-label={longDay(day, t)}>
+        <motion.button type="button" className="grab" aria-expanded={month} aria-label={month ? t("Show one week") : t("Show the whole month")} onClick={() => { if (!dragged.current) setMonth(!month); dragged.current = false; }} onDragStart={() => { dragged.current = true; }} onPointerDown={() => { dragged.current = false; }}
           drag="y" dragConstraints={{ top: 0, bottom: 0 }} dragElastic={0.5} dragSnapToOrigin style={{ touchAction: "none" }}
           onDragEnd={(_, i) => { if (Math.abs(i.offset.y) > 24) setMonth(i.offset.y > 0); }}><span /></motion.button>
         <div className="day-head">
-          <button type="button" className="round flat" onClick={() => go(addDays(day, -1))} disabled={day <= today} aria-label="Previous day"><Icon name="left" /></button>
-          <h2 aria-live="polite">{longDay(day)}</h2>
-          <button type="button" className="round flat" onClick={() => go(addDays(day, 1))} aria-label="Next day"><Icon name="right" /></button>
+          <button type="button" className="round flat" onClick={() => go(addDays(day, -1))} disabled={day <= today} aria-label={t("Previous day")}><Icon name="left" /></button>
+          <h2 aria-live="polite">{longDay(day, t)}</h2>
+          <button type="button" className="round flat" onClick={() => go(addDays(day, 1))} aria-label={t("Next day")}><Icon name="right" /></button>
         </div>
         <FilterChips events={base} />
         <AnimatePresence mode="popLayout" initial={false} custom={way}>
@@ -97,11 +99,11 @@ export function CalendarView() {
             onDragEnd={(_, i) => { if (Math.abs(i.offset.x) > 80 || Math.abs(i.velocity.x) > 600) go(addDays(day, i.offset.x < 0 ? 1 : -1)); }}>
             {shown.length > 0 ? <ul className="cards">{shown.map((e) => <li key={e.id}><EventCard event={e} plain /></li>)}</ul> : (
               <>
-                <Empty title={base.length ? "Nothing matches those filters" : "Nothing posted for this day yet"}>
-                  <p>{base.length ? "Try taking one off." : "Know about something? Put it on the calendar for everyone nearby."}</p>
-                  <div className="pair">{next && <button type="button" className="btn light" onClick={() => go(startDay(next))}>Next: {relativeDay(startDay(next), today)}</button>}<Link href="/post" className="btn">Post an event</Link></div>
+                <Empty title={base.length ? t("Nothing matches those filters") : t("Nothing posted for this day yet")}>
+                  <p>{base.length ? t("Try taking one off.") : t("Know about something? Put it on the calendar for everyone nearby.")}</p>
+                  <div className="pair">{next && <button type="button" className="btn light" onClick={() => go(startDay(next))}>{t("Next: {0}", relativeDay(startDay(next), today, t))}</button>}<Link href="/post" className="btn">{t("Post an event")}</Link></div>
                 </Empty>
-                {places.length > 0 && <div className="shelf"><div className="shelf-head"><h2>Or just go somewhere</h2></div><div className="posters" onPointerDownCapture={(e) => e.stopPropagation()}>{places.slice(0, 8).map((p) => <PlacePoster key={p.id} place={p} />)}</div></div>}
+                {places.length > 0 && <div className="shelf"><div className="shelf-head"><h2>{t("Or just go somewhere")}</h2></div><div className="posters" onPointerDownCapture={(e) => e.stopPropagation()}>{places.slice(0, 8).map((p) => <PlacePoster key={p.id} place={p} />)}</div></div>}
               </>
             )}
           </motion.div>
