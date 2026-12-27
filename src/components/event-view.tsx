@@ -9,13 +9,14 @@ import { directions, distance } from "@/lib/geo";
 import { dayOf, isZone, toLocal, when, whenRange } from "@/lib/time";
 import type { EventItem, EventStatus, Memory, Rsvp } from "@/lib/types";
 import { price } from "@/lib/money";
-import { Hero, useShare } from "./hero";
+import { Hero } from "./hero";
 import { CategoryIcon, Icon } from "./icons";
 import { Memories, RateCard } from "./after-event";
 import { EventCard, Shelf } from "./cards";
 import { GoingCard } from "./going";
 import { MiniMap } from "./mini-map";
 import { BlockDialog, Verified } from "./people";
+import { ShareDialog } from "./share-card";
 import { eventPin, useMapPins, useStore } from "./store";
 import { Dialog } from "./ui";
 import { attempt } from "@/lib/online";
@@ -25,7 +26,7 @@ export function EventView({ event: e, mine, status = "approved", note, ended, rs
   const t = useT();
   const { now, away, isSaved, toggle, me, say } = useStore();
   const router = useRouter();
-  const share = useShare();
+  const [sharing, setSharing] = useState(false);
   const [menu, setMenu] = useState(false);
   const [report, setReport] = useState(false);
   const [remove, setRemove] = useState(false);
@@ -72,12 +73,15 @@ export function EventView({ event: e, mine, status = "approved", note, ended, rs
       {live && (
         <div className="action-bar">
           {!ended && <button type="button" className="btn main" data-on={on} aria-pressed={on} onClick={() => toggle(e)}><Icon name={on ? "starred" : "star"} size={23} />{t("Interested")}</button>}
-          <button type="button" className="round big" onClick={() => share(e.title)} aria-label={t("Share")}><Icon name="share" size={24} /></button>
+          <button type="button" className="round big" disabled={pending} onClick={() => setSharing(true)} aria-label={t("Share")} aria-haspopup="dialog"><Icon name="share" size={24} /></button>
         </div>
       )}
+      <ShareDialog event={e} open={sharing} onClose={() => setSharing(false)} />
       <Dialog open={menu} onClose={() => setMenu(false)} title={t("Options")}>
         <div className="menu">
           {live && <a href={`/e/${e.id}/calendar`} download><Icon name="calendar" />{t("Add to my calendar")}</a>}
+          {live && !ended && <Link href={`/vote?with=${e.id}`}><Icon name="check" />{t("Let friends vote on it")}</Link>}
+          {mine && <Link href="/your-events"><Icon name="list" />{t("Views and sign-ups")}</Link>}
           {mine && <Link href={`/post/${e.id}`}><Icon name="edit" />{t("Edit event")}</Link>}
           {mine && <button type="button" onClick={() => { setMenu(false); setRemove(true); }}><Icon name="trash" />{t("Delete event")}</button>}
           {live && !mine && (me ? <button type="button" onClick={() => { setMenu(false); setReport(true); }}><Icon name="flag" />{t("Report event")}</button> : <Link href={`/signin?next=/e/${e.id}`}><Icon name="flag" />{t("Sign in to report")}</Link>)}
