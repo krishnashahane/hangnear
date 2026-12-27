@@ -9,15 +9,18 @@ let busy = 0;
 export async function readWords(input: Buffer): Promise<PosterLine[] | null> {
   if (busy >= 2) return null;
   busy++;
-  let worker: Awaited<ReturnType<typeof createWorker>> | undefined, timer: NodeJS.Timeout | undefined;
+  let worker: Awaited<ReturnType<typeof createWorker>> | undefined, timer: NodeJS.Timeout | undefined, over = false;
   try {
     // Redrawn first, so the reader never sees the original file.
     const image = await sharp(input, { limitInputPixels: 40_000_000, failOn: "error", animated: false }).rotate().resize(1600, 1600, { fit: "inside" }).flatten({ background: "#fff" }).grayscale().normalise().toBuffer();
     const { channels: [tone] } = await sharp(image).stats(), page = await (tone!.mean < 110 ? sharp(image).negate() : sharp(image)).png().toBuffer(); // dark words on light are read best
-    worker = await createWorker("eng", OEM.LSTM_ONLY, { langPath: path.join(process.cwd(), "node_modules/@tesseract.js-data/eng/4.0.0_best_int"), cacheMethod: "none", gzip: true });
     const late = new Promise<never>((_, no) => { timer = setTimeout(() => no(new Error("too slow")), 25_000); });
+    // Starting up counts too: if a file is missing, the reader never answers at all.
+    const starting = createWorker("eng", OEM.LSTM_ONLY, { langPath: path.join(process.cwd(), "node_modules/@tesseract.js-data/eng/4.0.0_best_int"), cacheMethod: "none", gzip: true });
+    starting.then((w) => { if (over) void w.terminate(); }, () => {});
+    worker = await Promise.race([starting, late]);
     const { data } = await Promise.race([worker.recognize(page, {}, { blocks: true, text: false }), late]);
     return (data.blocks ?? []).flatMap((b) => b.paragraphs).flatMap((p) => p.lines).filter((l) => l.confidence > 45).slice(0, 80)
       .map((l) => ({ text: l.text.slice(0, 200), height: l.words.length ? Math.max(...l.words.map((w) => w.bbox.y1 - w.bbox.y0)) : l.bbox.y1 - l.bbox.y0 }));
-  } finally { clearTimeout(timer); await worker?.terminate().catch(() => {}); busy--; }
+  } finally { over = true; clearTimeout(timer); await worker?.terminate().catch(() => {}); busy--; }
 }
