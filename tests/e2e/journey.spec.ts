@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect } from "@playwright/test";
-import { deleted, fill, join, openWhere, PASSWORD, post, sql, visitor, test } from "./help";
+import { deleted, fill, join, openWhere, PASSWORD, photo, post, sql, visitor, test } from "./help";
 
 test("post, discover, save, share and leave", async ({ browser }) => {
   const title = `Kite meet ${randomUUID().slice(0, 8)}`;
@@ -255,7 +255,6 @@ test("a bad word stops the post, signs out and locks the account for two minutes
   await page.goto("/post");
   await page.getByLabel("Title").fill("Free n*des party");
   await page.getByRole("button", { name: "Community" }).click();
-  await page.getByLabel("Details").fill("A friendly get-together for testing.");
   await page.getByRole("button", { name: "Next" }).click();
   await locked("n*des");
   await other.page.goto("/calendar"); await expect(other.page).toHaveURL(/signin/); // other devices too
@@ -281,26 +280,96 @@ test("a bad word stops the post, signs out and locks the account for two minutes
   await locked("sexy");
 });
 
-test("the map shows photos from above, folds its credit away, and copes when photos stop", async ({ browser }) => {
+test("switching between map and satellite: remembered, credited, and safe when satellite fails", async ({ browser }) => {
   const { page, context, problems } = await visitor(browser);
   await join(page);
-  const asked: string[] = [];
-  page.on("request", (r) => { if (r.url().includes("ibasemaps-api")) asked.push(r.url()); });
   await page.goto("/map");
-  const box = page.locator(".map-box");
+  const box = page.locator(".map-box"), credit = box.locator(".maplibregl-ctrl-attrib-inner"), logo = box.getByRole("link", { name: "MapTiler logo" });
+  const map = page.getByRole("button", { name: "Map", exact: true }), satellite = page.getByRole("button", { name: "Satellite", exact: true });
   await expect(box).toHaveAttribute("data-drawn", "true", { timeout: 45_000 });
-  await expect(box).toHaveAttribute("data-photo", "true");
-  expect(asked[0]).toMatch(/World_Imagery\/MapServer\/tile\/\d+\/\d+\/\d+\?blankTile=false&token=/);
-  // The credit shows first, then only its button stays, and it still opens.
-  const credit = page.locator(".maplibregl-ctrl-attrib-inner");
+  await expect(box).toHaveAttribute("data-view", "satellite");
+  await expect(satellite).toHaveAttribute("aria-pressed", "true");
+  await expect(logo).toBeVisible();
+  await expect(credit).toContainText("© MapTiler © OpenStreetMap contributors");
+  await page.waitForTimeout(6000);
+  await expect(credit).toBeVisible(); // MapTiler asks for this one to stay
+
+  await map.click();
+  await expect(box).toHaveAttribute("data-view", "map");
+  await expect(logo).toHaveCount(0);
+  await expect(credit).toContainText("OpenFreeMap");
+  await expect(credit).not.toContainText("MapTiler ©");
   await expect(credit).toBeHidden({ timeout: 10_000 });
-  await page.locator(".maplibregl-ctrl-attrib-button").click();
+  await box.locator(".maplibregl-ctrl-attrib-button").click();
   await expect(credit).toContainText("OpenStreetMap");
-  await expect(credit).toContainText("Esri");
-  expect(problems).toEqual([]);
-  // A used-up or withdrawn key: the drawn map takes over by itself.
-  await context.route("https://ibasemaps-api.arcgis.com/**", (r) => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: '{"error":{"code":498,"message":"Token Invalid."}}' }));
+  await expect(page.locator(".pin").first()).toBeVisible();
   await page.reload();
-  await expect(box).toHaveAttribute("data-photo", "false", { timeout: 30_000 });
+  await expect(box).toHaveAttribute("data-view", "map", { timeout: 30_000 });
+  await expect(map).toHaveAttribute("aria-pressed", "true");
+  await satellite.click();
+  await expect(box).toHaveAttribute("data-view", "satellite");
+  await expect(logo).toBeVisible();
+  expect(problems).toEqual([]);
+
+  // Photos refused, though the style itself arrives. Then the whole service refuses.
+  await context.route("https://api.maptiler.com/tiles/satellite-v4/*/**", (r) => r.fulfill({ status: 403, headers: { "access-control-allow-origin": "*" }, body: "no" }));
+  await page.reload();
+  await expect(box).toHaveAttribute("data-view", "map", { timeout: 30_000 });
+  await expect(page.getByText("Satellite photos aren't loading")).toBeVisible();
+  await context.route("https://api.maptiler.com/**", (r) => r.fulfill({ status: 403, headers: { "access-control-allow-origin": "*" }, body: "Invalid key" }));
+  await page.reload();
   await expect(box).toHaveAttribute("data-drawn", "true", { timeout: 45_000 });
+  await expect(box).toHaveAttribute("data-view", "map");
+  await satellite.click();
+  await expect(page.getByText("Satellite photos aren't loading")).toBeVisible();
+  await expect(map).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".pin").first()).toBeVisible();
+});
+
+test("the map has a pin for every listed place, all in view", async ({ browser }) => {
+  const { page, problems } = await visitor(browser);
+  await join(page);
+  await page.goto("/map");
+  await expect(page.locator(".map-box")).toHaveAttribute("data-drawn", "true", { timeout: 45_000 });
+  if (page.viewportSize()!.width < 900) await page.getByRole("button", { name: "Show list" }).click();
+  const listed = await page.locator('.cards:visible a[href^="/p/"]').evaluateAll((a) => [...new Set(a.map((x) => x.getAttribute("href")!.slice(3)))].sort());
+  expect(listed.length).toBeGreaterThan(5);
+  const pins = () => page.locator(".pin.place").evaluateAll((a) => a.map((x) => (x as HTMLElement).dataset.keys!).sort());
+  await expect.poll(pins).toEqual(listed);
+  const map = (await page.locator(".map-box").boundingBox())!;
+  await expect.poll(async () => (await page.locator(".pin.place .stack").evaluateAll((a) => a.map((x) => { const r = x.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; })))
+    .every(([l, t, r, b]) => l! >= map.x && t! >= map.y && r! <= map.x + map.width && b! <= map.y + map.height)).toBe(true);
+  expect(problems).toEqual([]);
+});
+
+test("posting asks for the main things first and still needs everything it did before", async ({ browser }) => {
+  const { page } = await visitor(browser);
+  await join(page);
+  await page.goto("/post");
+  const next = page.getByRole("button", { name: "Next" }), send = page.getByRole("button", { name: "Post event" });
+  for (const later of ["Description", "Price in INR", "Repeat"]) await expect(page.getByLabel(later)).toHaveCount(0);
+  await next.click(); await expect(page.getByText("Title needs at least 4 characters")).toBeVisible();
+  await page.getByLabel("Title").fill("Morning walk");
+  await next.click(); await expect(page.getByText("Choose a category")).toBeVisible();
+  await page.getByRole("button", { name: "Community" }).click();
+  const ends = await page.getByLabel("Ends").inputValue();
+  await page.getByLabel("Ends").fill(await page.getByLabel("Starts").inputValue());
+  await next.click(); await expect(page.getByText("The end must be after the start")).toBeVisible();
+  await page.getByLabel("Ends").fill(ends);
+  await page.getByLabel("Venue name").fill("");
+  await next.click(); await expect(page.getByText("Venue is needed")).toBeVisible();
+  await page.getByLabel("Place", { exact: true }).selectOption("sarasbaug");
+  await next.click();
+  await expect(page.getByLabel("Price in INR")).toBeHidden();
+  await send.click(); await expect(page.getByText("Tell people a little more")).toBeVisible();
+  await page.getByLabel("Description").fill("A slow walk around the garden.");
+  await send.click(); await expect(page.getByText("Add a photo", { exact: true })).toBeVisible();
+  await page.locator("input[type=file]").setInputFiles({ name: "p.jpg", mimeType: "image/jpeg", buffer: await photo() });
+  await expect(page.getByAltText("Your event photo")).toBeVisible();
+  // A mistake in a folded field opens the fold.
+  await page.getByText("More details").click();
+  await page.getByLabel("Price in INR").fill("ten");
+  await page.getByText("More details").click();
+  await expect(page.getByLabel("Price in INR")).toBeHidden();
+  await send.click(); await expect(page.getByText("Use a whole number, or 0 if it's free")).toBeVisible();
 });
