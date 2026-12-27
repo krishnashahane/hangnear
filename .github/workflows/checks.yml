@@ -43,6 +43,10 @@ jobs:
       SMTP_URL: smtp://127.0.0.1:55434
       MAIL_FROM: hello@hangnear.test
       CRON_SECRET: only-for-automated-checks-not-a-real-secret
+      RAZORPAY_URL: http://127.0.0.1:55433 # a pretend one, run by the tests
+      RAZORPAY_KEY_ID: rzp_test_madeup
+      RAZORPAY_KEY_SECRET: made-up-for-tests
+      RAZORPAY_WEBHOOK_SECRET: made-up-for-tests-hook
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
