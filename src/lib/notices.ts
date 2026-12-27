@@ -1,7 +1,7 @@
 import "server-only";
 import { and, count, desc, eq, gt, isNull, lt, ne, or, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { events, follows, going, interests, notices } from "@/db/schema";
+import { chatReads, events, follows, going, interests, notices, user } from "@/db/schema";
 import { clearOldChats } from "./chat";
 import { allow } from "./limit";
 import { notBlocked } from "./people";
@@ -28,6 +28,14 @@ export async function tellSpot(eventId: string, people: string[]) {
   if (!people.length) return;
   const [e] = await db.select().from(events).where(eq(events.id, eventId));
   if (e) await tell(people.map((userId) => ({ userId, key: `spot:${e.id}:${Date.now()}`, title: "You got a spot!", body: `You're off the waitlist for ${e.title}, ${at(e)}.`, href: `/e/${e.id}` })));
+}
+/** Says a chat has something new: once, until they read it. Skips anyone reading right now, or who muted it. */
+export async function tellChat(e: { id: string; title: string; ownerId: string }, from: string) {
+  const people = await db.select({ id: user.id, readAt: chatReads.readAt }).from(user)
+    .leftJoin(going, and(eq(going.eventId, e.id), eq(going.userId, user.id))).leftJoin(chatReads, and(eq(chatReads.eventId, e.id), eq(chatReads.userId, user.id)))
+    .where(and(ne(user.id, from), or(eq(user.id, e.ownerId), eq(going.state, "going")), notBlocked(from, user.id), notBlocked(e.ownerId, user.id),
+      or(isNull(chatReads.readAt), and(eq(chatReads.muted, false), lt(chatReads.readAt, sql`now() - interval '20 seconds'`))))).limit(5000);
+  await tell(people.map(({ id, readAt }) => ({ userId: id, key: `chat:${e.id}:${readAt?.getTime() ?? 0}`, title: `New messages in ${e.title}`, body: "Open the group chat to read them.", href: `/e/${e.id}/chat` })));
 }
 /** Tells followers about something new from a host, or at a place they follow. */
 export async function tellFollowers(e: Ev & { ownerId: string; placeId: string | null; city: string }, host: string) {
