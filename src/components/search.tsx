@@ -15,7 +15,7 @@ import { AreaRows, useAreas } from "./where";
 import { eventPin, placePin, useMapPins, useStore } from "./store";
 import { useT } from "@/i18n/client";
 
-const IDEAS = ["free this weekend", "live music", "museum", "yoga", "markets", "tonight"];
+const IDEAS = ["free this weekend", "pubs and bars", "monuments", "live music", "museum", "yoga", "markets", "tonight"];
 
 export function SearchView() {
   const t = useT();
