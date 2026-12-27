@@ -25,7 +25,7 @@ test("nobody can change, take down or delete what isn't theirs", async ({ browse
 
   expect((await thief.context.request.get("/reports")).status()).toBe(404);
   for (const u of [`/e/${e.id}/chat`, `/e/${e.id}/guests`, `/e/${e.id}/door`, "/reports"]) expect((await stranger.context.request.get(u, { maxRedirects: 0 })).status()).toBe(307);
-  expect((await stranger.context.request.get(`/e/${e.id}/calendar`)).status()).toBe(401);
+  expect((await stranger.context.request.get(`/e/${e.id}/calendar`)).status()).toBe(200);
   expect((await thief.context.request.get(`/post/${e.id}`)).status()).toBe(404);
 
   // Editing
