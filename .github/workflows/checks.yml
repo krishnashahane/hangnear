@@ -56,6 +56,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium webkit
       - run: pnpm build
+      - run: pnpm check-poster
       - run: |
           pnpm test-db &
           pnpm start &
