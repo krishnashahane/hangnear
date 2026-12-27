@@ -5,8 +5,9 @@ import { reviewsOf, scoreOf } from "@/lib/after-event";
 import { eventsBy } from "@/lib/data";
 import { needViewer } from "@/lib/guard";
 import { someone, tie } from "@/lib/people";
+import { getT } from "@/i18n/server";
 
-export const metadata: Metadata = { title: "Profile", robots: { index: false } };
+export async function generateMetadata(): Promise<Metadata> { const t = await getT(); return { title: t("Profile"), robots: { index: false } }; }
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const me = await needViewer();
   const person = await someone(me.id, (await params).id);
