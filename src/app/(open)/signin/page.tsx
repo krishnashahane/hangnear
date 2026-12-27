@@ -5,8 +5,9 @@ import { AuthForm } from "@/components/auth-form";
 import { getViewer } from "@/lib/auth";
 import { mailOn } from "@/lib/mail";
 import { safeNext } from "@/lib/validate";
+import { getT } from "@/i18n/server";
 
-export const metadata: Metadata = { title: "Sign in", robots: { index: false } };
+export async function generateMetadata(): Promise<Metadata> { const t = await getT(); return { title: t("Sign in"), robots: { index: false } }; }
 export default async function Page({ searchParams }: { searchParams: Promise<{ next?: string | string[]; locked?: string; reset?: string }> }) {
   const q = await searchParams;
   const next = safeNext(q.next);
