@@ -3,6 +3,7 @@ import { CATEGORIES, REPORT_REASONS } from "./catalog";
 import { fromLocal } from "./time";
 import type { CategoryId } from "./types";
 import { badWord } from "./words";
+import { REACTIONS } from "./reactions";
 
 /* Control characters and invisible direction-changing marks can disguise text, so they are refused. */
 const HIDDEN = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u200b\u200e\u200f\u202a-\u202e\u2060-\u2069\ufeff]/;
@@ -68,7 +69,9 @@ export function timeProblem(start: Date, end: Date, now = Date.now()): { field: 
 }
 
 export const ratingInput = z.object({ eventId: id, stars: z.number().int().min(1, "Choose 1 to 5 stars").max(5), body: z.string().trim().max(300, "That's too long").refine((t) => !HIDDEN.test(t.replace(/\r\n/g, "\n")), "That has characters that can't be used") });
-export const chatInput = z.object({ eventId: id, body: z.string().trim().min(1, "Write something first").max(1000, "That message is too long").refine((s) => !HIDDEN.test(s.replace(/\r\n/g, "\n")), "That has characters that can't be used") });
+export const reactInput = z.object({ id, emoji: z.enum(REACTIONS).nullable() });
+/** The id is chosen by the sender's browser, so trying again never posts a message twice. */
+export const chatInput = z.object({ id, eventId: id, replyTo: id.nullable(), body: z.string().trim().min(1, "Write something first").max(1000, "That message is too long").refine((s) => !HIDDEN.test(s.replace(/\r\n/g, "\n")), "That has characters that can't be used") });
 export const reportInput = z.object({ eventId: id, reason: z.enum(REPORT_REASONS), details: z.string().trim().max(500) });
 
 /** Only paths on this site, so a sign-in link can never send someone elsewhere. */
