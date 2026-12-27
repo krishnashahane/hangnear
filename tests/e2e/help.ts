@@ -111,6 +111,9 @@ export async function post(page: Page, title: string) {
 export async function deleted(text: string) {
   const event = /\/e\/([0-9a-f-]{36})/.exec(text)?.[1], photo = /\/api\/photos\/([0-9a-f-]{36})/.exec(text)?.[1];
   if (event) return !(await sql("select 1 from events where id = $1 and status = 'approved'", [event])).length;
+  // Public pages end in the first 12 characters of the event's id.
+  const open = /\/events\/[^/?#]*-([0-9a-f]{12})(?:[/?#]|$)/.exec(text)?.[1];
+  if (open) return !(await sql("select 1 from events where replace(id::text, '-', '') like $1 and status = 'approved'", [`${open}%`])).length;
   return !!photo && !(await sql("select 1 from photos where url like $1", [`%${photo}%`])).length;
 }
 
