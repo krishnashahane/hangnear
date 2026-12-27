@@ -22,16 +22,14 @@ test("go to another country, look around, and post there in local time and money
   await p.goto("/post?place=w19004");
   await p.getByLabel("Title").fill(title);
   await p.getByRole("button", { name: "Arts & culture" }).click();
-  await p.getByLabel("Details").fill("Bring a pencil. We meet under the pyramid.");
-  await p.getByLabel("Price in EUR").fill("1200");
-  await p.getByRole("button", { name: "Next" }).click();
   const start = await p.getByLabel("Starts").inputValue();
-  await p.getByRole("button", { name: "Next" }).click();
   await expect(p.getByText("In Paris, France.")).toBeVisible();
   await p.getByRole("button", { name: "Next" }).click();
+  await p.getByLabel("Description").fill("Bring a pencil. We meet under the pyramid.");
+  await p.getByText("More details").click();
+  await p.getByLabel("Price in EUR").fill("1200");
   await p.locator("input[type=file]").setInputFiles({ name: "p.jpg", mimeType: "image/jpeg", buffer: await photo() });
   await expect(p.getByAltText("Your event photo")).toBeVisible();
-  await p.getByRole("button", { name: "Next" }).click();
   await p.getByRole("button", { name: "Post event" }).click();
   await p.waitForURL(/\/e\/[0-9a-f-]{36}$/);
   await expect(p.getByText("€1,200")).toBeVisible();
@@ -71,7 +69,7 @@ test("streets, browsing and the map reach anywhere", async ({ browser }) => {
   await page.getByRole("button", { name: "Suva" }).click();
   await page.waitForURL("**/explore");
   await expect(page.locator("button.city")).toContainText("Suva");
-  await expect(page.getByText("Be first in Suva")).toBeVisible();
+  await expect(page.locator("#main, main").getByRole("link", { name: "Post event", exact: true })).toBeVisible();
 
   await page.goto("/map");
   await expect(page.locator(".map-box")).toHaveAttribute("data-drawn", "true", { timeout: 45_000 });
