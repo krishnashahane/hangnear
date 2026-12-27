@@ -21,7 +21,7 @@ export function Qr({ text, label }: { text: string; label?: string }) {
 
 export function GoingCard({ event: e, mine, rsvp }: { event: EventItem; mine: boolean; rsvp: Rsvp }) {
   const t = useT();
-  const { say, now } = useStore();
+  const { say, now, me, need } = useStore();
   const [busy, start] = useTransition();
   const [ticket, setTicket] = useState(false);
   const full = e.spots !== null && e.going >= e.spots;
@@ -41,7 +41,7 @@ export function GoingCard({ event: e, mine, rsvp }: { event: EventItem; mine: bo
         <small>{paying ? (full ? t("All tickets are taken") : t("Pay by UPI or card. Full refund until a day before.")) : !rsvp ? (full ? t("Join the waitlist and a free spot is yours automatically") : e.spots ? t(e.spots - e.going === 1 ? "{0} spot left" : "{0} spots left", e.spots - e.going) : t("Tell the host you're coming")) : rsvp.state === "going" ? t("Show your ticket at the door") : rsvp.ahead ? t("{0} ahead of you", rsvp.ahead) : t("You're next in line")}</small></span>
       <span className="row-end">
         {rsvp?.state === "going" && !rsvp.checkedIn && <button type="button" className="btn small" onClick={() => setTicket(true)}>{t("Ticket")}</button>}
-        <button type="button" className={`btn small ${rsvp ? "light" : ""}`} disabled={busy || (paying && full)} onClick={() => (paying ? buy() : rsvp && e.ticketed ? setSure(true) : set(!rsvp))}>{paying ? (full ? t("Sold out") : t("Buy ticket · {0}", price(e.price, e.currency, t))) : rsvp ? t("Leave") : full ? t("Join waitlist") : t("I'm going")}</button>
+        <button type="button" className={`btn small ${rsvp ? "light" : ""}`} disabled={busy || (paying && full)} onClick={() => (!me ? need(paying ? { do: "open", path: `/e/${e.id}` } : { do: "going", id: e.id }) : paying ? buy() : rsvp && e.ticketed ? setSure(true) : set(!rsvp))}>{paying ? (full ? t("Sold out") : t("Buy ticket · {0}", price(e.price, e.currency, t))) : rsvp ? t("Leave") : full ? t("Join waitlist") : t("I'm going")}</button>
       </span>
       {rsvp && e.ticketed && <Dialog open={sure} onClose={() => setSure(false)} title={t("Give up your ticket?")}>
         <p>{late ? t("The event starts in less than a day, so you only get your money back if the host changed it after you paid, or cancels it.") : t("You get all your money back. Banks usually take a few days.")}</p>
