@@ -204,6 +204,10 @@ export default function MapView() {
       )}
       <div className="map-tools">
         {hasSatellite && state === "ready" && <div className="map-switch" role="group" aria-label={t("Map style")}>{(["map", "satellite"] as const).map((v) => <button key={v} type="button" aria-pressed={view === v} onClick={() => { choose(v); setView(v); void show.current?.(v); }}>{v === "map" ? t("Map") : t("Satellite")}</button>)}</div>}
+        {state === "ready" && <div className="map-zoom" role="group" aria-label={t("Zoom")}>
+          <button type="button" onClick={() => map.current?.zoomIn()} aria-label={t("Zoom in")}><Icon name="plus" size={20} /></button>
+          <button type="button" onClick={() => map.current?.zoomOut()} aria-label={t("Zoom out")}><Icon name="minus" size={20} /></button>
+        </div>}
         <button type="button" className="round" onClick={() => setResets(resets + 1)} aria-label={t("Reset the map")}><Icon name="reset" /></button>
         <button type="button" className="round" onClick={locate} aria-label={t("Show where I am")}><Icon name="arrow" /></button>
       </div>
