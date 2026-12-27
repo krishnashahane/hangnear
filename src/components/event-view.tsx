@@ -67,7 +67,7 @@ export function EventView({ event: e, mine, status = "approved", note, ended, rs
       <Memories eventId={e.id} list={memories} canAdd={there} host={!!mine} />
       <h2>{t("Details")}</h2>
       <p className="prose">{e.details}</p>
-      {e.link && <a className="btn light" href={e.link} target="_blank" rel="noopener noreferrer nofollow ugc"><Icon name="globe" size={19} />{new URL(e.link).hostname.replace(/^www\./, "")}</a>}
+      {e.link && <a className="btn light" href={e.link} target="_blank" rel="noopener noreferrer nofollow ugc"><Icon name={e.price > 0 && !e.ticketed ? "ticket" : "globe"} size={19} />{e.price > 0 && !e.ticketed && `${t("Get tickets")} · `}{new URL(e.link).hostname.replace(/^www\./, "")}</a>}
       <div className="only-small-block"><MiniMap at={e} label={t("Map showing {0}", e.venue)} /></div>
       {series.length > 0 && <Shelf title={t("More dates")}><ul className="cards">{series.map((x) => <li key={x.id}><EventCard event={x} /></li>)}</ul></Shelf>}
       {live && (
