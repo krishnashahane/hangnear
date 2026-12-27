@@ -4,8 +4,9 @@ import { goingEvents, myEvents, savedEvents } from "@/lib/data";
 import { privacyOf } from "@/lib/people";
 import { mustConfirm } from "@/lib/auth";
 import { needViewer } from "@/lib/guard";
+import { getT } from "@/i18n/server";
 
-export const metadata: Metadata = { title: "Your account", robots: { index: false } };
+export async function generateMetadata(): Promise<Metadata> { const t = await getT(); return { title: t("Your account"), robots: { index: false } }; }
 export default async function Page({ searchParams }: { searchParams: Promise<{ secure?: string }> }) {
   const me = await needViewer("/account"), secure = (await searchParams).secure === "1";
   const [posted, saved, going, privacy] = await Promise.all([myEvents(me.id), savedEvents(me.id), goingEvents(me.id), privacyOf(me.id)]);
