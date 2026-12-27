@@ -32,17 +32,23 @@ const toItem = (r: Row): EventItem => ({
 });
 const toMine = (r: Row): MyEvent => ({ ...toItem(r), status: r.status, note: r.note });
 
+/** Without an account, only hosts the site owner has checked are named, and nobody's account number is sent. */
+const guestItem = (e: EventItem): EventItem => ({ ...e, host: e.verified ? e.host : "", hostId: "" });
+const show = (me: string | null) => (r: Row) => (me ? toItem(r) : guestItem(toItem(r)));
+/** Blocking only means something between two accounts. */
+const allowedTo = (me: string | null) => (me ? notBlocked(me, events.ownerId) : undefined);
+
 const upcoming = () => and(eq(events.status, "approved"), gt(events.endsAt, new Date()));
 
 /** How far around the chosen spot counts as nearby. */
 export const NEARBY_KM = 50;
-export async function eventsNear(at: Point, me: string) {
-  const rows = await select(and(upcoming(), notBlocked(me, events.ownerId), inBox(events.lat, events.lng, at, NEARBY_KM))).orderBy(asc(events.startsAt)).limit(500);
-  return rows.map(toItem).filter((e) => km(e, at) <= NEARBY_KM);
+export async function eventsNear(at: Point, me: string | null) {
+  const rows = await select(and(upcoming(), allowedTo(me), inBox(events.lat, events.lng, at, NEARBY_KM))).orderBy(asc(events.startsAt)).limit(500);
+  return rows.map(show(me)).filter((e) => km(e, at) <= NEARBY_KM);
 }
-export const eventsAtPlace = async (placeId: string, me: string) => (await select(and(upcoming(), notBlocked(me, events.ownerId), eq(events.placeId, placeId))).orderBy(asc(events.startsAt)).limit(100)).map(toItem);
-export const eventsIn = async (cc: string, state: string | null, me: string) =>
-  (await select(and(upcoming(), notBlocked(me, events.ownerId), eq(events.cc, cc), state ? eq(events.state, state) : undefined)).orderBy(asc(events.startsAt)).limit(24)).map(toItem);
+export const eventsAtPlace = async (placeId: string, me: string | null) => (await select(and(upcoming(), allowedTo(me), eq(events.placeId, placeId))).orderBy(asc(events.startsAt)).limit(100)).map(show(me));
+export const eventsIn = async (cc: string, state: string | null, me: string | null) =>
+  (await select(and(upcoming(), allowedTo(me), eq(events.cc, cc), state ? eq(events.state, state) : undefined)).orderBy(asc(events.startsAt)).limit(24)).map(show(me));
 /** Upcoming events in each country, for the world page. */
 export const eventCounts = () => db.select({ cc: events.cc, n: count() }).from(events).where(upcoming()).groupBy(events.cc);
 
@@ -50,7 +56,7 @@ export async function savedIds(userId: string) {
   return (await db.select({ id: interests.eventId }).from(interests).where(eq(interests.userId, userId))).map((r) => r.id);
 }
 
-/** Public events for any member; ones that were taken down only for the person who posted them and the site owner. */
+/** Public events for anyone; ones that were taken down only for the person who posted them and the site owner. */
 export const findEvent = cache(async (id: string, viewerId: string | null, siteOwner: boolean) => {
   if (!idSchema.safeParse(id).success) return null;
   const [r] = await select(eq(events.id, id));
@@ -58,7 +64,8 @@ export const findEvent = cache(async (id: string, viewerId: string | null, siteO
   const mine = r.ownerId === viewerId;
   if (r.status !== "approved" && !mine && !siteOwner) return null;
   if (viewerId && !mine && !siteOwner && await blockedEither(viewerId, r.ownerId)) return null;
-  return { event: toMine(mine || siteOwner ? r : { ...r, note: null }), mine, photoId: mine ? r.photoId : null, updatedAt: r.updatedAt.toISOString() };
+  const all = toMine(mine || siteOwner ? r : { ...r, note: null });
+  return { event: viewerId ? all : { ...all, ...guestItem(all) }, mine, photoId: mine ? r.photoId : null, updatedAt: r.updatedAt.toISOString() };
 });
 
 /** These public events, soonest first, leaving out any that are gone or blocked. */
@@ -94,8 +101,8 @@ export async function goingEvents(userId: string) {
 }
 export const eventsBy = async (hostId: string, me: string) =>
   (await select(and(upcoming(), eq(events.ownerId, hostId), notBlocked(me, events.ownerId))).orderBy(asc(events.startsAt)).limit(60)).map(toItem);
-export const laterInSeries = async (seriesId: string, after: string) =>
-  (await select(and(upcoming(), eq(events.seriesId, seriesId), gt(events.startsAt, new Date(after)))).orderBy(asc(events.startsAt)).limit(12)).map(toItem);
+export const laterInSeries = async (seriesId: string, after: string, me: string | null) =>
+  (await select(and(upcoming(), eq(events.seriesId, seriesId), gt(events.startsAt, new Date(after)), allowedTo(me))).orderBy(asc(events.startsAt)).limit(12)).map(show(me));
 
 /** What the hosts, places and towns someone follows have coming up, anywhere in the world. */
 export async function followedEvents(me: string) {
@@ -109,7 +116,7 @@ export async function followedEvents(me: string) {
   if (!any.length) return [];
   return (await select(and(upcoming(), or(...any), notBlocked(me, events.ownerId))).orderBy(asc(events.startsAt)).limit(60)).map(toItem);
 }
-export async function eventsBetween(at: Point, from: Date, to: Date, me: string) {
-  const rows = await select(and(upcoming(), notBlocked(me, events.ownerId), inBox(events.lat, events.lng, at, NEARBY_KM), lt(events.startsAt, to), gt(events.endsAt, from))).orderBy(asc(events.startsAt)).limit(300);
-  return rows.map(toItem).filter((e) => km(e, at) <= NEARBY_KM);
+export async function eventsBetween(at: Point, from: Date, to: Date, me: string | null) {
+  const rows = await select(and(upcoming(), allowedTo(me), inBox(events.lat, events.lng, at, NEARBY_KM), lt(events.startsAt, to), gt(events.endsAt, from))).orderBy(asc(events.startsAt)).limit(300);
+  return rows.map(show(me)).filter((e) => km(e, at) <= NEARBY_KM);
 }
