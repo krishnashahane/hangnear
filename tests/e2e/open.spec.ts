@@ -17,21 +17,21 @@ test("anyone can read an event, place and city, and nothing private is in them",
   await sql("insert into going(event_id, user_id, state, code) values ($1, $2, 'going', $3)", [e.id, g.id, randomUUID()]);
   await sql("insert into interests(event_id, user_id) values ($1, $2)", [e.id, g.id]);
 
-  // The link people share from inside the app leads to the one public address.
+  // The link people share from inside the app opens for anyone, and points search engines to the one public address.
   const r = await out.context.request.get(`/e/${e.id}`, { maxRedirects: 0 });
-  expect(r.status()).toBe(308);
-  expect(r.headers().location).toBe(SITE + path);
+  expect(r.status()).toBe(200);
+  expect(await r.text()).toContain(`<link rel="canonical" href="${SITE}${path}"`);
   const moved = await out.context.request.get(path.replace(/\/events\/.*-/, "/events/an-old-title-"), { maxRedirects: 0 });
   expect(moved.status()).toBe(308);
 
   const secrets = [HOST, GUEST, h.id, g.id, h.email, g.email, "hostId", "ownerId", "session"];
-  for (const url of [path, "/places/sarasbaug", "/pune"]) for (const headers of [undefined, { RSC: "1" }]) {
+  for (const url of [path, "/places/sarasbaug", "/pune", `/e/${e.id}`, "/p/sarasbaug"]) for (const headers of [undefined, { RSC: "1" }]) {
     const page = await out.context.request.get(url, { headers }), text = await page.text();
     expect(page.status(), url).toBe(200);
     expect(page.headers()["set-cookie"], url).toBeUndefined();
     expect(page.headers()["cache-control"], url).toMatch(/no-store/); // a deleted event must be gone at once
     expect(text, url).toContain(title);
-    for (const s of secrets) expect(text, `${url} ${s}`).not.toContain(s);
+    for (const s of url.startsWith("/e/") || url.startsWith("/p/") ? secrets.slice(0, 6) : secrets) expect(text, `${url} ${s}`).not.toContain(s);
   }
 
   await out.page.goto(path);
@@ -55,14 +55,15 @@ test("anyone can read an event, place and city, and nothing private is in them",
 
   // Joining needs an account, then comes back to this event inside the app.
   await out.page.getByRole("link", { name: "I'm going" }).click();
-  await out.page.waitForURL(/\/signin\?next=/);
-  await out.page.getByRole("link", { name: "Create an account" }).click();
+  await out.page.waitForURL(`**/e/${e.id}`);
+  await out.page.getByRole("button", { name: "I'm going" }).click();
+  await out.page.getByRole("dialog").getByRole("link", { name: "Sign up", exact: true }).click();
   await out.page.getByLabel("Name").fill("New Person");
   await out.page.getByLabel("Email").fill(`t-${randomUUID()}@test.invalid`);
   await out.page.getByLabel("Password", { exact: true }).fill("harbour-violet-stone-41");
   await out.page.getByRole("button", { name: "Create account" }).click();
   await out.page.waitForURL(`**/e/${e.id}`);
-  await expect(out.page.getByRole("button", { name: "I'm going" })).toBeVisible();
+  await expect(out.page.getByText("You're going", { exact: true })).toBeVisible();
   expect(await faults([...host.problems, ...guest.problems, ...out.problems])).toEqual([]);
 
   // A checked host is named as the organiser. Taking the event down closes the public page and the listing too.
