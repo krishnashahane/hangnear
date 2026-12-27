@@ -72,6 +72,7 @@ export const ratingInput = z.object({ eventId: id, stars: z.number().int().min(1
 export const reactInput = z.object({ id, emoji: z.enum(REACTIONS).nullable() });
 /** The id is chosen by the sender's browser, so trying again never posts a message twice. */
 export const chatInput = z.object({ id, eventId: id, replyTo: id.nullable(), body: z.string().trim().min(1, "Write something first").max(1000, "That message is too long").refine((s) => !HIDDEN.test(s.replace(/\r\n/g, "\n")), "That has characters that can't be used") });
+export const pollInput = z.object({ title: line("Name", 2, 80), events: z.array(id).min(2, "Pick at least 2 events").max(8, "Pick up to 8 events") });
 export const reportInput = z.object({ eventId: id, reason: z.enum(REPORT_REASONS), details: z.string().trim().max(500) });
 
 /** Only paths on this site, so a sign-in link can never send someone elsewhere. */
