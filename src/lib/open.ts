@@ -30,7 +30,7 @@ export type OpenEvent = ReturnType<typeof toOpen>;
 const ahead = () => gt(events.endsAt, new Date());
 
 /** People read a few pages a minute. Something copying the whole site asks for hundreds. */
-export const unhurried = cache(async () => { if (!(await allow("browse", await address(), 240, 60))) redirect("/signin?next=/explore"); });
+export const unhurried = cache(async () => { if (!(await allow("browse", await address(), 400, 60))) redirect("/signin?next=/explore"); });
 
 export const openEvent = cache(async (s: string) => {
   const range = eventRange(s);
@@ -45,7 +45,7 @@ export const openPlace = cache(async (s: string): Promise<Place | null> => {
   const id = placeId(s);
   if (!id) return null;
   const kept = placeById(id) ?? await storedPlace(id);
-  return !kept || kept.credit || !(await allow("open-wiki", "all", 10, 60)) ? kept : findPlace(id);
+  return !kept || kept.credit || kept.osm || !(await allow("open-wiki", "all", 10, 60)) ? kept : findPlace(id);
 });
 
 /** The biggest city whose name makes this address. */
