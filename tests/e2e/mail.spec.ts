@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import { expect } from "@playwright/test";
 import { join, PASSWORD, sql, test, visitor } from "./help";
 
@@ -78,4 +78,24 @@ test("a password reset works once, signs out every device, and never says who ha
   await expect(b.page.getByText("That email and password don't match.")).toBeVisible();
   await signIn("lantern-river-mango-77");
   await b.page.waitForURL("**/calendar");
+});
+
+test("the weekend email is off until asked for, and one tap stops it", async ({ browser }) => {
+  const me = await visitor(browser), out = await visitor(browser), { id } = await join(me.page);
+  await me.page.goto("/account");
+  const box = me.page.getByRole("checkbox", { name: /Weekend email/ });
+  await expect(box).not.toBeChecked();
+  await box.click();
+  await expect(box).toBeChecked();
+  expect(await sql("select area_id ~ '^c[0-9]+$' as town, sent_for from digests where user_id = $1", [id])).toEqual([{ town: true, sent_for: null }]);
+  const stop = (token: string) => out.context.request.post(`http://localhost:3000/api/weekly?token=${token}`);
+  expect((await stop(`${id}.${"A".repeat(43)}`)).status()).toBe(404);
+  expect(await sql("select 1 from digests where user_id = $1", [id])).toHaveLength(1);
+  const token = `${id}.${createHmac("sha256", process.env.APP_SECRET!).update(`weekly:${id}`).digest("base64url")}`;
+  await out.page.goto(`/weekly?token=${token}`);
+  expect(await sql("select 1 from digests where user_id = $1", [id])).toHaveLength(1); // opening the link changes nothing
+  await out.page.getByRole("button", { name: "Stop the email" }).click();
+  await expect(out.page.getByText("You won't get the weekend email any more.")).toBeVisible();
+  expect(await sql("select 1 from digests where user_id = $1", [id])).toHaveLength(0);
+  expect([...me.problems, ...out.problems]).toEqual([]);
 });
