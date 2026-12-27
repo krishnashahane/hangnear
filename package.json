@@ -15,6 +15,7 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
+    "check-poster": "tsx scripts/check-poster-files.ts",
     "test": "vitest run",
     "e2e": "playwright test",
     "test-db": "tsx scripts/test-db.ts",
