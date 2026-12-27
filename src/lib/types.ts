@@ -21,7 +21,7 @@ export type EventItem = {
   startsAt: string; endsAt: string; price: number; link: string | null;
   photo: string; thumb: string; color: string; host: string; hostId: string; verified: boolean; interested: number;
   /** How many can come (null: no limit) and how many are coming. */
-  spots: number | null; going: number; seriesId: string | null;
+  spots: number | null; ticketed: boolean; going: number; seriesId: string | null;
 };
 
 export type EventStatus = "approved" | "hidden" | "rejected";
