@@ -6,7 +6,7 @@ import { useEffect, useEffectEvent, useRef, useState, useTransition } from "reac
 import { CATEGORIES } from "@/lib/catalog";
 import { checkWords, saveEvent } from "@/lib/event-actions";
 import { price as money } from "@/lib/money";
-import { sendPhoto } from "@/lib/send-photo";
+import { sendPhoto, sendPoster } from "@/lib/send-photo";
 import { notAllowed } from "@/lib/validate";
 import { addDays, dayOf, fromLocal, type Repeat, repeats, shiftLocal, shortDay, whenRange } from "@/lib/time";
 import type { Pin } from "@/lib/match";
@@ -22,7 +22,7 @@ import { useT } from "@/i18n/client";
 
 export type Draft = {
   title: string; category: CategoryId | ""; details: string; town: string; tz: string; currency: string; placeId: string | null; venue: string; address: string; lat: number; lng: number;
-  startsAt: string; endsAt: string; price: string; link: string; photoId: string; photo: string; spots: string; every: "" | Repeat["every"]; times: string;
+  startsAt: string; endsAt: string; price: string; link: string; photoId: string; photo: string; spots: string; ticketed: boolean; every: "" | Repeat["every"]; times: string;
 };
 const STEPS = ["Basics", "Details"] as const;
 /** These sit folded away under "More details". */
@@ -31,7 +31,7 @@ const STEP_OF: Record<string, number> = { title: 0, category: 0, startsAt: 0, en
 
 const townOf = (a: Area) => ({ town: a.sub.startsWith(a.name) ? a.sub : `${a.name}, ${a.country}`, tz: a.tz, currency: a.currency });
 
-export function PostForm({ id, start, at, place }: { id: string | null; start?: Draft; at?: Area | null; place?: Place | null }) {
+export function PostForm({ id, start, at, place, sells = false }: { /** Whether this host can sell tickets. */ sells?: boolean; id: string | null; start?: Draft; at?: Area | null; place?: Place | null }) {
   const t = useT();
   const { area: here, places, now, say } = useStore();
   const area = at ?? here;
@@ -40,7 +40,7 @@ export function PostForm({ id, start, at, place }: { id: string | null; start?: 
   const known = place && !places.some((p) => p.id === place.id) ? [place, ...places] : places;
   const [d, setD] = useState<Draft>(() => start ?? {
     title: "", category: "", details: "", ...townOf(area), placeId: place?.id ?? null, venue: place?.name ?? (at?.id.startsWith("p") && at.name !== "This spot" ? at.name : ""), address: place ? place.area || townOf(area).town : at ? at.sub : "", lat: place?.lat ?? area.lat, lng: place?.lng ?? area.lng,
-    startsAt: `${tomorrow}T18:00`, endsAt: `${tomorrow}T20:00`, price: "0", link: "", photoId: "", photo: "", spots: "", every: "", times: "4",
+    startsAt: `${tomorrow}T18:00`, endsAt: `${tomorrow}T20:00`, price: "0", link: "", photoId: "", photo: "", spots: "", ticketed: false, every: "", times: "4",
   });
   const today = dayOf(now, d.tz);
   const [step, setStep] = useState(0);
@@ -76,7 +76,7 @@ export function PostForm({ id, start, at, place }: { id: string | null; start?: 
   const typed = useEffectEvent(() => { if (!byHand && !d.placeId) void locate(d.venue, d.address); });
   useEffect(() => { const wait = setTimeout(typed, 800); return () => clearTimeout(wait); }, [d.venue, d.address, d.placeId]);
   const [bad, setBad] = useState<{ field: string; error: string } | null>(null);
-  const [more, setMore] = useState(!!start && (start.price !== "0" || !!start.spots || !!start.link));
+  const [more, setMore] = useState(!!start && (start.price !== "0" || !!start.spots || !!start.link || start.ticketed));
   const fail = (b: { field: string; error: string }) => { setBad(b); if (EXTRA.includes(b.field)) setMore(true); };
   const [sending, setSending] = useState(false);
   const [busy, go] = useTransition();
@@ -142,6 +142,19 @@ export function PostForm({ id, start, at, place }: { id: string | null; start?: 
     if (r.ok) set({ photoId: r.id, photo: r.url }); else setBad({ field: "photoId", error: t.known(r.error) });
     setSending(false);
   }
+  // A poster fills in what it can. Everything stays editable, and nothing is posted until they press the button.
+  const [reading, setReading] = useState(false);
+  async function fromPoster(file: File | undefined) {
+    if (!file) return;
+    setReading(true); setBad(null);
+    const [r, pic] = await Promise.all([sendPoster(file), sendPhoto(file)]);
+    const got = r.ok ? r.draft : {};
+    if (got.venue || got.address) { setByHand(false); asked.current = ""; }
+    setD((x) => ({ ...x, ...got, ...((got.venue || got.address) && { placeId: null, venue: got.venue ?? "", address: got.address ?? "" }), ...(pic.ok && { photoId: pic.id, photo: pic.url }) }));
+    if (got.price || got.link) setMore(true);
+    say(r.ok ? t("Filled in from your poster. Check every detail before you post.") : t.known(r.error));
+    setReading(false);
+  }
   const submit = () => go(async () => {
     const { photo: _, town: _t, tz: _z, currency: _c, price, spots, every, times, ...rest } = d;
     void [_, _t, _z, _c];
@@ -159,6 +172,8 @@ export function PostForm({ id, start, at, place }: { id: string | null; start?: 
         <ol className="steps" aria-label={t("Steps")}>{STEPS.map((s, i) => <li key={s} data-done={i < step} aria-current={i === step ? "step" : undefined}><span className="sr">{t(s)}</span></li>)}</ol>
         <h1 ref={head} tabIndex={-1}>{step === 0 ? t("What's happening?") : t("Show people the vibe")}</h1>
         <form className="form" onSubmit={(e) => { e.preventDefault(); next(); }} noValidate>
+          {step === 0 && !id && <label className="btn light poster-pick" data-busy={reading}><Icon name="camera" size={20} />{reading ? t("Reading your poster…") : t("Fill in from a poster")}
+            <input type="file" accept="image/jpeg,image/png,image/webp,image/heic" disabled={reading} onChange={(e) => { void fromPoster(e.target.files?.[0]); e.target.value = ""; }} /></label>}
           {step === 0 && <>
             <Field label={t("Title")} name="title" error={err("title")}>{(p) => <input {...p} value={d.title} maxLength={80} onChange={(e) => set({ title: e.target.value })} placeholder={t("Sunday sketch walk")} />}</Field>
             <fieldset className="plain-set"><legend className="legend">{t("Category")}</legend><div className="wrap">{CATEGORIES.map((c) => <button key={c.id} type="button" className="chip" aria-pressed={d.category === c.id} onClick={() => set({ category: c.id })}><CategoryIcon id={c.id} size={18} />{t(c.name)}</button>)}</div>{err("category") && <p className="error">{err("category")}</p>}</fieldset>
@@ -203,7 +218,8 @@ export function PostForm({ id, start, at, place }: { id: string | null; start?: 
               <summary>{t("More details")}<Icon name="down" size={18} /></summary>
               <div>
             <Field label={t("Price in {0}", d.currency)} name="price" error={err("price")} hint={t("0 means free.")}>{(p) => <input {...p} inputMode="numeric" value={d.price} maxLength={9} onChange={(e) => set({ price: e.target.value.trim() })} />}</Field>
-            <Field label={t("Spots (optional)")} name="spots" error={err("spots")} hint={t("How many people can come. When it's full, others join a waitlist.")}>{(p) => <input {...p} inputMode="numeric" value={d.spots} maxLength={5} placeholder={t("No limit")} onChange={(e) => set({ spots: e.target.value.trim() })} />}</Field>
+            {(sells || d.ticketed) && d.currency === "INR" && <label className="row-card"><span className="row-icon"><Icon name="ticket" size={26} /></span><span><b>{t("Sell tickets on hangnear")}</b><small>{t("People pay by UPI or card. You're paid after the event, minus our fee. If you cancel, everyone is refunded.")}</small></span><input type="checkbox" className="tick" checked={d.ticketed} onChange={(e) => set({ ticketed: e.target.checked })} /></label>}
+            <Field label={t("Spots (optional)")} name="spots" error={err("spots")} hint={d.ticketed ? t("How many tickets there are. Empty means no limit.") : t("How many people can come. When it's full, others join a waitlist.")}>{(p) => <input {...p} inputMode="numeric" value={d.spots} maxLength={5} placeholder={t("No limit")} onChange={(e) => set({ spots: e.target.value.trim() })} />}</Field>
             <Field label={t("Link (optional)")} name="link" error={err("link")} hint={t("Tickets or more information.")}>{(p) => <input {...p} type="url" value={d.link} maxLength={300} onChange={(e) => set({ link: e.target.value })} placeholder="https://" />}</Field>
             {!id && <Field label={t("Repeat")} name="repeat" error={err("repeat")}>{(p) => <select {...p} value={d.every} onChange={(e) => set({ every: e.target.value as Draft["every"] })}><option value="">{t("Just once")}</option><option value="week">{t("Every week")}</option><option value="fortnight">{t("Every 2 weeks")}</option><option value="month">{t("Every month")}</option></select>}</Field>}
             {!id && d.every && d.startsAt && d.endsAt && <>
@@ -218,7 +234,7 @@ export function PostForm({ id, start, at, place }: { id: string | null; start?: 
           {bad && !["title", "category", "details", "price", "spots", "link", "repeat", "startsAt", "endsAt", "venue", "address", "lat", "photoId"].includes(bad.field) && <p className="error" role="alert">{t.known(bad.error)}</p>}
           <div className="pair">
             {step > 0 && <button type="button" className="btn light" onClick={() => { setBad(null); jump(step - 1); }}>{t("Back")}</button>}
-            <button className="btn" disabled={busy || sending}>{step < 1 ? t("Next") : busy ? t("Posting…") : id ? t("Save changes") : t("Post event")}</button>
+            <button className="btn" disabled={busy || sending || reading}>{step < 1 ? t("Next") : busy ? t("Posting…") : id ? t("Save changes") : t("Post event")}</button>
           </div>
         </form>
       </div>
