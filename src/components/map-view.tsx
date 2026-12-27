@@ -25,7 +25,9 @@ function group(map: MapGL, pins: Pin[], each: boolean): (Stack & { x: number; y:
   const out: (Stack & { x: number; y: number })[] = [];
   for (const p of pins) {
     const { x, y } = map.project([p.lng, p.lat]);
-    const near = each && p.place ? undefined : out.find((s) => Math.abs(s.x - x) < 84 && Math.abs(s.y - y) < 96);
+    // Pubs and bars stand close together, so those share a pin until there is room.
+    const bar = each && p.place && p.plain;
+    const near = each && p.place && !bar ? undefined : out.find((s) => (bar ? s.pins[0]!.plain && Math.abs(s.x - x) < 46 && Math.abs(s.y - y) < 52 : Math.abs(s.x - x) < 84 && Math.abs(s.y - y) < 96));
     if (near) near.pins.push(p);
     else out.push({ pins: [p], lat: p.lat, lng: p.lng, x, y });
   }
