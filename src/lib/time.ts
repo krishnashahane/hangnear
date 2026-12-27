@@ -65,6 +65,12 @@ export function whenRange(e: Timed, today: string, t = plain) {
     : `${relativeDay(a, today, t)}, ${startClock(e)} – ${relativeDay(b, today, t)}, ${end}`;
 }
 
+/** A moment as that place's own clock shows it, with its distance from UTC: 2026-12-28T18:00:00+05:30. */
+export function offsetTime(iso: string, tz: string) {
+  const local = toLocal(iso, tz), mins = Math.round((Date.parse(`${local}:00Z`) - Math.floor(Date.parse(iso) / 60_000) * 60_000) / 60_000), two = (n: number) => String(n).padStart(2, "0");
+  return `${local}:00${mins < 0 ? "-" : "+"}${two(Math.floor(Math.abs(mins) / 60))}:${two(Math.abs(mins) % 60)}`;
+}
+
 /** Reads what a datetime-local box holds as that place's time. In the hour a clock change skips, moves on past it. */
 export function fromLocal(s: string, tz: string) {
   const target = /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(s) ? Date.parse(`${s}:00Z`) : NaN;
