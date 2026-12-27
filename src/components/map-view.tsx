@@ -9,7 +9,7 @@ import { directions, km, wrap } from "@/lib/geo";
 import { spotKey } from "@/lib/spot-key";
 import type { Point } from "@/lib/types";
 import { Icon } from "./icons";
-import { loadMap, makeMap } from "./map-core";
+import { choose, hasSatellite, loadMap, makeMap, type View } from "./map-core";
 import { nameSpot, type Spot } from "./spot";
 import { type Pin, useStore } from "./store";
 import { useGo } from "./where";
@@ -20,23 +20,35 @@ import type { T } from "@/i18n/say";
 const near0 = (id: string) => (id.startsWith("p") ? 14.5 : 12);
 type Stack = { pins: Pin[]; lat: number; lng: number };
 
-/** Groups pins that would overlap on screen. */
-function group(map: MapGL, pins: Pin[]): Stack[] {
+/** Groups pins that would overlap on screen. With `each`, every place keeps a pin of its own. */
+function group(map: MapGL, pins: Pin[], each: boolean): (Stack & { x: number; y: number })[] {
   const out: (Stack & { x: number; y: number })[] = [];
   for (const p of pins) {
     const { x, y } = map.project([p.lng, p.lat]);
-    const near = out.find((s) => Math.abs(s.x - x) < 84 && Math.abs(s.y - y) < 96);
+    const near = each && p.place ? undefined : out.find((s) => Math.abs(s.x - x) < 84 && Math.abs(s.y - y) < 96);
     if (near) near.pins.push(p);
     else out.push({ pins: [p], lat: p.lat, lng: p.lng, x, y });
   }
   return out;
 }
 
-function draw(s: Stack, t: T) {
+/** Which pins have no room for their name: the ones whose name would cover another pin or another name. */
+function crowded(all: { x: number; y: number }[]) {
+  const hit = (a: number[], b: number[]) => a[0]! < b[2]! && b[0]! < a[2]! && a[1]! < b[3]! && b[1]! < a[3]!;
+  const photos = all.map(({ x, y }) => [x - 22, y - 34, x + 22, y + 10]), named: number[][] = [];
+  return all.map(({ x, y }, i) => {
+    const mine = [x - 59, y - 34, x + 59, y + 60];
+    if (photos.some((o, j) => j !== i && hit(mine, o)) || named.some((o) => hit(mine, o))) return true;
+    named.push(mine);
+    return false;
+  });
+}
+
+function draw(s: Stack, t: T, each: boolean) {
   const b = document.createElement("button");
   const top = s.pins[0]!;
   b.type = "button";
-  b.className = top.place ? "pin place" : "pin";
+  b.className = top.place ? (each ? "pin place lone" : "pin place") : "pin";
   b.dataset.keys = s.pins.map((p) => p.key).join(" ");
   const more = s.pins.length - 1;
   b.setAttribute("aria-label", `${top.title}, ${top.sub}${more ? t(", and {0} more", more) : ""}`);
@@ -57,7 +69,7 @@ function draw(s: Stack, t: T) {
 
 export default function MapView() {
   const t = useT();
-  const { pins, hot, area, here, locate, setPicked } = useStore();
+  const { pins, hot, area, here, locate, setPicked, say } = useStore();
   const { go, busy } = useGo();
   const path = usePathname();
   const [spot, setSpot] = useState<Spot | null>(null);
@@ -70,6 +82,9 @@ export default function MapView() {
   const [state, setState] = useState<"wait" | "ready" | "failed">("wait");
   const [round, setRound] = useState(0);
   const [resets, setResets] = useState(0);
+  const [view, setView] = useState<View>("map");
+  const show = useRef<((v: View) => Promise<void>) | null>(null);
+  const changed = useEffectEvent((v: View, failed: boolean) => { setView(v); if (failed) say(t("Satellite photos aren't loading, so here's the map.")); });
 
   const open = useEffectEvent((s: Stack) => {
     const m = map.current!;
@@ -86,13 +101,18 @@ export default function MapView() {
     if (!m) return;
     const { ml } = await loadMap();
     const keep = new Set<string>();
-    for (const s of group(m, pins)) {
-      const key = s.pins.map((p) => p.key + p.sub).join(" ");
+    const each = path === "/map", stacks = group(m, pins, each), tight = each ? crowded(stacks) : [];
+    for (const [i, s] of stacks.entries()) {
+      const top = s.pins[0]!, key = (each ? "each " : "") + s.pins.map((p) => p.key + p.sub).join(" ");
       keep.add(key);
-      if (marks.current.has(key)) continue;
-      const el = draw(s, t);
+      const old = marks.current.get(key)?.getElement();
+      if (old) { old.classList.toggle("bare", !!top.place && !!tight[i]); continue; }
+      const el = draw(s, t, each);
+      el.classList.toggle("bare", !!top.place && !!tight[i]);
+      // An event held at a listed place sits beside that place's pin, so both can be tapped.
+      const aside = each && !top.place && pins.some((p) => p.place && Math.abs(p.lat - s.lat) < 0.0001 && Math.abs(p.lng - s.lng) < 0.0001);
       el.addEventListener("click", (e) => { e.stopPropagation(); open(s); });
-      marks.current.set(key, new ml.Marker({ element: el, anchor: "top", offset: [0, -34] }).setLngLat([s.lng, s.lat]).addTo(m));
+      marks.current.set(key, new ml.Marker({ element: el, anchor: "top", offset: [aside ? 54 : 0, -34] }).setLngLat([s.lng, s.lat]).addTo(m));
     }
     for (const [k, mark] of marks.current) if (!keep.has(k)) { mark.remove(); marks.current.delete(k); }
   });
@@ -102,6 +122,12 @@ export default function MapView() {
     if (!m) return;
     const one = pins.length === 1 ? pins[0]! : null;
     if (one) { m.flyTo({ center: [one.lng, one.lat], zoom: 15, animate: !still }); return; }
+    if (path === "/map" && pins.length) {
+      // Longitudes are counted from the area, so places on both sides of the date line stay together.
+      const lats = pins.map((p) => p.lat), lngs = pins.map((p) => area.lng + wrap(p.lng - area.lng));
+      m.fitBounds([[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]], { padding: { top: box.current!.clientWidth < 700 && innerWidth < 1000 ? 190 : 90, bottom: 130, left: 56, right: 56 }, maxZoom: 15, animate: !still });
+      return;
+    }
     if (area.id.startsWith("p")) { m.easeTo({ center: [area.lng, area.lat], zoom: near0(area.id), animate: !still }); return; }
     // Frame the middle of the city; a far-off hill fort should not zoom everything out.
     const near = pins.filter((p) => Math.abs(p.lat - area.lat) < 0.09 && Math.abs(p.lng - area.lng) < 0.09);
@@ -115,8 +141,9 @@ export default function MapView() {
   useEffect(() => {
     let dead = false;
     const drawn = marks.current;
-    makeMap({ container: box.current!, ...start(), minZoom: 1, maxZoom: 18, pitchWithRotate: false }).then((m) => {
+    makeMap({ container: box.current!, ...start(), minZoom: 1, maxZoom: 18, pitchWithRotate: false }, (v, failed) => { if (!dead) changed(v, failed); }).then(({ m, show: s }) => {
       if (dead) { m.remove(); return; }
+      show.current = s;
       m.touchZoomRotate.disableRotation();
       map.current = m;
       m.once("idle", () => { if (box.current) box.current.dataset.drawn = "true"; });
@@ -167,6 +194,7 @@ export default function MapView() {
         </div>
       )}
       <div className="map-tools">
+        {hasSatellite && state === "ready" && <div className="map-switch" role="group" aria-label={t("Map style")}>{(["map", "satellite"] as const).map((v) => <button key={v} type="button" aria-pressed={view === v} onClick={() => { choose(v); setView(v); void show.current?.(v); }}>{v === "map" ? t("Map") : t("Satellite")}</button>)}</div>}
         <button type="button" className="round" onClick={() => setResets(resets + 1)} aria-label={t("Reset the map")}><Icon name="reset" /></button>
         <button type="button" className="round" onClick={locate} aria-label={t("Show where I am")}><Icon name="arrow" /></button>
       </div>
