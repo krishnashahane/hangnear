@@ -10,7 +10,7 @@ export type Filter = { words: string[]; span: Span; free: boolean; categories: C
 
 const WORDS: [CategoryId, string][] = [
   ["food", "food drink eat eating dinner lunch brunch cafe coffee"], ["music", "music gig gigs concert concerts band"],
-  ["culture", "art arts culture theatre play museum gallery exhibition"], ["nightlife", "nightlife party parties club dj"],
+  ["culture", "art arts culture theatre play museum gallery exhibition monument monuments landmark landmarks"], ["nightlife", "nightlife party parties club clubs dj pub pubs bar bars drinks"],
   ["outdoors", "outdoors outdoor hike hiking trek nature park"], ["fitness", "fitness run running yoga workout sport sports"],
   ["learning", "learning talk talks class classes workshop workshops"], ["markets", "market markets shopping flea bazaar"],
   ["community", "community volunteer volunteering cleanup meetup"],
@@ -58,6 +58,13 @@ export function findEvents(events: EventItem[], f: Filter, today: string) {
     && (!days || days.some((d) => onDay(e, d)))
     && matches(`${e.title} ${e.details} ${e.venue} ${e.address} ${e.host}`, [e.category], f.words));
 }
+
+/** Somewhere built to be remembered: monuments, forts, palaces, temples. Read from the place's own description. */
+export const isMonument = (p: Place) => p.tags.includes("culture") && /\b(monument|memorial|statue|landmark|fort|fortress|fortification|castle|palace|citadel|ruins?|tomb|mausoleum|temple|shrine|mosque|church|cathedral|basilica|abbey|pagoda|stupa|synagogue|gurdwara|arch|obelisk|tower|lighthouse|archaeological|historic)/i.test(p.kind);
+export const isBar = (p: Place) => !!p.osm && p.tags.includes("nightlife");
+
+/** A short mix for a row of pictures: places with photos first, then somewhere for a drink. */
+export const mixed = (places: Place[], photos: number, bars: number) => [...places.filter((p) => !p.osm).slice(0, photos), ...places.filter(isBar).slice(0, bars)];
 
 export const findPlaces = (places: Place[], f: Filter) =>
   places.filter((p) => matches(`${p.name} ${p.area} ${p.kind} ${p.about}`, p.tags, f.words));
