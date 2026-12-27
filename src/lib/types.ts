@@ -12,7 +12,14 @@ export type Place = {
   credit?: { author: string; license: string; licenseUrl: string; source: string };
   /** The article this came from, if the text is Wikipedia's. */
   article?: string;
+  /** Where OpenStreetMap describes it, if that is all we know. These have an icon in place of a photo. */
+  osm?: string;
 };
+
+/** A "Down?" someone sent you. */
+export type Ask = { id: string; from: Person; answer: "yes" | "no" | null };
+/** A friend you could ask along. No answer yet is null; not asked is undefined. */
+export type Pal = { person: Person; answer?: "yes" | "no" | null };
 
 /** What anyone may see about a public event. */
 export type EventItem = {
@@ -33,7 +40,7 @@ export type Tie = "none" | "asked" | "asks" | "friends";
 export type FollowKind = "host" | "place" | "city";
 export type Follow = { kind: FollowKind; target: string; label: string };
 export type Rsvp = { state: "going" | "waiting"; code: string; checkedIn: boolean; ahead: number } | null;
-export type Notice = { id: string; title: string; body: string; href: string; at: string; unread: boolean };
+export type Notice = { id: string; title: string; body: string; href: string; at: string; unread: boolean; ask?: Ask };
 export type Memory = { id: string; url: string; thumb: string; by: Person; mine: boolean };
 export type Review = { id: string; stars: number; body: string; by: string; at: string };
 export type Score = { average: number; count: number };
