@@ -103,7 +103,7 @@ export async function makeMap(options: Omit<ML.MapOptions, "style">, onView?: (v
 
 /** Soft green parks, blue water, yellow main roads that grow as you come closer, and few, clear names. */
 function colourful(style: Style): Style {
-  const drop = /^(building-3d|poi_r20|poi_r7|road_one_way|landuse_(pitch|track|cemetery|hospital|school)$|label_state|boundary_3|park_outline|(road|bridge|tunnel)_(transit_rail|major_rail_hatching))/;
+  const drop = /^(building-3d|road_one_way|landuse_(pitch|track|cemetery|hospital|school)$|label_state|boundary_3|park_outline|(road|bridge|tunnel)_(transit_rail|major_rail_hatching))/;
   const by = (...stops: (number | string)[]) => ["interpolate", ["linear"], ["zoom"], ...stops];
   const grow = (...stops: number[]) => ["interpolate", ["exponential", 1.4], ["zoom"], ...stops];
   const fill: Record<string, Record<string, unknown>> = {
@@ -119,9 +119,22 @@ function colourful(style: Style): Style {
   const road = (id: string) => /motorway|trunk_primary/.test(id)
     ? { color: /motorway/.test(id) ? "#ffc53d" : "#ffd966", edge: "#e3aa2c", wide: [5, 0.5, 9, 1.3, 12, 3, 15, 8, 20, 26] }
     : { color: "#fff0b8", edge: "#e5cf8c", wide: [8, 0.3, 11, 1, 13, 2.4, 15, 6, 20, 20] };
+  // One name per place, in Spanish for people who read the app in Spanish, otherwise in English, otherwise as written there.
+  const lang = document.documentElement.lang.slice(0, 2);
+  const name = ["coalesce", ...(lang === "es" ? [["get", "name:es"]] : []), ["get", "name:en"], ["get", "name_en"], ["get", "name:latin"], ["get", "name"]];
+  /** Bigger, bolder names for bigger places, so the map reads at a glance. */
+  const names: Record<string, Record<string, unknown>> = {
+    label_other: { "text-font": ["Noto Sans Regular"], "text-transform": "none", "text-letter-spacing": 0.02, "text-size": by(12, 11, 16, 14) },
+    label_village: { "text-size": by(9, 11, 14, 15) },
+    label_town: { "text-font": ["Noto Sans Bold"], "text-size": by(6, 11, 12, 15, 15, 18) },
+    label_city: { "text-font": ["Noto Sans Bold"], "text-size": by(4, 12, 8, 15, 12, 20) },
+    label_city_capital: { "text-font": ["Noto Sans Bold"], "text-size": by(4, 13, 8, 17, 12, 22) },
+  };
   return {
     ...style,
-    layers: style.layers.filter((l) => !drop.test(l.id)).map((l) => {
+    layers: style.layers.filter((l) => !drop.test(l.id)).map((raw) => {
+      const own = raw.type === "symbol" && !/shield/.test(raw.id);
+      const l = (own ? { ...raw, layout: { ...raw.layout, "text-field": name, ...(/^poi_/.test(raw.id) && { "text-font": ["Noto Sans Regular"] }), ...names[raw.id] } } : raw) as ML.LayerSpecification;
       const paint = (p: Record<string, unknown>, more: object = {}) => ({ ...l, ...more, paint: { ...l.paint, ...p } }) as ML.LayerSpecification;
       if (l.type === "background") return paint({ "background-color": "#f9f6f0" });
       if (l.type === "fill" && fill[l.id]) return paint({ "fill-opacity": 1, ...fill[l.id] }, l.id === "building" ? { maxzoom: 24 } : {});
@@ -134,7 +147,7 @@ function colourful(style: Style): Style {
       if (l.type === "line" && /(minor|street|service_track)_casing/.test(l.id)) return paint({ "line-color": by(13, "#ece6dc", 15, "#ddd5c9") });
       if (l.type === "symbol" && /^label_/.test(l.id)) {
         const small = l.id === "label_other";
-        return paint({ "text-color": small ? "#7b7268" : "#2a2f36", "text-halo-color": "#fffdf9", "text-halo-width": 1.5, "text-halo-blur": 0.4 }, small ? { minzoom: 12 } : {});
+        return paint({ "text-color": small ? "#6b635a" : "#23282f", "text-halo-color": "#fffdf9", "text-halo-width": 1.5, "text-halo-blur": 0.4 }, small ? { minzoom: 12 } : {});
       }
       if (l.type === "symbol" && /^(airport|highway-name|poi_)/.test(l.id)) return paint({ "text-color": "#5d5a55", "text-halo-color": "#fffdf9", "text-halo-width": 1.4, "text-halo-blur": 0 });
       if (l.type === "symbol" && /^highway-shield-non-us/.test(l.id)) return paint({ "icon-opacity": 0.85 }, { minzoom: 11 });
