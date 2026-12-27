@@ -5,8 +5,9 @@ import { findEvent } from "@/lib/data";
 import { findPlace } from "@/lib/outside";
 import { needViewer } from "@/lib/guard";
 import { toLocal } from "@/lib/time";
+import { getT } from "@/i18n/server";
 
-export const metadata: Metadata = { title: "Edit event", robots: { index: false } };
+export async function generateMetadata(): Promise<Metadata> { const t = await getT(); return { title: t("Edit event"), robots: { index: false } }; }
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const me = await needViewer(`/post/${id}`);
