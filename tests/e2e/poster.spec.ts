@@ -21,6 +21,17 @@ test("a poster fills in the form, and nothing is posted by itself", async ({ bro
   expect(problems).toEqual([]);
 });
 
+test("lines set far apart are all read", async ({ page }) => {
+  await join(page);
+  const year = new Date().getUTCFullYear() + 1;
+  const art = `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350"><rect width="100%" height="100%" fill="#fff"/><g font-family="Helvetica, Arial, DejaVu Sans, sans-serif" text-anchor="middle"><text x="540" y="300" font-size="110" font-weight="bold">OPEN MIC</text><text x="540" y="640" font-size="52">20 February ${year}</text><text x="540" y="730" font-size="52">7:30 AM - 10 AM</text></g></svg>`;
+  await page.goto("/post");
+  await page.getByLabel("Fill in from a poster").setInputFiles({ name: "poster.jpg", mimeType: "image/jpeg", buffer: await sharp(Buffer.from(art)).jpeg().toBuffer() });
+  await expect(page.getByLabel("Starts")).toHaveValue(`${year}-02-20T07:30`, { timeout: 40_000 });
+  await expect(page.getByLabel("Ends")).toHaveValue(`${year}-02-20T10:00`);
+  await expect(page.getByLabel("Title")).toHaveValue("Open Mic");
+});
+
 test("the poster reader is only for members, from this site, with real pictures", async ({ browser }) => {
   const inn = await visitor(browser), out = await visitor(browser);
   await join(inn.page);
@@ -28,5 +39,7 @@ test("the poster reader is only for members, from this site, with real pictures"
   expect(await send(out, await poster())).toBe(401);
   expect(await send(inn, await poster(), "https://elsewhere.test")).toBe(403);
   expect(await send(inn, Buffer.from("<svg onload='x'/>"))).toBe(422);
+  // A complete drawing full of readable words is refused too, because it's never opened.
+  expect(await send(inn, Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="900" height="400"><rect width="100%" height="100%" fill="#fff"/><text x="60" y="200" font-size="90">OPEN MIC</text></svg>'))).toBe(422);
   expect(await send(inn, Buffer.alloc(5 * 1024 * 1024, 1))).toBe(413);
 });
