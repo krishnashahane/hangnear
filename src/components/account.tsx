@@ -10,6 +10,7 @@ import { Icon } from "./icons";
 import { forgetDevice } from "./notices";
 import { PrivacyChoices } from "./people";
 import { TwoStep } from "./security";
+import { WeeklyChoice } from "./weekly";
 import { useStore } from "./store";
 import { Dialog, Field } from "./ui";
 import { LangPicker, useT } from "@/i18n/client";
@@ -31,7 +32,7 @@ function Form({ act, done, button, bad, children }: { act: Act; done: string; bu
   );
 }
 
-export function AccountView({ name, email, owner, posted, saved, going, privacy, unconfirmed, staff, mfa, secure }: { unconfirmed: boolean; staff: boolean; mfa: boolean; secure: boolean; name: string; email: string; owner: boolean; posted: MyEvent[]; saved: EventItem[]; going: EventItem[]; privacy: { shareActivity: boolean; findable: boolean } }) {
+export function AccountView({ weekly, name, email, owner, posted, saved, going, privacy, unconfirmed, staff, mfa, secure }: { /** Null until emails are set up. */ weekly: { town: string | null } | null; unconfirmed: boolean; staff: boolean; mfa: boolean; secure: boolean; name: string; email: string; owner: boolean; posted: MyEvent[]; saved: EventItem[]; going: EventItem[]; privacy: { shareActivity: boolean; findable: boolean } }) {
   const t = useT();
   const { me, say } = useStore();
   const [open, setOpen] = useState<"name" | "password" | "delete" | null>(null);
@@ -51,6 +52,7 @@ export function AccountView({ name, email, owner, posted, saved, going, privacy,
       <section className="shelf"><div className="shelf-head"><h2>{t("Your events")}</h2><Link href="/post" className="round" aria-label={t("Post an event")}><Icon name="plus" /></Link></div>
         {posted.length > 0 && <Link href="/your-events" className="row-card"><span className="row-icon"><Icon name="list" size={28} /></span><span><b>{t("How your events are doing")}</b><small>{t("Views, sign-ups and turnout")}</small></span><Icon name="right" /></Link>}
         {posted.length ? <ul className="cards">{posted.map((e) => <li key={e.id} className="mine"><EventCard event={e} /><span className="status" data-status={e.status}>{t(LABEL[e.status])}</span>{e.note && <p className="hint">{e.note}</p>}</li>)}</ul> : <p className="hint">{t("Events you post show up here.")}</p>}</section>
+      {weekly && <WeeklyChoice town={weekly.town} />}
       <PrivacyChoices start={privacy} />
       <section className="shelf"><div className="shelf-head"><h2>{t("Account")}</h2></div>
         <div className="menu">
