@@ -61,8 +61,11 @@ export async function setModerator(id: string, on: boolean): Promise<Result> {
   const [who] = await db.select({ role: user.role }).from(user).where(eq(user.id, id));
   if (!who || who.role === "owner") return fail("Try that again.");
   await record("role.change", me.id, { to: on ? "moderator" : "member" });
-  await db.update(user).set({ role: on ? "moderator" : "member" }).where(eq(user.id, id));
-  await db.delete(session).where(eq(session.userId, id)); // new powers, or none, start with a new sign-in
+  // New powers, or none, start with a new sign-in. Both happen or neither does, so an old session never gets a new role.
+  await db.transaction(async (tx) => {
+    await tx.update(user).set({ role: on ? "moderator" : "member" }).where(eq(user.id, id));
+    await tx.delete(session).where(eq(session.userId, id));
+  });
   return done();
 }
 export async function resolveAlert(id: string): Promise<Result> {
