@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { encode } from "uqr";
-import { checkIn, setGoing } from "@/lib/going-actions";
+import { buyTicket, checkIn, setGoing } from "@/lib/going-actions";
 import { attempt } from "@/lib/online";
+import { price } from "@/lib/money";
 import type { EventItem, Person, Rsvp } from "@/lib/types";
 import { Icon } from "./icons";
 import { PersonRow } from "./people";
@@ -20,24 +21,31 @@ export function Qr({ text, label }: { text: string; label?: string }) {
 
 export function GoingCard({ event: e, mine, rsvp }: { event: EventItem; mine: boolean; rsvp: Rsvp }) {
   const t = useT();
-  const { say } = useStore();
+  const { say, now } = useStore();
   const [busy, start] = useTransition();
   const [ticket, setTicket] = useState(false);
   const full = e.spots !== null && e.going >= e.spots;
   const set = (on: boolean) => start(async () => {
     const r = await attempt(setGoing(e.id, on)) as Awaited<ReturnType<typeof setGoing>>;
-    say(!r.ok ? t.known(r.error) : !on ? t("You're off the list") : r.state === "waiting" ? t("It's full, so you're on the waitlist") : t("You're going!"));
+    say(!r.ok ? t.known(r.error) : !on ? (r.money === "back" ? t("You're off the list, and your money is on its way back") : t("You're off the list")) : r.state === "waiting" ? t("It's full, so you're on the waitlist") : t("You're going!"));
   });
+  const paying = e.ticketed && !rsvp;
+  const buy = () => start(async () => { const r = await attempt(buyTicket(e.id)) as Awaited<ReturnType<typeof buyTicket>>; if (r.ok && r.url) location.assign(r.url); else if (!r.ok) say(t.known(r.error)); });
+  // What someone gets back depends on when they leave, so it's said before they decide.
+  const late = Date.parse(e.startsAt) - now < 86_400_000, [sure, setSure] = useState(false);
   if (mine) return <Link href={`/e/${e.id}/guests`} className="row-card"><span className="row-icon"><Icon name="list" size={28} /></span><span><b>{t("Guest list")}</b><small>{e.spots ? t("{0} coming, {1} spots.", e.going, e.spots) : t("{0} coming.", e.going)} {t("Check people in at the door.")}</small></span><Icon name="right" /></Link>;
   return (
     <div className="row-card stacked">
       <span className="row-icon"><Icon name="ticket" size={28} /></span>
       <span><b>{!rsvp ? (full ? t("This one is full") : t("Coming along?")) : rsvp.state === "going" ? (rsvp.checkedIn ? t("You're checked in") : t("You're going")) : t("You're on the waitlist")}</b>
-        <small>{!rsvp ? (full ? t("Join the waitlist and a free spot is yours automatically") : e.spots ? t(e.spots - e.going === 1 ? "{0} spot left" : "{0} spots left", e.spots - e.going) : t("Tell the host you're coming")) : rsvp.state === "going" ? t("Show your ticket at the door") : rsvp.ahead ? t("{0} ahead of you", rsvp.ahead) : t("You're next in line")}</small></span>
+        <small>{paying ? (full ? t("All tickets are taken") : t("Pay by UPI or card. Full refund until a day before.")) : !rsvp ? (full ? t("Join the waitlist and a free spot is yours automatically") : e.spots ? t(e.spots - e.going === 1 ? "{0} spot left" : "{0} spots left", e.spots - e.going) : t("Tell the host you're coming")) : rsvp.state === "going" ? t("Show your ticket at the door") : rsvp.ahead ? t("{0} ahead of you", rsvp.ahead) : t("You're next in line")}</small></span>
       <span className="row-end">
         {rsvp?.state === "going" && !rsvp.checkedIn && <button type="button" className="btn small" onClick={() => setTicket(true)}>{t("Ticket")}</button>}
-        <button type="button" className={`btn small ${rsvp ? "light" : ""}`} disabled={busy} onClick={() => set(!rsvp)}>{rsvp ? t("Leave") : full ? t("Join waitlist") : t("I'm going")}</button>
+        <button type="button" className={`btn small ${rsvp ? "light" : ""}`} disabled={busy || (paying && full)} onClick={() => (paying ? buy() : rsvp && e.ticketed ? setSure(true) : set(!rsvp))}>{paying ? (full ? t("Sold out") : t("Buy ticket · {0}", price(e.price, e.currency, t))) : rsvp ? t("Leave") : full ? t("Join waitlist") : t("I'm going")}</button>
       </span>
+      {rsvp && e.ticketed && <Dialog open={sure} onClose={() => setSure(false)} title={t("Give up your ticket?")}>
+        <p>{late ? t("The event starts in less than a day, so you only get your money back if the host changed it after you paid, or cancels it.") : t("You get all your money back. Banks usually take a few days.")}</p>
+        <div className="pair"><button type="button" className="btn light" onClick={() => setSure(false)}>{t("Keep it")}</button><button type="button" className="btn bad" disabled={busy} onClick={() => { setSure(false); set(false); }}>{t("Leave")}</button></div></Dialog>}
       {rsvp && <Dialog open={ticket} onClose={() => setTicket(false)} title={t("Your ticket")}>
         <TicketCode id={e.id} code={rsvp.code} />
         <p className="hint">{t("The host scans this with their phone's camera. It works once, so don't share it.")}</p>
