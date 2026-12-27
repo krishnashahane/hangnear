@@ -33,3 +33,4 @@
   .pitch { justify-self: end; text-align: left; justify-items: start; } .cta { justify-content: flex-start; }
 }
 @media (min-width: 900px) and (min-height: 860px) { .deck { width: 344px; height: 710px; } }
+.landing .lang { min-height: 44px; padding: 0; font-weight: 400; } .landing .lang select { background: #2a2623; color: #fff; }
