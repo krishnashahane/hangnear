@@ -4,6 +4,7 @@ import { AreaView } from "@/components/world";
 import { eventsIn } from "@/lib/data";
 import { needViewer } from "@/lib/guard";
 import { countryBy, pageNumber, statesIn, townsIn } from "@/lib/world";
+import { getT } from "@/i18n/server";
 
 type Props = { params: Promise<{ cc: string }>; searchParams: Promise<{ page?: string | string[] }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -11,10 +12,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function Page({ params, searchParams }: Props) {
+  const t = await getT();
   const me = await needViewer();
   const c = await countryBy((await params).cc);
   if (!c) notFound();
   const page = pageNumber((await searchParams).page), path = `/world/${c.cc.toLowerCase()}`;
   const [states, { towns, more }, events] = await Promise.all([statesIn(c.cc), townsIn(c.cc, null, page), eventsIn(c.cc, null, me.id)]);
-  return <AreaView title={c.name} up={{ href: "/world", name: "The whole world" }} states={states.map((s) => ({ href: `${path}/${s.code.slice(3).toLowerCase()}`, name: s.name }))} towns={towns} more={more} events={events} path={path} page={page} />;
+  return <AreaView title={c.name} up={{ href: "/world", name: t("The whole world") }} states={states.map((s) => ({ href: `${path}/${s.code.slice(3).toLowerCase()}`, name: s.name }))} towns={towns} more={more} events={events} path={path} page={page} />;
 }
