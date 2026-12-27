@@ -2,8 +2,10 @@
 
 import { useEffect, useId, useRef } from "react";
 import { Icon } from "./icons";
+import { useT } from "@/i18n/client";
 
 export function Dialog({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: React.ReactNode }) {
+  const t = useT();
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
   useEffect(() => {
@@ -16,7 +18,7 @@ export function Dialog({ open, onClose, title, children }: { open: boolean; onCl
     <dialog ref={ref} onClose={onClose} aria-labelledby={id} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       {open && (
         <div className="dialog">
-          <div className="dialog-head"><h2 id={id}>{title}</h2><button type="button" className="round" onClick={onClose} aria-label="Close"><Icon name="close" /></button></div>
+          <div className="dialog-head"><h2 id={id}>{title}</h2><button type="button" className="round" onClick={onClose} aria-label={t("Close")}><Icon name="close" /></button></div>
           {children}
         </div>
       )}
