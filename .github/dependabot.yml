@@ -16,5 +16,9 @@ updates:
     directory: /
     schedule: { interval: monthly }
   - package-ecosystem: docker
+    ignore:
+      # The checks run on this version, so the image stays on it too.
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]
     directory: /
     schedule: { interval: monthly }
