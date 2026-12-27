@@ -24,7 +24,7 @@ const config: NextConfig = {
       ],
     },
     // Files only: the pages under /places must always be fresh.
-    { source: "/:folder(places|vendor)/:file([\\w-]+\\.(?:webp|mjs))", headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=86400" }] },
+    { source: "/:folder(places|vendor|world|kinds)/:file([\\w-]+\\.(?:webp|mjs|svg))", headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=86400" }] },
   ],
 };
 
