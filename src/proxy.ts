@@ -11,7 +11,7 @@ export function proxy(request: NextRequest) {
     "style-src-attr 'unsafe-inline'",
     "img-src 'self' data: blob: https://*.public.blob.vercel-storage.com https://tiles.openfreemap.org https://upload.wikimedia.org https://thumb.wikimedia.org",
     "font-src 'self'",
-    `connect-src 'self' https://tiles.openfreemap.org${dev ? " ws:" : ""}`,
+    `connect-src 'self' https://tiles.openfreemap.org${process.env.NEXT_PUBLIC_MAP_PHOTO_KEY ? " https://ibasemaps-api.arcgis.com" : ""}${dev ? " ws:" : ""}`,
     "worker-src 'self' blob:",
     "manifest-src 'self'",
     "object-src 'none'",
