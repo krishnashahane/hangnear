@@ -9,6 +9,7 @@ import type { Notice } from "@/lib/types";
 import { Empty } from "./cards";
 import { Icon } from "./icons";
 import { useStore } from "./store";
+import { useT } from "@/i18n/client";
 
 const bytes = (s: string) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 const able = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
@@ -23,6 +24,7 @@ export async function forgetDevice() {
 }
 
 function PushSwitch({ publicKey }: { publicKey: string }) {
+  const t = useT();
   const { say } = useStore();
   const [state, setState] = useState<"unknown" | "no" | "home" | "off" | "on">("unknown");
   const [busy, start] = useTransition();
@@ -35,23 +37,24 @@ function PushSwitch({ publicKey }: { publicKey: string }) {
   }, []);
   const on = () => start(async () => {
     try {
-      if (await Notification.requestPermission() !== "granted") { say("Notifications are off for hangnear in your browser settings."); return; }
+      if (await Notification.requestPermission() !== "granted") { say(t("Notifications are off for hangnear in your browser settings.")); return; }
       await navigator.serviceWorker.register("/sw.js");
       const reg = await navigator.serviceWorker.ready;
       const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(publicKey) });
       const r = await attempt(subscribe(sub.toJSON()));
-      if (r.ok) { setState("on"); say("Reminders are on for this device"); } else { await sub.unsubscribe(); say(r.error); }
-    } catch { say("This browser couldn't turn on notifications."); }
+      if (r.ok) { setState("on"); say(t("Reminders are on for this device")); } else { await sub.unsubscribe(); say(t.known(r.error)); }
+    } catch { say(t("This browser couldn't turn on notifications.")); }
   });
-  const off = () => start(async () => { await forgetDevice(); setState("off"); say("Reminders are off for this device"); });
+  const off = () => start(async () => { await forgetDevice(); setState("off"); say(t("Reminders are off for this device")); });
   if (state === "unknown" || state === "no") return null;
   return (
-    <div className="row-card"><span className="row-icon"><Icon name="bell" size={28} /></span><span><b>{state === "on" ? "Reminders are on" : "Get reminders on this device"}</b><small>{state === "home" ? "On iPhone, tap Share, then Add to Home Screen, and open hangnear from there" : "A day and an hour before, and when something changes"}</small></span>
-      {state !== "home" && <button type="button" className={`btn small ${state === "on" ? "light" : ""}`} disabled={busy} onClick={state === "on" ? off : on}>{state === "on" ? "Turn off" : "Turn on"}</button>}</div>
+    <div className="row-card"><span className="row-icon"><Icon name="bell" size={28} /></span><span><b>{state === "on" ? t("Reminders are on") : t("Get reminders on this device")}</b><small>{state === "home" ? t("On iPhone, tap Share, then Add to Home Screen, and open hangnear from there") : t("A day and an hour before, and when something changes")}</small></span>
+      {state !== "home" && <button type="button" className={`btn small ${state === "on" ? "light" : ""}`} disabled={busy} onClick={state === "on" ? off : on}>{state === "on" ? t("Turn off") : t("Turn on")}</button>}</div>
   );
 }
 
 export function NoticesView({ list, publicKey }: { list: Notice[]; publicKey: string }) {
+  const t = useT();
   const { today, area } = useStore();
   const fresh = list.some((n) => n.unread);
   useEffect(() => { if (fresh) void readNotices().catch(() => {}); }, [fresh]);
@@ -59,10 +62,10 @@ export function NoticesView({ list, publicKey }: { list: Notice[]; publicKey: st
   const known = new Set(shown.map((n) => n.id));
   return (
     <div className="narrow">
-      <h1 className="page-title">Notifications</h1>
+      <h1 className="page-title">{t("Notifications")}</h1>
       {publicKey && <PushSwitch publicKey={publicKey} />}
-      {!list.length && <Empty title="Nothing yet"><p>Say you&apos;re going to something and we&apos;ll remind you before it starts.</p></Empty>}
-      <ul className="plain-list">{[...list.filter((n) => !known.has(n.id)), ...shown].map((n) => <li key={n.id}><Link href={n.href} className={`row-card ${n.unread ? "fresh" : ""}`}><span className="row-icon"><Icon name="bell" size={26} /></span><span><b>{n.unread && <span className="sr">New: </span>}{n.title}</b><small>{n.body} {relativeDay(dayOf(n.at, area.tz), today)}</small></span><Icon name="right" /></Link></li>)}</ul>
+      {!list.length && <Empty title={t("Nothing yet")}><p>{t("Say you're going to something and we'll remind you before it starts.")}</p></Empty>}
+      <ul className="plain-list">{[...list.filter((n) => !known.has(n.id)), ...shown].map((n) => <li key={n.id}><Link href={n.href} className={`row-card ${n.unread ? "fresh" : ""}`}><span className="row-icon"><Icon name="bell" size={26} /></span><span><b>{n.unread && <span className="sr">{t("New:")}</span>}{n.title}</b><small>{n.body} {relativeDay(dayOf(n.at, area.tz), today, t)}</small></span><Icon name="right" /></Link></li>)}</ul>
     </div>
   );
 }
