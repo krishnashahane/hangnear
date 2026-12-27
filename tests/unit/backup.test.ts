@@ -28,6 +28,8 @@ test("a backup opens only with the private keys, restores exactly, and never ove
   await a.run(`insert into messages(event_id, user_id, body, reply_to) select '${E}', 'u2', 'Reply ' || n, '${M}' from generate_series(1, 600) n`);
   await a.run(`update messages set pinned_at = now() where id = '${M}'`);
   await a.run(`insert into reactions values ('${M}', 'u2', '🎉')`); await a.run(`insert into chat_reads(event_id, user_id) values ('${E}', 'u2')`);
+  await a.run(`insert into polls(id, owner_id, title) values ('${M}', 'u1', 'Sunday')`); await a.run(`insert into poll_events values ('${M}', '${E}')`); await a.run(`insert into poll_votes(poll_id, event_id, user_id) values ('${M}', '${E}', 'u2')`);
+  await a.run("insert into free_tonight values ('u2', now())"); await a.run(`insert into event_views values ('${E}', '2026-12-27', 3)`);
   const { box, counts } = await backup(a.run, keys.public);
   expect(counts).toMatchObject({ user: 2, mfa: 1, audit_log: 1 });
   expect(box.includes("test.invalid")).toBe(false);
