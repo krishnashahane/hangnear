@@ -152,6 +152,25 @@ export const friends = pgTable("friends", {
   check("friends_two", sql`${t.askerId} <> ${t.otherId}`),
 ]);
 
+/** "Down?": one friend asks another to come to an event. Once per friend and event, whatever the answer. */
+export const invites = pgTable("invites", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  eventId: uuid("event_id").notNull().references(() => events.id, { onDelete: "cascade" }),
+  fromId: text("from_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  toId: text("to_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  answer: text("answer", { enum: ["yes", "no"] }),
+  answeredAt: time("answered_at"),
+  createdAt: time("created_at").notNull().defaultNow(),
+}, (t) => [uniqueIndex("invites_once").on(t.eventId, t.fromId, t.toId), index("invites_to").on(t.toId, t.eventId), index("invites_from").on(t.fromId),
+  check("invites_two", sql`${t.fromId} <> ${t.toId}`), check("invites_answer", sql`${t.answer} in ('yes','no')`)]);
+
+/** Friends whose invites someone doesn't want to see. The friend isn't told. */
+export const mutes = pgTable("mutes", {
+  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  mutedId: text("muted_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  createdAt: time("created_at").notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.userId, t.mutedId] }), index("mutes_muted").on(t.mutedId), check("mutes_other", sql`${t.userId} <> ${t.mutedId}`)]);
+
 /** A host's account id, a place's id, or a town's area id. */
 export const follows = pgTable("follows", {
   userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
