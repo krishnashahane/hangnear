@@ -5,7 +5,7 @@ import { and, eq, gt, isNull, lt, notExists, or, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { db } from "@/db";
-import { events, going, interests, memories, photos, reports, user } from "@/db/schema";
+import { events, going, interests, memories, orders, photos, reports, user } from "@/db/schema";
 import { allowed } from "./access";
 import { record } from "./audit";
 import { getViewer, mustConfirm } from "./auth";
@@ -21,6 +21,7 @@ import { fromLocal, repeats } from "./time";
 import type { Result } from "./types";
 import { eventInput, firstIssue, id as idSchema, reportInput, timeProblem } from "./validate";
 import { count } from "./watch";
+import { canSell, soldAny } from "./tickets";
 import { areaAt } from "./world";
 
 const fail = (error: string, field?: string): Result => ({ ok: false, error, field });
@@ -78,10 +79,12 @@ export async function saveEvent(eventId: string | null, input: unknown): Promise
   }
   if (dates.length > 1 && dates[1]!.startsAt < dates[0]!.endsAt) return fail("Each one has to end before the next begins", "repeat");
   const where = place ? { venue: place.name, address: place.area || `${area.name}, ${area.country}`, lat: place.lat, lng: place.lng } : { venue: v.venue, address: v.address, lat: v.lat, lng: v.lng };
+  if (v.ticketed && !(await canSell(me.id))) return fail("Selling tickets isn't set up for your account.", "price");
+  if (v.ticketed && (area.currency !== "INR" || v.price < 10 || v.price > 50_000)) return fail("Tickets can cost ₹10 to ₹50,000, for events in India.", "price");
   const now = new Date();
   const values = {
     title: v.title, category: v.category, details: v.details, city: area.name, state: area.state, cc: area.cc, country: area.country, tz: area.tz, currency: area.currency, placeId: place?.id ?? null, ...where,
-    ...dates[0]!, spots: v.spots, price: v.price, link: v.link || null, photoId: v.photoId,
+    ...dates[0]!, spots: v.spots, price: v.price, ticketed: v.ticketed, link: v.link || null, photoId: v.photoId,
     updatedAt: now,
   };
   let old: typeof events.$inferSelect | undefined;
@@ -90,6 +93,9 @@ export async function saveEvent(eventId: string | null, input: unknown): Promise
     if (!old) return GONE;
     if (old.status === "rejected") return fail("This event was taken down, so it can't be changed.");
     if (old.status === "hidden") return fail("This event is hidden while reports about it are checked, so it can't be changed yet.");
+    // Razorpay pays the host a day after the end that was set when the ticket was sold.
+    if (old.ticketed && dates[0]!.endsAt > old.endsAt && await soldAny(old.id)) return fail("Tickets are already sold, so it can't end later than it does now. To postpone it, delete the event so everyone is refunded, then post it again.", "endsAt");
+    if (old.ticketed && !v.ticketed && await soldAny(old.id)) return fail("Some tickets are already sold, so ticket sales can't be turned off.", "price");
     if (v.spots !== null) {
       const [n] = await db.select({ n: sql<number>`count(*)::int` }).from(going).where(and(eq(going.eventId, eventId), eq(going.state, "going")));
       if (n!.n > v.spots) return fail(`${n!.n} people are already coming, so there must be at least ${n!.n} spots`, "spots");
@@ -104,6 +110,7 @@ export async function saveEvent(eventId: string | null, input: unknown): Promise
       : await db.insert(events).values(dates.map((x) => ({ ...values, ...x, status: "approved" as const, ownerId: me.id, seriesId, createdAt: now }))).returning();
     if (!saved) return GONE;
     if (old) {
+      await db.update(orders).set({ endsAt: saved.endsAt }).where(eq(orders.eventId, saved.id));
       await tellSpot(saved.id, await moveUp(saved.id)); // more places may have opened
       const what = [old.startsAt.getTime() !== saved.startsAt.getTime() && "The time is different.", (old.venue !== saved.venue || old.address !== saved.address) && "The place is different."].filter(Boolean).join(" ");
       if (what) await tellChanged(saved, what);
