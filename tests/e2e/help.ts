@@ -1,5 +1,5 @@
 import { randomInt, randomUUID } from "node:crypto";
-import { test as base, type Browser, type BrowserContext, expect, type Page } from "@playwright/test";
+import { test as base, type Browser, type BrowserContext, expect, type Page, type Route } from "@playwright/test";
 import { Client } from "pg";
 import sharp from "sharp";
 
@@ -37,8 +37,7 @@ export async function visitor(browser: Browser) {
   await context.route((u) => u.origin === "http://localhost:3000" && u.pathname !== "/api/photos", (r) => (r.request().method() === "POST" ? r.continue({ headers: { ...r.request().headers(), "x-forwarded-for": from } }) : r.continue()));
   // Wikipedia's photos are swapped for a small local one.
   await context.route(/^https:\/\/(upload|thumb)\.wikimedia\.org\//, async (r) => r.fulfill({ contentType: "image/jpeg", body: await photo() }));
-  // Satellite photos come from a stand-in, so tests never use up the real allowance.
-  await context.route("https://ibasemaps-api.arcgis.com/**", async (r) => r.fulfill({ contentType: "image/jpeg", headers: { "access-control-allow-origin": "*" }, body: await photo() }));
+  await context.route("https://api.maptiler.com/**", maptiler);
   const page = await context.newPage();
   const problems: string[] = [];
   const safari = browser.browserType().name() === "webkit";
@@ -82,20 +81,16 @@ export async function travel(page: Page, search: string, name: RegExp) {
   await expect(page.locator("button.city")).toContainText(name);
 }
 
-/** Fills in a new event, up to the last step. */
+/** Fills in a new event, ready to post. */
 export async function fill(page: Page, title: string) {
   await page.goto("/post");
   await page.getByLabel("Title").fill(title);
   await page.getByRole("button", { name: "Community" }).click();
-  await page.getByLabel("Details").fill("A friendly get-together for testing. <b>Not bold</b>");
-  await page.getByRole("button", { name: "Next" }).click();
-  await page.getByRole("heading", { name: "When is it?" }).waitFor();
-  await page.getByRole("button", { name: "Next" }).click();
   await page.getByLabel("Place", { exact: true }).selectOption("sarasbaug");
   await page.getByRole("button", { name: "Next" }).click();
+  await page.getByLabel("Description").fill("A friendly get-together for testing. <b>Not bold</b>");
   await page.locator("input[type=file]").setInputFiles({ name: "p.jpg", mimeType: "image/jpeg", buffer: await photo() });
   await expect(page.getByAltText("Your event photo")).toBeVisible();
-  await page.getByRole("button", { name: "Next" }).click();
 }
 
 export async function post(page: Page, title: string) {
@@ -111,4 +106,16 @@ export async function deleted(text: string) {
   const event = /\/e\/([0-9a-f-]{36})/.exec(text)?.[1], photo = /\/api\/photos\/([0-9a-f-]{36})/.exec(text)?.[1];
   if (event) return !(await sql("select 1 from events where id = $1 and status = 'approved'", [event])).length;
   return !!photo && !(await sql("select 1 from photos where url like $1", [`%${photo}%`])).length;
+}
+
+/** A stand-in for MapTiler, so tests never use up the real allowance: photos from above, with names on top. */
+export async function maptiler(r: Route) {
+  const u = new URL(r.request().url()), headers = { "access-control-allow-origin": "*" };
+  if (u.pathname.endsWith("/logo.svg")) return r.fulfill({ contentType: "image/svg+xml", headers, body: '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="24"><rect width="80" height="24" fill="#333"/></svg>' });
+  if (u.pathname.endsWith("/tiles.json")) return r.fulfill({ json: { tilejson: "2.0.0", minzoom: 0, maxzoom: 20, tiles: [`${u.origin}/tiles/satellite-v4/{z}/{x}/{y}.jpg${u.search}`], attribution: '<a href="https://www.maptiler.com/copyright/" target="_blank">&copy; MapTiler</a> <a href="https://www.openstreetmap.org/copyright" target="_blank">&copy; OpenStreetMap contributors</a>' }, headers });
+  if (u.pathname.endsWith("/style.json")) return r.fulfill({ headers, json: {
+    version: 8, sources: { satellite: { type: "raster", tileSize: 512, url: `${u.origin}/tiles/satellite-v4/tiles.json${u.search}` }, names: { type: "vector", url: "https://tiles.openfreemap.org/planet" } },
+    layers: [{ id: "photos", type: "raster", source: "satellite" }, { id: "roads", type: "line", source: "names", "source-layer": "transportation", paint: { "line-color": "#fff", "line-opacity": 0.3 } }],
+  } });
+  return r.fulfill({ contentType: "image/jpeg", headers, body: await photo() });
 }
