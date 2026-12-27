@@ -32,26 +32,16 @@ export function ExploreView({ followed, likes }: { followed: EventItem[]; likes:
       <div className="chips two" role="group" aria-label={t("Browse by category")}>
         {CATEGORIES.map((c) => <Link key={c.id} href={`/search?c=${c.id}`} className="chip"><CategoryIcon id={c.id} size={20} />{t(c.name)}</Link>)}
       </div>
+      {!places.length && <p className="hint finding" role="status">{fresh ? t("We don't know any famous places around {0} yet. The map still has every street.", area.name) : t("Finding places around {0}…", area.name)}</p>}
+      {places.length > 0 && <Shelf title={here ? t("Places near you") : t("Places in {0}", area.name)} href="/map" label={t("See places on the map")}><div className="posters">{near.map((p) => <PlacePoster key={p.id} place={p} />)}</div></Shelf>}
       {soon.length > 0 && <Shelf title={t("Happening now")} href="/map" label={t("See what's on now on the map")}><Slides events={soon} /></Shelf>}
       {picks.length > 0 && <Shelf title={t("Picked for your weekend")}><Slides events={picks} /></Shelf>}
       {pals.length > 0 && <Shelf title={t("Friends are into")}><Slides events={pals} /></Shelf>}
       {followed.length > 0 && <Shelf title={t("From who you follow")}><Slides events={followed} /></Shelf>}
       {tonight.length > 0 && <Shelf title={t("On today")} href="/calendar" label={t("Open today in the calendar")}><Slides events={tonight} /></Shelf>}
       {popular.length > 0 && <Shelf title={t("People are keen on")}><Slides events={popular} /></Shelf>}
-      {events.length > 0 ? <Shelf title={t("Coming up")} href="/search" label={t("See all upcoming events")}><Slides events={events} /></Shelf> : (
-        <div className="first">
-          <div className="first-photos" aria-hidden="true">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            {places.slice(0, 3).map((p) => <img key={p.id} src={p.thumb} alt="" width={320} height={320} />)}
-          </div>
-          <h2>{t("Be first in {0}", area.name)}</h2>
-          <p>{t("No events are posted here yet. A walk, a gig, a book swap: if people can turn up, it belongs here.")}</p>
-          <Link href="/post" className="btn sun"><Icon name="plus" size={18} />{t("Post the first event")}</Link>
-        </div>
-      )}
+      {events.length > 0 ? <Shelf title={t("Coming up")} href="/search" label={t("See all upcoming events")}><Slides events={events} /></Shelf> : <p className="first"><Link href="/post" className="btn small sun"><Icon name="plus" size={18} />{t("Post event")}</Link></p>}
       {free.length > 0 && <Shelf title={t("Free to join")} href="/search?q=free" label={t("See all free events")}><Slides events={free} /></Shelf>}
-      {!places.length && <p className="hint finding" role="status">{fresh ? t("We don't know any famous places around {0} yet. The map still has every street.", area.name) : t("Finding places around {0}…", area.name)}</p>}
-      {places.length > 0 && <Shelf title={here ? t("Places near you") : t("Places in {0}", area.name)} href="/map" label={t("See places on the map")}><div className="posters">{near.map((p) => <PlacePoster key={p.id} place={p} />)}</div></Shelf>}
       {near.some((p) => p.tags.includes("outdoors")) && <Shelf title={t("Out in the open")}><div className="slides" data-rows="2">{near.filter((p) => p.tags.includes("outdoors")).map((p) => <PlaceCard key={p.id} place={p} />)}</div></Shelf>}
       {area.id.startsWith("c") && <div className="row-card"><span className="row-icon"><Icon name="pin" size={28} /></span><span><b>{area.name}</b><small>{t("Follow it to see its events wherever you are")}</small></span><FollowButton kind="city" target={area.id} /></div>}
       <Link href="/trip" className="row-card"><span className="row-icon"><Icon name="calendar" size={28} /></span><span><b>{t("Plan a trip")}</b><small>{t("Pick a city and dates to see what's on")}</small></span><Icon name="right" /></Link>
