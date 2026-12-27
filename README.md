@@ -56,7 +56,7 @@ pnpm admin password <id>       # reset a forgotten password
 
 ## How it is built
 
-Next.js, React, Postgres (Drizzle), Better Auth, MapLibre with OpenFreeMap, and Vercel Blob. Cities come from GeoNames, famous places from Wikipedia, and street search from Photon.
+Next.js, React, Postgres (Drizzle), Better Auth, MapLibre with OpenFreeMap and satellite photos from Esri, and Vercel Blob. Cities come from GeoNames, famous places from Wikipedia, and street search from Photon.
 
 | Folder | What is in it |
 |---|---|
