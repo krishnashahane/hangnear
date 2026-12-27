@@ -101,23 +101,44 @@ export async function makeMap(options: Omit<ML.MapOptions, "style">, onView?: (v
   return { m, show };
 }
 
-/** Green parks, blue water, yellow main roads and dark, clear names. */
+/** Soft green parks, blue water, yellow main roads that grow as you come closer, and few, clear names. */
 function colourful(style: Style): Style {
-  const drop = /^(building-3d|poi_r20|poi_r7|road_one_way|landuse_(pitch|track|cemetery|hospital|school)$|label_state|boundary_3)/;
-  const fill: Record<string, string> = { park: "#b4e2a0", landcover_wood: "#a3d68d", landcover_grass: "#c4eab2", landuse_residential: "#f0eae1", water: "#84c8f5", building: "#e4dacd" };
+  const drop = /^(building-3d|poi_r20|poi_r7|road_one_way|landuse_(pitch|track|cemetery|hospital|school)$|label_state|boundary_3|park_outline|(road|bridge|tunnel)_(transit_rail|major_rail_hatching))/;
+  const by = (...stops: (number | string)[]) => ["interpolate", ["linear"], ["zoom"], ...stops];
+  const grow = (...stops: number[]) => ["interpolate", ["exponential", 1.4], ["zoom"], ...stops];
+  const fill: Record<string, Record<string, unknown>> = {
+    park: { "fill-color": "#c3e8b2", "fill-outline-color": "#abd997" },
+    landcover_wood: { "fill-color": by(8, "#d5ebc9", 13, "#c5e4b5"), "fill-antialias": true },
+    landcover_grass: { "fill-color": "#d9f0cc", "fill-antialias": true },
+    landcover_sand: { "fill-color": "#f7ebc6" },
+    landuse_residential: { "fill-color": "#f2ede5" },
+    water: { "fill-color": "#93cff5", "fill-outline-color": "#6fb8e8" },
+    building: { "fill-color": "#ebe4da", "fill-outline-color": "#d9cfc1", "fill-opacity": by(13, 0, 14.5, 1) },
+  };
+  /** Colour, edge and widths of each kind of main road. The edge is always a little wider than the road. */
+  const road = (id: string) => /motorway|trunk_primary/.test(id)
+    ? { color: /motorway/.test(id) ? "#ffc53d" : "#ffd966", edge: "#e3aa2c", wide: [5, 0.5, 9, 1.3, 12, 3, 15, 8, 20, 26] }
+    : { color: "#fff0b8", edge: "#e5cf8c", wide: [8, 0.3, 11, 1, 13, 2.4, 15, 6, 20, 20] };
   return {
     ...style,
     layers: style.layers.filter((l) => !drop.test(l.id)).map((l) => {
-      const paint = (p: Record<string, unknown>) => ({ ...l, paint: { ...l.paint, ...p } }) as ML.LayerSpecification;
-      if (l.type === "background") return paint({ "background-color": "#f8f5ef" });
-      if (l.type === "fill" && fill[l.id]) return { ...paint({ "fill-color": fill[l.id], "fill-opacity": 1, ...(l.id === "building" && { "fill-outline-color": "#d2c5b4" }) }), ...(l.id === "building" && { maxzoom: 24 }) } as ML.LayerSpecification;
-      if (l.type === "line" && /^waterway/.test(l.id)) return paint({ "line-color": "#84c8f5" });
-      if (l.type === "line" && /(motorway|trunk_primary|secondary_tertiary)/.test(l.id)) {
-        if (/casing/.test(l.id)) return paint({ "line-color": /secondary/.test(l.id) ? "#e6c65c" : "#dda21c" });
-        return paint({ "line-color": /motorway/.test(l.id) ? "#ffc02e" : /trunk/.test(l.id) ? "#ffd452" : "#ffe993" });
+      const paint = (p: Record<string, unknown>, more: object = {}) => ({ ...l, ...more, paint: { ...l.paint, ...p } }) as ML.LayerSpecification;
+      if (l.type === "background") return paint({ "background-color": "#f9f6f0" });
+      if (l.type === "fill" && fill[l.id]) return paint({ "fill-opacity": 1, ...fill[l.id] }, l.id === "building" ? { maxzoom: 24 } : {});
+      if (l.type === "line" && /^waterway/.test(l.id)) return paint({ "line-color": "#93cff5" });
+      if (l.type === "line" && /(motorway|trunk_primary|secondary_tertiary)/.test(l.id) && !/_link/.test(l.id)) {
+        const { color, edge, wide } = road(l.id);
+        return /casing/.test(l.id) ? paint({ "line-color": edge, "line-width": grow(...wide.map((n, i) => (i % 2 ? n + (n < 2 ? 0.7 : 1.6) : n))) }) : paint({ "line-color": color, "line-width": grow(...wide) });
       }
-      if (l.type === "symbol" && /^(label_|airport|highway-name|poi_)/.test(l.id)) return paint({ "text-color": /^label_/.test(l.id) ? "#1c2733" : "#43505c", "text-halo-color": "#fff", "text-halo-width": 1.6, "text-halo-blur": 0 });
-      if (l.type === "symbol" && /^water/.test(l.id)) return paint({ "text-color": "#0f5a91", "text-halo-color": "#e6f5ff", "text-halo-width": 1.2 });
+      if (l.type === "line" && /link/.test(l.id)) return paint({ "line-color": /casing/.test(l.id) ? "#e3aa2c" : "#ffd966" });
+      if (l.type === "line" && /(minor|street|service_track)_casing/.test(l.id)) return paint({ "line-color": by(13, "#ece6dc", 15, "#ddd5c9") });
+      if (l.type === "symbol" && /^label_/.test(l.id)) {
+        const small = l.id === "label_other";
+        return paint({ "text-color": small ? "#7b7268" : "#2a2f36", "text-halo-color": "#fffdf9", "text-halo-width": 1.5, "text-halo-blur": 0.4 }, small ? { minzoom: 12 } : {});
+      }
+      if (l.type === "symbol" && /^(airport|highway-name|poi_)/.test(l.id)) return paint({ "text-color": "#5d5a55", "text-halo-color": "#fffdf9", "text-halo-width": 1.4, "text-halo-blur": 0 });
+      if (l.type === "symbol" && /^highway-shield-non-us/.test(l.id)) return paint({ "icon-opacity": 0.85 }, { minzoom: 11 });
+      if (l.type === "symbol" && /^water/.test(l.id)) return paint({ "text-color": "#2370a8", "text-halo-color": "#e6f5ff", "text-halo-width": 1.1 });
       return l;
     }),
   };
