@@ -53,7 +53,7 @@ export default async function Page({ params }: Props) {
       <h1>{e.title}</h1>
       <p className="facts"><span><Icon name="calendar" size={18} /><time dateTime={e.startsAt}>{fullDay(e, t)}</time></span><span>{whenRange(e, dayOf(new Date(), e.tz), t)}</span></p>
       {ended ? <p className="notice">{t("This event has finished.")}</p>
-        : <div className="pair"><Link className="btn sun" href={join} prefetch={false}>{t("I'm going")}</Link><Link className="btn light" href={join} prefetch={false}><Icon name="star" size={20} />{t("Interested")}</Link></div>}
+        : <div className="pair"><Link className="btn sun" href={join} prefetch={false}>{e.ticketed ? t("Buy ticket · {0}", price(e.price, e.currency, t)) : t("I'm going")}</Link><Link className="btn light" href={join} prefetch={false}><Icon name="star" size={20} />{t("Interested")}</Link></div>}
       <div className="row-card"><span className="row-icon"><CategoryIcon id={e.category} size={28} /></span><span><b>{t(categoryById(e.category).name)}</b><small>{price(e.price, e.currency, t)}{e.organiser && ` · ${t("Posted by {0}", e.organiser)}`}</small></span></div>
       <div className="row-card">
         <span className="row-icon"><Icon name="pin" size={28} /></span>
@@ -62,7 +62,7 @@ export default async function Page({ params }: Props) {
       </div>
       <h2>{t("Details")}</h2>
       <p className="prose">{e.details}</p>
-      {e.link && <a className="btn light" href={e.link} target="_blank" rel="noopener noreferrer nofollow ugc"><Icon name="globe" size={19} />{new URL(e.link).hostname.replace(/^www\./, "")}</a>}
+      {e.link && <a className="btn light" href={e.link} target="_blank" rel="noopener noreferrer nofollow ugc"><Icon name={e.price > 0 && !e.ticketed ? "ticket" : "globe"} size={19} />{e.price > 0 && !e.ticketed && `${t("Get tickets")} · `}{new URL(e.link).hostname.replace(/^www\./, "")}</a>}
       {city && <Link className="row-card" href={await cityPath(city)} prefetch={false}><span className="row-icon"><Icon name="explore" size={28} /></span><span><b>{t("More in {0}", city.name)}</b><small>{t("Events and places")}</small></span><Icon name="right" /></Link>}
       {!ended && <p className="hint"><Link className="link" href={join} prefetch={false}>{t("Sign in to report")}</Link></p>}
     </article>
