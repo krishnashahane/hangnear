@@ -60,7 +60,7 @@ export function PlaceCard({ place: p }: { place: Place }) {
     <Shell href={`/p/${p.id}`} morph={`photo-${p.id}`} hotKey={p.id} className="card">
       {(img) => <>
         <span className="thumb-wrap">{img(p.thumb)}</span>
-        <span className="card-text"><b>{p.name}</b><span className="meta"><span>{t(p.kind)}</span>{d !== null && <span><Icon name="pin" size={15} />{distance(d)}</span>}</span><span className="meta second"><span>{p.area || t("From Wikipedia")}</span></span></span>
+        <span className="card-text"><b>{p.name}</b><span className="meta"><span>{t(p.kind)}</span>{d !== null && <span><Icon name="pin" size={15} />{distance(d)}</span>}</span><span className="meta second"><span>{p.area || (p.osm ? t("From OpenStreetMap") : t("From Wikipedia"))}</span></span></span>
       </>}
     </Shell>
   );
