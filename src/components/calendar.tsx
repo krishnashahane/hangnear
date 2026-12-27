@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { addDays, dayNumber, daysBetween, isDay, longDay, monthYear, onDay, relativeDay, startClock, startDay, weekdayShort, weekOf } from "@/lib/time";
+import { mixed } from "@/lib/search";
 import { EventCard, Empty, PlacePoster } from "./cards";
 import { FilterChips, useFiltered } from "./filters";
 import { Icon } from "./icons";
@@ -103,7 +104,7 @@ export function CalendarView() {
                   <p>{base.length ? t("Try taking one off.") : t("Know about something? Put it on the calendar for everyone nearby.")}</p>
                   <div className="pair">{next && <button type="button" className="btn light" onClick={() => go(startDay(next))}>{t("Next: {0}", relativeDay(startDay(next), today, t))}</button>}<Link href="/post" className="btn">{t("Post an event")}</Link></div>
                 </Empty>
-                {places.length > 0 && <div className="shelf"><div className="shelf-head"><h2>{t("Or just go somewhere")}</h2></div><div className="posters" onPointerDownCapture={(e) => e.stopPropagation()}>{places.slice(0, 8).map((p) => <PlacePoster key={p.id} place={p} />)}</div></div>}
+                {places.length > 0 && <div className="shelf"><div className="shelf-head"><h2>{t("Or just go somewhere")}</h2></div><div className="posters" onPointerDownCapture={(e) => e.stopPropagation()}>{mixed(places, 6, 6).map((p) => <PlacePoster key={p.id} place={p} />)}</div></div>}
               </>
             )}
           </motion.div>
