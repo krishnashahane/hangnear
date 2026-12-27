@@ -62,8 +62,8 @@ test("moving around by touch, mouse and keyboard", async ({ browser }) => {
   await page.goto("/calendar");
   const title = page.getByRole("heading", { level: 2 }).first();
   const today = await title.textContent();
-  await page.keyboard.press("ArrowRight");
-  await expect(title).not.toHaveText(today!);
+  // A key pressed while the page is still starting up is lost, so press until the calendar listens.
+  await expect(async () => { await page.keyboard.press("ArrowRight"); await expect(title).not.toHaveText(today!, { timeout: 1500 }); }).toPass({ timeout: 20_000 });
   await page.getByRole("button", { name: "Today" }).click();
   await expect(title).toHaveText(today!);
   await page.getByRole("button", { name: "Show the whole month" }).click();
