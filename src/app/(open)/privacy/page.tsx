@@ -23,7 +23,7 @@ export default function Page() {
       <h2>Location</h2>
       <p>&ldquo;Show distances from me&rdquo; uses your location on your device only. &ldquo;Explore around me&rdquo; sends us your area, rounded to about 1 km, and it is kept in a cookie on your device, not in your account. Until you choose a place, we guess your city from your internet address and don&apos;t store that guess. The map does load tiles for the area you are looking at from OpenFreeMap, which can see your internet address and that area.</p>
       <h2>Other services</h2>
-      <p>Photos of famous places load from Wikimedia, which can see your internet address. When you press &ldquo;Search streets and addresses&rdquo;, our server passes the words you typed and your rough area to Photon, without your name or address. We keep the words and the answer for about 30 days, not linked to you, so we don&apos;t have to ask again.</p>
+      <p>Photos of famous places load from Wikimedia, which can see your internet address. When you press &ldquo;Search streets and addresses&rdquo;, or type a venue and address for an event, our server passes the words you typed and your rough area to Photon, without your name or address. We keep the words and the answer for about 30 days, not linked to you, so we don&apos;t have to ask again.</p>
       <h2>Reminders and email</h2>
       <p>If you turn on reminders, your browser gives us an address for sending them, which goes through your browser maker (Google, Apple, Mozilla or Microsoft). The message is encrypted on the way. Turning reminders off or signing out removes it. Notifications in the app are cleared after 60 days. We only email you to confirm your address and about your password.</p>
       <h2>After an event</h2>
