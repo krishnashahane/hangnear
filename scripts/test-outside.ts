@@ -1,5 +1,6 @@
 /** Stand-ins for Wikipedia, the address service and a mail server, so tests never depend on, or bother, the real ones. */
 import { createServer } from "node:http";
+import { PbfWriter } from "pbf";
 import { createServer as listen } from "node:net";
 
 const post: { to: string; text: string }[] = [];
@@ -32,6 +33,23 @@ const PLACES = [
   { pageid: 88888, title: "Old attack", description: "2015 terrorist attack at a theatre in Paris", at: [48.863, 2.37], file: "No.jpg" },
   { pageid: 55555, title: "Tuileries Garden", description: "Public garden in Paris, France", at: [48.8635, 2.327], file: "Tuileries.jpg" },
 ];
+/** One square of pretend map data: the same few places, spread around its middle. Numbers differ by square, as real ones do. */
+const POIS = [["Test Arms", "pub", "beer"], ["Sample Bar", "bar", "bar"], ["Stand-in Monument", "monument", "monument"], ["", "bar", "bar"], ["Not a place we list", "bank", "bank"]];
+function square(x: number, y: number) {
+  const text = (v: string) => (_: unknown, w: PbfWriter) => w.writeStringField(1, v), keys = ["name", "subclass", "class", "rank"], values = [...new Set(POIS.flat())], w = new PbfWriter();
+  w.writeMessage(3, (_, l) => {
+    l.writeVarintField(15, 2); l.writeStringField(1, "poi");
+    POIS.forEach((p, i) => l.writeMessage(2, (_, f) => {
+      f.writeVarintField(1, ((x % 5000) * 50000 + (y % 5000) * 10 + i) * 10 + 1);
+      f.writePackedVarint(2, p.flatMap((v, k) => [k, values.indexOf(v)]));
+      f.writeVarintField(3, 1); f.writePackedVarint(4, [9, (1000 + i * 500) * 2, 2000 * 2]);
+    }, null));
+    for (const k of keys) l.writeStringField(3, k);
+    for (const v of values) l.writeMessage(4, text(v), null);
+    l.writeVarintField(5, 4096);
+  }, null);
+  return Buffer.from(w.finish());
+}
 /** A pretend Razorpay. A test "pays" a link by visiting /pretend/pay?link=, and can see what was sent at /pretend/seen?ref=. */
 type Pretend = { id: string; status: string; reference_id: string; amount: number; amount_paid: number; currency: string; payments: { payment_id: string; status: string }[] | null; sent: unknown; refunds: { amount: number; reverse_all: boolean }[] };
 const sales = new Map<string, Pretend>();
@@ -62,8 +80,14 @@ export const outside = (port: number) => createServer(async (q, r) => {
     if (/^tilak road/.test(q)) return send({ features: [f("Tilak Road", 18.5078, 73.8507, { ...pune, type: "street" })] });
     return send({ features: /rivoli/i.test(q) ? [f("Rue de Rivoli", 48.8606, 2.3376, { city: "Paris", country: "France", postcode: "75001" }), f("Bad", NaN, 1, {})] : [] });
   }
+  if (u.pathname === "/planet") return send({ tiles: [`http://127.0.0.1:${port}/squares/{z}/{x}/{y}.pbf`] });
+  const at = /^\/squares\/14\/(\d+)\/(\d+)\.pbf$/.exec(u.pathname);
+  // Central Paris has pubs in it, and Pune and Mumbai do. Elsewhere the squares are empty, as at sea.
+  if (at) { const [x, y] = [Number(at[1]), Number(at[2])], busy = [[8299, 5636], [11554, 7333], [11506, 7308]].some(([a, b]) => Math.abs(a! - x) < 6 && Math.abs(b! - y) < 6); r.statusCode = busy ? 200 : 204; return void r.end(busy ? square(x, y) : undefined); }
+  const card = (x: (typeof PLACES)[number], i: number) => ({ index: i + 1, pageid: x.pageid, title: x.title, description: x.description, pageimage: x.file, thumbnail: { source: `https://upload.wikimedia.org/thumb/${x.file}` }, coordinates: [{ lat: x.at[0], lon: x.at[1] }] });
+  if (p.get("titles")?.includes("|")) { const names = p.get("titles")!.split("|"); return send({ query: { pages: PLACES.filter((x) => names.includes(x.title)).map(card) } }); }
   const near = /nearcoord:15km,(-?[\d.]+),(-?[\d.]+)/.exec(p.get("gsrsearch") ?? "");
-  if (near) return send({ query: { pages: PLACES.filter((x) => Math.abs(x.at[0]! - Number(near[1])) < 0.3 && Math.abs(x.at[1]! - Number(near[2])) < 0.3).map((x, i) => ({ index: i + 1, pageid: x.pageid, title: x.title, description: x.description, pageimage: x.file, thumbnail: { source: `https://upload.wikimedia.org/thumb/${x.file}` }, coordinates: [{ lat: x.at[0], lon: x.at[1] }] })) } });
+  if (near) return send({ query: { pages: PLACES.filter((x) => Math.abs(x.at[0]! - Number(near[1])) < 0.3 && Math.abs(x.at[1]! - Number(near[2])) < 0.3).map(card) } });
   if (p.get("pageids")) return send({ query: { pages: [{ extract: "A famous <b>place</b> in Paris.", thumbnail: { source: "https://upload.wikimedia.org/big.jpg" } }] } });
   return send({ query: { pages: [{ imageinfo: [{ extmetadata: { Artist: { value: "<a href='x'>A. Photographer</a>" }, LicenseShortName: { value: "CC BY-SA 4.0" }, LicenseUrl: { value: "https://creativecommons.org/licenses/by-sa/4.0" } } }] }] } });
 }).listen(port, "127.0.0.1");
