@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { type AnyPgColumn,
-  bigint, boolean, char, check, doublePrecision, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid,
+  bigint, boolean, char, check, date, doublePrecision, foreignKey, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid,
 } from "drizzle-orm/pg-core";
 
 const time = (name: string) => timestamp(name, { withTimezone: true });
@@ -239,6 +239,42 @@ export const ratings = pgTable("ratings", {
   body: text("body").notNull().default(""),
   createdAt: time("created_at").notNull().defaultNow(),
 }, (t) => [uniqueIndex("ratings_once").on(t.eventId, t.userId), index("ratings_host").on(t.hostId, t.createdAt), index("ratings_user").on(t.userId), check("ratings_stars", sql`${t.stars} between 1 and 5`)]);
+
+/** Friends picking an event together. Only people with the link can open it, and the id is too long to guess. */
+export const polls = pgTable("polls", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  ownerId: text("owner_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  closedAt: time("closed_at"),
+  createdAt: time("created_at").notNull().defaultNow(),
+}, (t) => [index("polls_owner").on(t.ownerId, t.createdAt), check("polls_title", sql`length(${t.title}) between 2 and 80`)]);
+
+export const pollEvents = pgTable("poll_events", {
+  pollId: uuid("poll_id").notNull().references(() => polls.id, { onDelete: "cascade" }),
+  eventId: uuid("event_id").notNull().references(() => events.id, { onDelete: "cascade" }),
+}, (t) => [primaryKey({ columns: [t.pollId, t.eventId] }), index("poll_events_event").on(t.eventId)]);
+
+/** Someone can say yes to every event that suits them. */
+export const pollVotes = pgTable("poll_votes", {
+  pollId: uuid("poll_id").notNull(),
+  eventId: uuid("event_id").notNull(),
+  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  createdAt: time("created_at").notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.pollId, t.eventId, t.userId] }), index("poll_votes_user").on(t.userId),
+  foreignKey({ columns: [t.pollId, t.eventId], foreignColumns: [pollEvents.pollId, pollEvents.eventId] }).onDelete("cascade")]);
+
+/** Who is free tonight. Shown only to friends, and worth nothing once the evening is over. */
+export const freeTonight = pgTable("free_tonight", {
+  userId: text("user_id").primaryKey().references(() => user.id, { onDelete: "cascade" }),
+  until: time("until").notNull(),
+}, (t) => [index("free_tonight_until").on(t.until)]);
+
+/** How often an event was opened each day. Only totals: never who looked. */
+export const eventViews = pgTable("event_views", {
+  eventId: uuid("event_id").notNull().references(() => events.id, { onDelete: "cascade" }),
+  day: date("day").notNull(),
+  n: integer("n").notNull().default(0),
+}, (t) => [primaryKey({ columns: [t.eventId, t.day] }), check("event_views_n", sql`${t.n} >= 0`)]);
 
 /** Fixed-window counters. Keys are keyed hashes, never raw addresses or emails. */
 export const hits = pgTable("hits", {
