@@ -44,7 +44,7 @@ export function AppShell({ nonce: given, children }: { nonce?: string; children:
     need({ do: "open", path: to });
   };
   const detail = /^\/(e|p)\/[^/]+$/.test(path);
-  const split = detail || /^\/u\/[^/]+$/.test(path) || TABS.some((x) => x.href === path);
+  const split = detail || path === "/tonight" || /^\/u\/[^/]+$/.test(path) || TABS.some((x) => x.href === path);
   const onMap = path === "/map";
   return (
     <MotionConfig reducedMotion="user" nonce={nonce}>
