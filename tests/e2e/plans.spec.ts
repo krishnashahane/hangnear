@@ -211,7 +211,7 @@ test("checks: only the owner decides, and women-only events hold", async ({ brow
   const join1 = await capture(guest!.page, () => guest!.page.getByRole("button", { name: "I'm going" }).click());
   await expect(guest!.page.getByText("You're going", { exact: true })).toBeVisible();
   await host!.page.goto(`/post/${e.id}`); await host!.page.getByRole("button", { name: "Next" }).click();
-  if (!(await host!.page.getByLabel("Who is it for?").isVisible())) await host!.page.getByText("More options").click();
+  if (!(await host!.page.getByLabel("Who is it for?").isVisible())) await host!.page.getByText("More details").click();
   await host!.page.getByLabel("Who is it for?").selectOption("women"); await host!.page.getByRole("button", { name: "Save changes" }).click(); await host!.page.waitForURL(`**/e/${e.id}`);
   expect(await sql("select audience from events where id = $1", [e.id])).toEqual([{ audience: "women" }]);
   await guest!.page.goto(`/e/${e.id}`); await expect(guest!.page.getByRole("link", { name: "Get checked" })).toBeVisible();
