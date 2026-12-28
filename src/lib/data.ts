@@ -2,7 +2,7 @@ import "server-only";
 import { and, asc, count, desc, eq, gt, inArray, isNull, lt, or, type SQL, sql } from "drizzle-orm";
 import { cache } from "react";
 import { db } from "@/db";
-import { areas, events, going, interests, photos, reports, user } from "@/db/schema";
+import { areas, checks, events, going, interests, photos, reports, user } from "@/db/schema";
 import { km } from "./geo";
 import { blockedEither, following, notBlocked } from "./people";
 import { inBox } from "./world";
@@ -15,6 +15,8 @@ const fields = {
   startsAt: events.startsAt, endsAt: events.endsAt, price: events.price, link: events.link,
   photo: photos.url, thumb: photos.thumbUrl, color: photos.color, host: user.name, verified: user.verifiedHost, spots: events.spots, ticketed: events.ticketed, seriesId: events.seriesId,
   going: sql<number>`(select count(*)::int from ${going} where ${going.eventId} = ${events.id} and ${going.state} = 'going')`,
+  audience: events.audience,
+  byVenue: sql<boolean>`exists (select 1 from ${checks} where ${checks.kind} = 'place' and ${checks.state} = 'yes' and ${checks.placeId} = ${events.placeId} and ${checks.userId} = ${events.ownerId})`,
   interested: sql<number>`(select count(*)::int from ${interests} where ${interests.eventId} = ${events.id})`,
   status: events.status, note: events.note, ownerId: events.ownerId, photoId: events.photoId, updatedAt: events.updatedAt,
 };
@@ -28,7 +30,7 @@ const toItem = (r: Row): EventItem => ({
   placeId: r.placeId, venue: r.venue, address: r.address, lat: r.lat, lng: r.lng,
   startsAt: r.startsAt.toISOString(), endsAt: r.endsAt.toISOString(), price: r.price, link: r.link,
   photo: r.photo, thumb: r.thumb, color: r.color, host: r.host, hostId: r.ownerId, verified: r.verified, interested: r.interested,
-  spots: r.spots, ticketed: r.ticketed, going: r.going, seriesId: r.seriesId,
+  spots: r.spots, ticketed: r.ticketed, going: r.going, seriesId: r.seriesId, audience: r.audience, byVenue: r.byVenue,
 });
 const toMine = (r: Row): MyEvent => ({ ...toItem(r), status: r.status, note: r.note });
 
