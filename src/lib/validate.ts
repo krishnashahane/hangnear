@@ -55,6 +55,7 @@ export const eventInput = z.object({
   photoId: z.uuid("Add a photo"),
   ticketed: z.boolean().default(false),
   spots: z.number("Use a whole number").int("Use a whole number").min(1, "At least 1 person has to be able to come").max(100_000, "That's more than we can handle").nullable(),
+  audience: z.enum(["all", "women", "students"]).optional(),
   repeat: z.object({ every: z.enum(["week", "fortnight", "month"]), times: z.number().int().min(2).max(12) }).nullable(),
 }).refine((v) => v.endsAt > v.startsAt, { path: ["endsAt"], message: "The end must be after the start" });
 export type EventInput = z.infer<typeof eventInput>;
@@ -74,6 +75,22 @@ export const reactInput = z.object({ id, emoji: z.enum(REACTIONS).nullable() });
 /** The id is chosen by the sender's browser, so trying again never posts a message twice. */
 export const chatInput = z.object({ id, eventId: id, replyTo: id.nullable(), body: z.string().trim().min(1, "Write something first").max(1000, "That message is too long").refine((s) => !HIDDEN.test(s.replace(/\r\n/g, "\n")), "That has characters that can't be used") });
 export const pollInput = z.object({ title: line("Name", 2, 80), events: z.array(id).min(2, "Pick at least 2 events").max(8, "Pick up to 8 events") });
+/** An evening on the clock where it happens. */
+export const planTime = localTime;
+export const planInput = z.object({
+  title: line("Name", 2, 80), when: planTime, crewId: id.nullable(), friends: z.array(z.string().regex(/^[\w-]{1,64}$/)).max(30, "Pick up to 30 friends"),
+  goal: z.number().int().min(2).max(20),
+  options: z.array(z.union([z.object({ eventId: id }), z.object({ placeId: z.string().min(1).max(60) })])).min(2, "Pick 2 or 3 options").max(3, "Pick 2 or 3 options"),
+});
+export const crewInput = z.object({ id: id.nullable(), name: line("Name", 2, 40), every: z.enum(["week", "fortnight", "month"]).nullable() });
+export const safeInput = z.object({ friendId: z.string().regex(/^[\w-]{1,64}$/, "Pick a friend"), what: line("Where you're going", 2, 80), dueAt: z.iso.datetime("Choose a date and time") });
+export const splitInput = z.object({
+  what: line("What it was for", 2, 80), total: z.number("Enter an amount").int().min(100, "Enter an amount").max(50_000_000, "That's too much"), withMe: z.boolean(),
+  upi: z.string().trim().max(100).regex(/^[a-z0-9._-]{2,64}@[a-z][a-z0-9]{1,31}$/i, "Enter a UPI ID, such as name@bank"),
+  friends: z.array(z.string().regex(/^[\w-]{1,64}$/)).min(1, "Pick at least one friend").max(20, "Pick up to 20 friends"),
+});
+export const checkInput = z.object({ kind: z.enum(["host", "place", "women", "students"]), placeId: z.string().max(60).default(""), note: z.string().trim().max(500, "That's too long").refine((t) => !HIDDEN.test(t.replace(/\r\n/g, "\n")), "That has characters that can't be used").superRefine(decent) });
+export const noteInput = line("Message", 2, 300);
 export const reportInput = z.object({ eventId: id, reason: z.enum(REPORT_REASONS), details: z.string().trim().max(500) });
 
 /** Only paths on this site, so a sign-in link can never send someone elsewhere. */
