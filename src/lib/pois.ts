@@ -1,5 +1,5 @@
 import "server-only";
-import { eq, sql } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { answers } from "@/db/schema";
 import { TILES } from "./env";
@@ -7,6 +7,7 @@ import { km } from "./geo";
 import { allow } from "./limit";
 import { block, isPoi, KINDS, type Poi, readSquare, Z } from "./squares";
 import type { Place, Point } from "./types";
+import { handOut, typical } from "./typical";
 
 /*
  * Pubs, bars and monuments anywhere in the world. They come from OpenStreetMap, through the very map tiles hangnear
@@ -16,17 +17,18 @@ const SIDE = 5, KEEP = 45 * 86_400_000;
 /** The map data adds one digit to each number: 1 for a point, 2 for an outline, 3 for a group. */
 const source = (id: string) => { const n = id.slice(1, -1), k = { 1: "node", 2: "way", 3: "relation" }[id.slice(-1)]; return k ? `https://www.openstreetmap.org/${k}/${n}` : "https://www.openstreetmap.org"; };
 const toPlace = (p: Poi): Place => {
-  const k = KINDS[p.kind]!, pic = `/kinds/${k.tile}.svg`;
-  return { id: p.id, name: p.name, area: "", kind: k.kind, about: "", lat: p.lat, lng: p.lng, tags: k.tags, color: k.color, thumb: pic, image: pic, osm: source(p.id) };
+  const k = KINDS[p.kind]!, { id, photo } = typical(k.tile, p.id, p.pic);
+  return { id: p.id, name: p.name, area: "", kind: k.kind, about: "", lat: p.lat, lng: p.lng, tags: k.tags, color: k.color, thumb: `/typical/${id}-s.webp`, image: `/typical/${id}.webp`, credit: photo, osm: source(p.id) };
 };
 
-const keyOf = (b: { x: number; y: number }) => `pois:1:${b.x},${b.y}`;
+const keyOf = (b: { x: number; y: number }) => `pois:2:${b.x},${b.y}`, oldKeyOf = (b: { x: number; y: number }) => `pois:1:${b.x},${b.y}`;
 
 /** What we already know near here, closest first. Never waits for the map service. */
 export async function poisNear(p: Point): Promise<{ bars: Place[]; monuments: Place[]; fresh: boolean }> {
-  const [row] = await db.select().from(answers).where(eq(answers.key, keyOf(block(p))));
+  // Until an area is looked up again, the list from before photos were handed out still does.
+  const key = keyOf(block(p)), rows = await db.select().from(answers).where(inArray(answers.key, [key, oldKeyOf(block(p))])), row = rows.find((r) => r.key === key) ?? rows[0];
   const all = ((row?.value ?? []) as Poi[]).filter((x) => KINDS[x.kind]).map(toPlace).sort((a, b) => km(a, p) - km(b, p));
-  return { bars: all.filter((x) => x.tags.includes("nightlife")).slice(0, 40), monuments: all.filter((x) => !x.tags.includes("nightlife")).slice(0, 20), fresh: !!row && Date.now() - row.fetchedAt.getTime() < KEEP };
+  return { bars: all.filter((x) => x.tags.includes("nightlife")).slice(0, 40), monuments: all.filter((x) => !x.tags.includes("nightlife")).slice(0, 20), fresh: row?.key === key && Date.now() - row.fetchedAt.getTime() < KEEP };
 }
 
 export { isPoi };
@@ -72,7 +74,10 @@ export async function learnPois(p: Point) {
     if (failed > 3) return; // too many gaps to keep for weeks
     // The closest and best known of each kind. In a big city there are thousands.
     const score = (x: Poi & { rank: number }) => km(x, p) + Math.min(x.rank, 60) / 20, best = [...found.values()].sort((x, y) => score(x) - score(y));
-    const night = (x: Poi) => KINDS[x.kind]!.tags.includes("nightlife"), keep = [...best.filter(night).slice(0, 60), ...best.filter((x) => !night(x)).slice(0, 30)].map(({ id, name, kind, lat, lng }) => ({ id, name, kind, lat, lng }));
+    const night = (x: Poi) => KINDS[x.kind]!.tags.includes("nightlife"), keep = [...best.filter(night).slice(0, 60), ...best.filter((x) => !night(x)).slice(0, 30)].map(({ id, name, kind, lat, lng }): Poi => ({ id, name, kind, lat, lng }));
+    // A place keeps its photo when someone looks from the next neighbourhood.
+    const known = keep.length ? new Map((await db.select().from(answers).where(inArray(answers.key, keep.map((x) => `poi:${x.id}`)))).map((r) => [(r.value as Poi).id, (r.value as Poi).pic])) : new Map<string, string | undefined>();
+    handOut(keep.map((x) => ({ id: x.id, tile: KINDS[x.kind]!.tile, pic: known.get(x.id) }))).forEach((pic, i) => { keep[i]!.pic = pic; });
     const save = (rows: { key: string; value: unknown }[]) => db.insert(answers).values(rows).onConflictDoUpdate({ target: answers.key, set: { value: sql`excluded.value`, fetchedAt: sql`now()` } });
     if (keep.length) await save(keep.map((x) => ({ key: `poi:${x.id}`, value: x }))); // each has its own page
     await save([{ key, value: keep }]);
