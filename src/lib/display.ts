@@ -12,7 +12,7 @@ const read = unstable_cache(async () => {
   if (!pune.fresh || !mumbai.fresh) throw new Error("not known yet"); // an empty answer isn't worth keeping
   const few = (list: typeof pune.bars) => list.slice(0, 12).map(({ id, name, kind, thumb, lat, lng }): Pub => ({ id, name, kind, thumb, lat, lng }));
   return { pune: few(pune.bars), mumbai: few(mumbai.bars) };
-}, ["landing-pubs-1"], { revalidate: 86_400 });
+}, ["landing-pubs-2"], { revalidate: 86_400 });
 
 /** Real pubs and bars of Pune and Mumbai for the front page. None, rather than made-up ones, until they are known. */
 export async function pubsOnDisplay(): Promise<{ pune: Pub[]; mumbai: Pub[] }> {
