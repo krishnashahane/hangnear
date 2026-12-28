@@ -38,14 +38,14 @@ function roomy(places: Place[], pubs: Pub[]) {
 function Screen({ kind, places, star, landmarks, pubs, today }: Shown & { kind: number }) {
   if (kind === 0) return (
     <><div className="p-body"><Top /><div className="p-week">{weekOf(today).map((d) => <span key={d} data-on={d === today}><small>{weekdayShort(d)}</small><b>{dayNumber(d)}</b></span>)}</div>
-      <div className="p-sheet"><i /><h3>{longDay(today)}</h3><p>Go somewhere today</p>{pubs.pune.slice(0, 4).map((p) => <Row key={p.id} p={p} city="Pune" />)}{places.filter((p) => !["shaniwar-wada", "sinhagad"].includes(p.id)).slice(0, 5 - Math.min(4, pubs.pune.length)).map((p) => <Row key={p.id} p={p} />)}</div></div><Bar on={0} /></>
+      <div className="p-sheet"><i /><h3>{longDay(today)}</h3><p>Go somewhere today</p>{pubs.pune.slice(0, 4).map((p) => <Row key={p.id} p={p} city="Pune · Example photo" />)}{places.filter((p) => !["shaniwar-wada", "sinhagad"].includes(p.id)).slice(0, 5 - Math.min(4, pubs.pune.length)).map((p) => <Row key={p.id} p={p} />)}</div></div><Bar on={0} /></>
   );
   if (kind === 1) return (
     <><div className="p-body p-map"><Top />{roomy(places, pubs.pune).map((p) => <span key={p.id} className="p-pin" style={{ left: `${p.left}%`, top: `${p.top}%` }}><img src={p.thumb} alt="" width={320} height={320} draggable={false} /><b>{p.name}</b></span>)}<em>© OpenStreetMap</em></div><Bar on={1} /></>
   );
   if (kind === 2) return (
     <><div className="p-body"><Top city="Mumbai" /><div className="p-chips">{CATEGORIES.slice(0, 6).map((c) => <span key={c.id}><CategoryIcon id={c.id} size={15} />{c.name}</span>)}</div>
-      {pubs.mumbai.length > 0 && <><h3>Pubs and bars</h3>{pubs.mumbai.slice(0, 3).map((p) => <Row key={p.id} p={p} city="Mumbai" />)}</>}
+      {pubs.mumbai.length > 0 && <><h3>Pubs and bars</h3>{pubs.mumbai.slice(0, 3).map((p) => <Row key={p.id} p={p} city="Mumbai · Example photo" />)}</>}
       <h3>Famous around the world</h3><div className="p-posters">{landmarks.slice(0, 3).map((p) => <span key={p.id}><img src={p.thumb} alt="" width={320} height={320} draggable={false} /><b>{p.name}</b></span>)}</div>
       <div className="p-more">{landmarks.slice(3, 7).map((p) => <Row key={p.id} p={{ ...p, kind: p.area, area: "" }} />)}</div></div><Bar on={2} /></>
   );
