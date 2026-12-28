@@ -16,7 +16,7 @@ export const placePath = (p: { id: string; name: string }) => `/places/${/^[wo]\
 export const placeId = (s: string) => /^(?:[a-z0-9-]{1,61}-)?(w\d{1,10}|o\d{2,15})$/.exec(s)?.[1] ?? (/^[a-z0-9-]{1,80}$/.test(s) ? s : null);
 
 /** First words of hangnear's own pages, which no city may take. */
-export const TAKEN = new Set(["account", "api", "calendar", "confirm", "credits", "e", "events", "explore", "forgot", "friends", "map", "notices", "open", "p", "places", "post", "privacy", "reports", "reset", "search", "security", "signin", "signup", "terms", "trip", "u", "vendor", "vote", "weekly", "world", "your-events"]);
+export const TAKEN = new Set(["account", "api", "calendar", "checks", "confirm", "credits", "crews", "down", "e", "events", "explore", "forgot", "friends", "home-safe", "map", "notices", "open", "p", "places", "plans", "post", "privacy", "reports", "reset", "search", "security", "signin", "signup", "split", "terms", "tonight", "trip", "u", "vendor", "verify", "vote", "weekly", "world", "your-events"]);
 
 /** For putting data inside a page's script tag, where "<" could end the tag early. */
 export const safeJson = (x: unknown) => JSON.stringify(x).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
