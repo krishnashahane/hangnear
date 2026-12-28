@@ -16,7 +16,7 @@
 
 Browse free, with no account. Sign up to save, join, post or ask a friend along.
 
-Events are only ever added by the people who use hangnear. It never invents events, people or numbers, so a new area starts empty until someone posts there. Places are real, from Wikipedia and OpenStreetMap.
+Events are only ever added by the people who use hangnear. It never invents events, people or numbers, so a new area starts empty until someone posts there. Places are real, from Wikipedia and OpenStreetMap. A pub or monument with no free photo shows one of another place of the same kind, and says so.
 
 ## What it does
 
@@ -27,10 +27,15 @@ Events are only ever added by the people who use hangnear. It never invents even
 - Search that understands phrases such as "free this weekend"
 - About 238,000 cities and towns, searchable in any alphabet, plus streets
 - Landmarks, pubs, bars and monuments around the world
+- "Tonight near me": the next few hours on one screen, and who's going
 - Times and prices in the event's own time zone and currency
 
 **Go together**
-- "Down?": ask a friend to an event, and they answer yes or no
+- "Down?": ask a friend to an event, and they answer yes or no. Friends without an account answer from a WhatsApp link
+- Plan an evening: pick friends and a date, vote on up to three real options, and it's on once enough of you say yes
+- Crews: a regular group with its own calendar and a "when are we meeting?" nudge
+- Going solo: meet up to four others who are also going alone
+- Split the bill by UPI in India, straight between friends
 - Friends, follows, group votes and "Free tonight?"
 - A group chat for each event, which closes a day after it ends
 - Limited spots, a waitlist, QR tickets and check-in at the door
@@ -39,9 +44,13 @@ Events are only ever added by the people who use hangnear. It never invents even
 **Host something**
 - Post in a few steps, or fill in the form from a photo of a poster
 - Repeating events, a guest list and turnout numbers
-- Photo memories and ratings from people who were there
+- Copy a past event to a new date, message everyone going, and see who comes back
+- Pubs, cafés and halls can claim their page and post weekly nights
+- A shared album for everyone who went, and ratings only from people checked in at the door
 
 **Stay safe**
+- "Home safe": one friend is told if you don't say you're home. It isn't an emergency service, and alerts can be late
+- Women-only and students-only events, for people the site owner has checked
 - Blocking, muting and reports; three separate reports hide an event until it is checked
 - A word filter for event text, names and chat
 - Two-step sign-in, and a download or full deletion of your data at any time
