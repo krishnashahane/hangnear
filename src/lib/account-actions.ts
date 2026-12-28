@@ -14,6 +14,7 @@ import { tell } from "./notices";
 import { spendCode } from "./mfa";
 import { hashPassword, outdated } from "./password";
 import { discard } from "./photos";
+import { tellUnwatched } from "./safe";
 import type { Result } from "./types";
 import { emailField, firstIssue, nameField, newPassword, safeNext, signInInput, signUpInput } from "./validate";
 import { count, newDevice } from "./watch";
@@ -168,6 +169,7 @@ export async function deleteAccount(_: Result | null, form: FormData): Promise<R
   const mine = await db.select({ url: photos.url, thumbUrl: photos.thumbUrl }).from(photos).where(eq(photos.ownerId, me.id));
   await auth.api.signOut({ headers: await sessionHeaders() }).catch(() => {});
   await note("account.deleted", me.id);
+  await tellUnwatched(me.id);
   await db.delete(user).where(eq(user.id, me.id));
   await discard(mine);
   redirect("/?bye=1");
