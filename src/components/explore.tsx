@@ -39,6 +39,7 @@ export function ExploreView({ followed, likes, famous }: { famous: Place[]; foll
       {pictured.length > 0 && <Shelf title={here ? t("Places near you") : t("Places in {0}", area.name)} href="/map" label={t("See places on the map")}><div className="posters">{pictured.map((p) => <PlacePoster key={p.id} place={p} />)}</div></Shelf>}
       {bars.length > 0 && <Shelf title={t("Pubs and bars")} href="/search?q=bars" label={t("See all pubs and bars")}><Spots places={bars} /></Shelf>}
       {monuments.length > 0 && <Shelf title={t("Monuments and landmarks")} href="/search?q=monuments" label={t("See all monuments and landmarks")}><Spots places={monuments} /></Shelf>}
+      <Link href="/tonight" className="row-card"><span className="row-icon"><Icon name="flame" size={28} /></span><span><b>{t("Tonight near me")}</b><small>{t("What's on in the next few hours, and who's going")}</small></span><Icon name="right" /></Link>
       {soon.length > 0 && <Shelf title={t("Happening now")} href="/map" label={t("See what's on now on the map")}><Slides events={soon} /></Shelf>}
       {picks.length > 0 && <Shelf title={t("Picked for your weekend")}><Slides events={picks} /></Shelf>}
       {pals.length > 0 && <Shelf title={t("Friends are into")}><Slides events={pals} /></Shelf>}
