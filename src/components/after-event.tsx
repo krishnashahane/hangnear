@@ -27,7 +27,7 @@ export function Memories({ eventId, list, canAdd, host }: { eventId: string; lis
   useEffect(() => early(), []);
   if (!list.length && !canAdd) return null;
   return (
-    <section><h2>{t("Photo memories")}</h2>
+    <section><h2>{t("Shared album")}</h2>
       <ul className="photos">
         {list.map((m) => <li key={m.id}><a href={m.url} target="_blank" rel="noopener noreferrer">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -35,7 +35,7 @@ export function Memories({ eventId, list, canAdd, host }: { eventId: string; lis
           {(m.mine || host || me?.owner) && <button type="button" disabled={busy} aria-label={t("Remove photo by {0}", m.by.name)} onClick={() => start(async () => { const r = await attempt(removeMemory(m.id)); say(r.ok ? t("Removed") : t.known(r.error)); })}><Icon name="trash" size={17} /></button>}</li>)}
         {canAdd && <li><label className="add"><span><Icon name="camera" size={26} /><br />{busy ? t("Adding…") : t("Add photo")}</span><input ref={picker} type="file" accept="image/jpeg,image/png,image/webp,image/heic" disabled={busy} onChange={(e) => { add(e.target.files?.[0]); e.target.value = ""; }} /></label></li>}
       </ul>
-      {canAdd && <p className="hint">{t("Only people who were there can add photos. Everyone on hangnear can see them, so ask before posting someone's face.")}</p>}
+      {canAdd && <p className="hint">{t("Only people who were there can see and add photos. Ask before posting someone's face.")}</p>}
     </section>
   );
 }
