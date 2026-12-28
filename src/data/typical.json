@@ -1,0 +1,455 @@
+{
+ "pub": [
+  {
+   "id": "pub-1",
+   "photo": {
+    "author": "55belgianbeerfan",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:English_Pub_Interior.png"
+   }
+  },
+  {
+   "id": "pub-2",
+   "photo": {
+    "author": "Hassocks5489",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Good_Intent_pub,_65_The_Street,_Puttenham_(May_2014)_(Interior)_(1).jpg"
+   }
+  },
+  {
+   "id": "pub-3",
+   "photo": {
+    "author": "55belgianbeerfan",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Interior_of_an_English_pub.png"
+   }
+  },
+  {
+   "id": "pub-4",
+   "photo": {
+    "author": "Whispyhistory",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:John_Snow_Pub_interior_upstairs1.jpg"
+   }
+  },
+  {
+   "id": "pub-5",
+   "photo": {
+    "author": "BrooksyTPS",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Red_Lion_Pub_Room_Interior_2024.jpg"
+   }
+  },
+  {
+   "id": "pub-6",
+   "photo": {
+    "author": "David",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:The_Brompton_Cross_Pub,_Brompton_Road,_London_2024-05-06.jpg"
+   }
+  },
+  {
+   "id": "pub-7",
+   "photo": {
+    "author": "Andre Charland from Canada",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Beer_Taps_from_the_EBA_Beer_Tasting_-_Flickr_-_Andre_Charland.jpg"
+   }
+  },
+  {
+   "id": "pub-8",
+   "photo": {
+    "author": "Infrogmation of New Orleans",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Deutsches_Haus_New_Orleans_in_exile,_Metairie,_Louisiana,_October_2011_-_Bar.jpg"
+   }
+  },
+  {
+   "id": "pub-9",
+   "photo": {
+    "author": "Bernt Rostad",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Goose_Island_Brewpub.jpg"
+   }
+  },
+  {
+   "id": "pub-10",
+   "photo": {
+    "author": "Ruth Hartnup from Vancouver, Canada",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Sitting_at_the_bar_in_Locus_(9102344714).jpg"
+   }
+  },
+  {
+   "id": "pub-11",
+   "photo": {
+    "author": "Bernt Rostad from Oslo, Norway",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:The_Glacier_Brewhouse_(14909060947).jpg"
+   }
+  },
+  {
+   "id": "pub-12",
+   "photo": {
+    "author": "cogdogblog",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Doing_a_photo_shoot_at_THAT_Brewery_for_a_little_web_project_I_am_helping_them_with._(21127813750).jpg"
+   }
+  },
+  {
+   "id": "pub-13",
+   "photo": {
+    "author": "Missvain",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Patterson%27s_Pub_-_2021-08-23_-_Sarah_Stierch.jpg"
+   }
+  }
+ ],
+ "bar": [
+  {
+   "id": "bar-1",
+   "photo": {
+    "author": "Jorge Franganillo",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Ascensor_Cocktail_Bar_(53367059652).jpg"
+   }
+  },
+  {
+   "id": "bar-2",
+   "photo": {
+    "author": "Missvain",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:B%26V_Whiskey_Bar_%26_Grill_-_June_12_2021_-_Sarah_Stierch.jpg"
+   }
+  },
+  {
+   "id": "bar-3",
+   "photo": {
+    "author": "Missvain",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Cocktail_-_Round_Robin_Bar_-_2018_-_Sarah_Stierch_01.jpg"
+   }
+  },
+  {
+   "id": "bar-4",
+   "photo": {
+    "author": "Chelsea Marie Hicks",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Cure_cocktail_bar_New_Orleans_2011.jpg"
+   }
+  },
+  {
+   "id": "bar-5",
+   "photo": {
+    "author": "Bex Walton from London, England",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Kolibri_cocktail_bar_(48701698697).jpg"
+   }
+  },
+  {
+   "id": "bar-6",
+   "photo": {
+    "author": "Shixart1985",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Bright_red_cocktail_in_a_glass_with_ice_and_splash_against_a_dark_background.jpg"
+   }
+  },
+  {
+   "id": "bar-7",
+   "photo": {
+    "author": "Personal Creations",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Cocktail_shaker_pouring_cocktail_into_a_short_glass_with_ice_(26706640862).jpg"
+   }
+  },
+  {
+   "id": "bar-8",
+   "photo": {
+    "author": "Shixart1985",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Elegant_cocktail_garnished_with_citrus_twist_presented_in_a_stylish_glass_on_a_wooden_bar.jpg"
+   }
+  },
+  {
+   "id": "bar-9",
+   "photo": {
+    "author": "Shixart1985",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Red_cocktail_in_stylish_glass_with_ice_and_orange_slice_on_top.jpg"
+   }
+  },
+  {
+   "id": "bar-10",
+   "photo": {
+    "author": "Dinner Series",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Rimmed_cocktail_glass.jpg"
+   }
+  },
+  {
+   "id": "bar-11",
+   "photo": {
+    "author": "AGnias47",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Sidecar_Cocktail_in_a_Sugar-lined_Nick_and_Nora_Glass.jpg"
+   }
+  },
+  {
+   "id": "bar-12",
+   "photo": {
+    "author": "Kürschner",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Caf%C3%A9-Bar-Lounge_Botschaft,_F%C3%BCrstenplatz,_D%C3%BCsseldorf._Februar_2025.jpg"
+   }
+  }
+ ],
+ "nightclub": [
+  {
+   "id": "nightclub-1",
+   "photo": {
+    "author": "Vyacheslav Argenberg",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Beautiful_people_at_808_Nightclub,_Bangkok,_Thailand.jpg"
+   }
+  },
+  {
+   "id": "nightclub-2",
+   "photo": {
+    "author": "Seniju",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Kesselhaus_Nightclub_Augsburg_Lighting.jpg"
+   }
+  },
+  {
+   "id": "nightclub-3",
+   "photo": {
+    "author": "Andre Hunter",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:DJ_Focused_x_Vibin_(Unsplash).jpg"
+   }
+  },
+  {
+   "id": "nightclub-4",
+   "photo": {
+    "author": "Greyson Joralemon",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Disco_Ball_(Unsplash).jpg"
+   }
+  },
+  {
+   "id": "nightclub-5",
+   "photo": {
+    "author": "Catboy69",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Mirrored_Disco_Ball_with_Light_and_Motor.jpg"
+   }
+  }
+ ],
+ "beer-garden": [
+  {
+   "id": "beer-garden-1",
+   "photo": {
+    "author": "Arabsalam",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Beer_Garden_Vilcabamba_Ecuador_1703.jpg"
+   }
+  },
+  {
+   "id": "beer-garden-2",
+   "photo": {
+    "author": "Alexis Jazz",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Frankfurt,_Germany_-_Schlosskeller_and_Schlosscaf%C3%A9_H%C3%B6chst,_benches.jpg"
+   }
+  },
+  {
+   "id": "beer-garden-3",
+   "photo": {
+    "author": "Dguendel",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Gerichshain,_der_Gasthof_%22Zur_Kastanie%22,_die_Sommerterrasse.jpg"
+   }
+  },
+  {
+   "id": "beer-garden-4",
+   "photo": {
+    "author": "Kalispera Dell",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Pirna,_Germany_-_panoramio_(1663).jpg"
+   }
+  }
+ ],
+ "monument": [
+  {
+   "id": "monument-1",
+   "photo": {
+    "author": "Aiiaan",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Heart_of_Anerley_obelisk_in_Betts_Park.jpg"
+   }
+  },
+  {
+   "id": "monument-2",
+   "photo": {
+    "author": "Александр Сигачёв",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Obelisk_of_Granovsky_2021-07-02.jpg"
+   }
+  },
+  {
+   "id": "monument-3",
+   "photo": {
+    "author": "Cbaile19",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Winter_Brothers_obelisk,_St._Peter%E2%80%99s_Cemetery,_2020-08-30.jpg"
+   }
+  },
+  {
+   "id": "monument-4",
+   "photo": {
+    "author": "Harry Mitchell",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Coventry_War_Memorial,_July_2021_01.jpg"
+   }
+  },
+  {
+   "id": "monument-5",
+   "photo": {
+    "author": "APK",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Jefferson_Memorial_exterior_columns.jpg"
+   }
+  },
+  {
+   "id": "monument-6",
+   "photo": {
+    "author": "Matt Brown",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Memorial_column_to_the_Duchess_of_Kent,_Trent_Park_-_2026-07-20.jpg"
+   }
+  },
+  {
+   "id": "monument-7",
+   "photo": {
+    "author": "Rosser1954",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Tobias_Smollett%27s_1774_memorial_column_inscription,_Renton,_West_Dunbartonshire.jpg"
+   }
+  }
+ ],
+ "castle": [
+  {
+   "id": "castle-1",
+   "photo": {
+    "author": "Rosser1954",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Auchans_Castle_ruins_in_2025._South_Ayrshire.jpg"
+   }
+  },
+  {
+   "id": "castle-2",
+   "photo": {
+    "author": "Rosser1954",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Castle_Kennedy_ruins,_Dumfries_and_Galloway._North_facing_view.jpg"
+   }
+  },
+  {
+   "id": "castle-3",
+   "photo": {
+    "author": "Rosser1954",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Castle_Kennedy_ruins,_Dumfries_and_Galloway._South_facing_view.jpg"
+   }
+  },
+  {
+   "id": "castle-4",
+   "photo": {
+    "author": "Dainis Matisons",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Ludza_Castle_ruins_-_7.jpg"
+   }
+  },
+  {
+   "id": "castle-5",
+   "photo": {
+    "author": "Dmytro Petishkin",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Ruins_of_the_church_in_Uzhhorod_castle_01.jpg"
+   }
+  },
+  {
+   "id": "castle-6",
+   "photo": {
+    "author": "Sealark25",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Dunluce_Castle_Cliffside_View.jpg"
+   }
+  },
+  {
+   "id": "castle-7",
+   "photo": {
+    "author": "Sealark25",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Dunluce_Castle_Overlooking_Atlantic_Ocean.jpg"
+   }
+  },
+  {
+   "id": "castle-8",
+   "photo": {
+    "author": "Vyacheslav Argenberg",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Shatili_medieval_castle,_Georgia.jpg"
+   }
+  }
+ ]
+}
