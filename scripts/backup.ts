@@ -5,7 +5,7 @@ import { openSealed, type SealKeys, sealTo } from "../src/lib/crypto";
 
 type Run = (text: string, values?: unknown[]) => Promise<{ rows: Record<string, unknown>[] }>;
 /** Parents first, so a restore never points at something missing. Left out on purpose: sessions, reset links, counters, and the world map, which `pnpm admin world` reloads. */
-export const TABLES = ["user", "account", "photos", "events", "interests", "reports", "blocks", "friends", "mutes", "invites", "follows", "going", "messages", "reactions", "chat_reads", "notices", "pushes", "memories", "ratings", "polls", "poll_events", "poll_votes", "free_tonight", "digests", "payees", "orders", "event_views", "vault_keys", "mfa", "audit_log", "audit_seals", "devices", "signals", "alerts", "switches"] as const;
+export const TABLES = ["user", "account", "photos", "events", "interests", "reports", "blocks", "friends", "mutes", "invites", "follows", "going", "messages", "reactions", "chat_reads", "notices", "pushes", "memories", "ratings", "polls", "poll_events", "poll_votes", "free_tonight", "digests", "link_asks", "link_answers", "crews", "crew_people", "plans", "plan_options", "plan_people", "plan_votes", "home_safe", "solos", "splits", "split_people", "checks", "badges", "payees", "orders", "event_views", "vault_keys", "mfa", "audit_log", "audit_seals", "devices", "signals", "alerts", "switches"] as const;
 type File = { version: 1; at: string; counts: Record<string, number>; digest: string; data: string };
 
 export async function backup(run: Run, to: SealKeys) {
@@ -31,7 +31,9 @@ export async function restore(run: Run, tables: Record<string, unknown[]>) {
     for (const t of TABLES) {
       const rows = tables[t] ?? []; // a backup from before a table existed has none
       if (t === "messages") (rows as { created_at: string }[]).sort((a, b) => (a.created_at < b.created_at ? -1 : 1)); // what a reply answers goes first
-      for (let i = 0; i < rows.length; i += 500) await run(`insert into "${t}" select * from jsonb_populate_recordset(null::"${t}", $1::jsonb)`, [JSON.stringify(rows.slice(i, i + 500))]);
+      // Only the columns the backup has, so one from before a column was added fills it with its usual value.
+      const names = Object.keys(rows[0] ?? {}).map((c) => `"${c.replaceAll('"', '""')}"`).join(", ");
+      for (let i = 0; i < rows.length; i += 500) await run(`insert into "${t}"(${names}) select ${names} from jsonb_populate_recordset(null::"${t}", $1::jsonb)`, [JSON.stringify(rows.slice(i, i + 500))]);
     }
     await run("commit");
   } catch (e) { await run("rollback"); throw e; }
