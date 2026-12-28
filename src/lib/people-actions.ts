@@ -4,7 +4,7 @@ import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { db } from "@/db";
-import { blocks, events, follows, friends, going, interests, notices, user } from "@/db/schema";
+import { blocks, crewPeople, crews, events, follows, friends, going, homeSafe, interests, notices, planPeople, plans, solos, user } from "@/db/schema";
 import { allowed } from "./access";
 import { record } from "./audit";
 import { getViewer, mustConfirm } from "./auth";
@@ -14,6 +14,7 @@ import { tell, tellSpot } from "./notices";
 import { blockedEither, findable, someone, tie } from "./people";
 import { pushUnsent } from "./push";
 import { moveUp } from "./rsvp";
+import { tellUnwatched } from "./safe";
 import type { FollowKind, Person, Result } from "./types";
 import { emailField } from "./validate";
 import { areaById } from "./world";
@@ -60,12 +61,20 @@ export async function setBlock(id: string, on: boolean): Promise<Result> {
   if (!on) { await db.delete(blocks).where(and(eq(blocks.userId, me.id), eq(blocks.blockedId, id))); return done(); }
   const [them] = await db.select({ id: user.id }).from(user).where(eq(user.id, id));
   if (!them) return GONE;
+  await tellUnwatched(me.id, id); // before it's gone
   const freed = await db.transaction(async (tx) => {
     await tx.insert(blocks).values({ userId: me.id, blockedId: id }).onConflictDoNothing();
     await tx.delete(friends).where(pair(me.id, id));
     // Their "Down?" goes from both lists of notifications.
     await tx.delete(notices).where(or(and(eq(notices.userId, me.id), sql`${notices.key} like 'down:%'`, sql`split_part(${notices.key}, ':', 3) = ${id}`), and(eq(notices.userId, id), sql`${notices.key} like 'down:%'`, sql`split_part(${notices.key}, ':', 3) = ${me.id}`)));
     await tx.delete(follows).where(and(eq(follows.kind, "host"), or(and(eq(follows.userId, me.id), eq(follows.target, id)), and(eq(follows.userId, id), eq(follows.target, me.id)))));
+    // Neither watches over the other, shares a crew or plan the other made, or stays in the other's small group.
+    await tx.delete(homeSafe).where(and(isNull(homeSafe.doneAt), or(and(eq(homeSafe.userId, me.id), eq(homeSafe.friendId, id)), and(eq(homeSafe.userId, id), eq(homeSafe.friendId, me.id)))));
+    for (const [guest, host] of [[id, me.id], [me.id, id]] as const) {
+      await tx.delete(crewPeople).where(and(eq(crewPeople.userId, guest), inArray(crewPeople.crewId, tx.select({ id: crews.id }).from(crews).where(eq(crews.ownerId, host)))));
+      await tx.delete(planPeople).where(and(eq(planPeople.userId, guest), inArray(planPeople.planId, tx.select({ id: plans.id }).from(plans).where(eq(plans.ownerId, host)))));
+    }
+    await tx.delete(solos).where(and(eq(solos.userId, me.id), sql`exists (select 1 from solos s where s.event_id = ${solos.eventId} and s.n = ${solos.n} and s.user_id = ${id})`));
     // Neither stays on the other's guest list.
     const at = (guest: string, host: string) => ({ g: and(eq(going.userId, guest), inArray(going.eventId, tx.select({ id: events.id }).from(events).where(eq(events.ownerId, host)))), i: and(eq(interests.userId, guest), inArray(interests.eventId, tx.select({ id: events.id }).from(events).where(eq(events.ownerId, host)))) });
     const a = at(id, me.id), b = at(me.id, id);
