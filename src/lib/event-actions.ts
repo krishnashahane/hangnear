@@ -21,6 +21,7 @@ import { fromLocal, repeats } from "./time";
 import type { Result } from "./types";
 import { eventInput, firstIssue, id as idSchema, reportInput, timeProblem } from "./validate";
 import { count } from "./watch";
+import { fits } from "./checks";
 import { canSell, soldAny } from "./tickets";
 import { areaAt } from "./world";
 
@@ -81,10 +82,11 @@ export async function saveEvent(eventId: string | null, input: unknown): Promise
   const where = place ? { venue: place.name, address: place.area || `${area.name}, ${area.country}`, lat: place.lat, lng: place.lng } : { venue: v.venue, address: v.address, lat: v.lat, lng: v.lng };
   if (v.ticketed && !(await canSell(me.id))) return fail("Selling tickets isn't set up for your account.", "price");
   if (v.ticketed && (area.currency !== "INR" || v.price < 10 || v.price > 50_000)) return fail("Tickets can cost ₹10 to ₹50,000, for events in India.", "price");
+  if (v.audience && v.audience !== "all" && !(await fits(v.audience, me.id))) return fail("You need to be checked yourself before you can post this. Ask in your account.", "audience");
   const now = new Date();
   const values = {
     title: v.title, category: v.category, details: v.details, city: area.name, state: area.state, cc: area.cc, country: area.country, tz: area.tz, currency: area.currency, placeId: place?.id ?? null, ...where,
-    ...dates[0]!, spots: v.spots, price: v.price, ticketed: v.ticketed, link: v.link || null, photoId: v.photoId,
+    ...dates[0]!, spots: v.spots, price: v.price, ticketed: v.ticketed, link: v.link || null, photoId: v.photoId, ...(v.audience && { audience: v.audience }),
     updatedAt: now,
   };
   let old: typeof events.$inferSelect | undefined;
@@ -96,6 +98,8 @@ export async function saveEvent(eventId: string | null, input: unknown): Promise
     // Razorpay pays the host a day after the end that was set when the ticket was sold.
     if (old.ticketed && dates[0]!.endsAt > old.endsAt && await soldAny(old.id)) return fail("Tickets are already sold, so it can't end later than it does now. To postpone it, delete the event so everyone is refunded, then post it again.", "endsAt");
     if (old.ticketed && !v.ticketed && await soldAny(old.id)) return fail("Some tickets are already sold, so ticket sales can't be turned off.", "price");
+    // People joined knowing who else could come.
+    if (v.audience && v.audience !== old.audience && (await db.select({ id: going.userId }).from(going).where(eq(going.eventId, old.id)).limit(1)).length + Number(await soldAny(old.id))) return fail("People have already joined, so who it's for can't change.", "audience");
     if (v.spots !== null) {
       const [n] = await db.select({ n: sql<number>`count(*)::int` }).from(going).where(and(eq(going.eventId, eventId), eq(going.state, "going")));
       if (n!.n > v.spots) return fail(`${n!.n} people are already coming, so there must be at least ${n!.n} spots`, "spots");
@@ -106,7 +110,8 @@ export async function saveEvent(eventId: string | null, input: unknown): Promise
   if (!photo) return fail("Add the photo again", "photoId");
   try {
     const [saved] = eventId
-      ? await db.update(events).set(values).where(and(eq(events.id, eventId), eq(events.ownerId, me.id), eq(events.status, "approved"))).returning()
+      ? await db.update(events).set(values).where(and(eq(events.id, eventId), eq(events.ownerId, me.id), eq(events.status, "approved"),
+        v.audience && v.audience !== old!.audience ? notExists(db.select({ x: going.userId }).from(going).where(eq(going.eventId, eventId))) : undefined)).returning()
       : await db.insert(events).values(dates.map((x) => ({ ...values, ...x, status: "approved" as const, ownerId: me.id, seriesId, createdAt: now }))).returning();
     if (!saved) return GONE;
     if (old) {
