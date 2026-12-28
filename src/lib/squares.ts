@@ -14,7 +14,7 @@ export const KINDS: Record<string, { kind: string; tile: string; tags: CategoryI
   castle: { kind: "Castle or fort", tile: "castle", tags: ["culture"], color: "#7a6f66" },
   ruins: { kind: "Ruins", tile: "castle", tags: ["culture"], color: "#7a6f66" },
 };
-export type Poi = { id: string; name: string; kind: string; lat: number; lng: number };
+export type Poi = { id: string; name: string; kind: string; lat: number; lng: number; /** Which example photo it shows. */ pic?: string };
 export const isPoi = (id: string) => /^o\d{2,15}$/.test(id);
 
 /** The block of map squares around a point. Blocks start on even squares, so people nearby share one answer. */
