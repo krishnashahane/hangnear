@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { events, going, user } from "@/db/schema";
+import { badgesOf } from "./checks";
 import { person } from "./people";
 import type { Person, Rsvp } from "./types";
 
@@ -25,11 +26,13 @@ export async function moveUp(eventId: string): Promise<string[]> {
   });
 }
 
-/** Joins the event, or its waitlist when it is full. Null if it can't be joined. */
-export async function join(eventId: string, userId: string): Promise<"going" | "waiting" | null> {
+/** Joins the event, or its waitlist when it is full. Null if it can't be joined, "badge" if it's for women or students and they haven't been checked. */
+export async function join(eventId: string, userId: string): Promise<"going" | "waiting" | "badge" | null> {
+  const badges = await badgesOf(userId);
   return db.transaction(async (tx) => {
-    const [e] = await tx.select({ spots: events.spots, status: events.status, endsAt: events.endsAt, ticketed: events.ticketed }).from(events).where(eq(events.id, eventId)).for("update");
+    const [e] = await tx.select({ spots: events.spots, status: events.status, endsAt: events.endsAt, ticketed: events.ticketed, audience: events.audience }).from(events).where(eq(events.id, eventId)).for("update");
     if (!e || e.ticketed || e.status !== "approved" || e.endsAt < new Date()) return null; // tickets have to be bought
+    if (e.audience !== "all" && !badges.has(e.audience)) return "badge";
     const [old] = await tx.select({ state: going.state }).from(going).where(and(eq(going.eventId, eventId), eq(going.userId, userId)));
     if (old) return old.state;
     const [n] = await tx.select({ n: sql<number>`count(*)::int` }).from(going).where(and(eq(going.eventId, eventId), eq(going.state, "going")));
