@@ -10,7 +10,7 @@ import { sendPhoto, sendPoster } from "@/lib/send-photo";
 import { notAllowed } from "@/lib/validate";
 import { addDays, dayOf, fromLocal, type Repeat, repeats, shiftLocal, shortDay, whenRange } from "@/lib/time";
 import type { Pin } from "@/lib/match";
-import type { Area, CategoryId, Place, Point } from "@/lib/types";
+import type { Area, Audience, CategoryId, Place, Point } from "@/lib/types";
 import { describeSpot } from "@/lib/world-actions";
 import { CategoryIcon, Icon } from "./icons";
 import { MiniMap } from "./mini-map";
@@ -22,16 +22,16 @@ import { useT } from "@/i18n/client";
 
 export type Draft = {
   title: string; category: CategoryId | ""; details: string; town: string; tz: string; currency: string; placeId: string | null; venue: string; address: string; lat: number; lng: number;
-  startsAt: string; endsAt: string; price: string; link: string; photoId: string; photo: string; spots: string; ticketed: boolean; every: "" | Repeat["every"]; times: string;
+  startsAt: string; endsAt: string; price: string; link: string; photoId: string; photo: string; spots: string; ticketed: boolean; every: "" | Repeat["every"]; times: string; audience: Audience;
 };
 const STEPS = ["Basics", "Details"] as const;
 /** These sit folded away under "More details". */
-const EXTRA = ["price", "spots", "link", "repeat"];
-const STEP_OF: Record<string, number> = { title: 0, category: 0, startsAt: 0, endsAt: 0, placeId: 0, venue: 0, address: 0, lat: 0, lng: 0, details: 1, photoId: 1, price: 1, spots: 1, link: 1, repeat: 1 };
+const EXTRA = ["price", "spots", "link", "repeat", "audience"];
+const STEP_OF: Record<string, number> = { title: 0, category: 0, startsAt: 0, endsAt: 0, placeId: 0, venue: 0, address: 0, lat: 0, lng: 0, details: 1, photoId: 1, price: 1, spots: 1, link: 1, repeat: 1, audience: 1 };
 
 const townOf = (a: Area) => ({ town: a.sub.startsWith(a.name) ? a.sub : `${a.name}, ${a.country}`, tz: a.tz, currency: a.currency });
 
-export function PostForm({ id, start, at, place, sells = false }: { /** Whether this host can sell tickets. */ sells?: boolean; id: string | null; start?: Draft; at?: Area | null; place?: Place | null }) {
+export function PostForm({ id, start, at, place, sells = false, badges = [], every = "" }: { /** Which of women and students this host was checked for. */ badges?: Audience[]; /** Already set when a venue posts its weekly night. */ every?: Draft["every"]; /** Whether this host can sell tickets. */ sells?: boolean; id: string | null; start?: Draft; at?: Area | null; place?: Place | null }) {
   const t = useT();
   const { area: here, places, now, say } = useStore();
   const area = at ?? here;
@@ -40,7 +40,7 @@ export function PostForm({ id, start, at, place, sells = false }: { /** Whether 
   const known = place && !places.some((p) => p.id === place.id) ? [place, ...places] : places;
   const [d, setD] = useState<Draft>(() => start ?? {
     title: "", category: "", details: "", ...townOf(area), placeId: place?.id ?? null, venue: place?.name ?? (at?.id.startsWith("p") && at.name !== "This spot" ? at.name : ""), address: place ? place.area || townOf(area).town : at ? at.sub : "", lat: place?.lat ?? area.lat, lng: place?.lng ?? area.lng,
-    startsAt: `${tomorrow}T18:00`, endsAt: `${tomorrow}T20:00`, price: "0", link: "", photoId: "", photo: "", spots: "", ticketed: false, every: "", times: "4",
+    startsAt: `${tomorrow}T18:00`, endsAt: `${tomorrow}T20:00`, price: "0", link: "", photoId: "", photo: "", spots: "", ticketed: false, every, times: every ? "8" : "4", audience: "all",
   });
   const today = dayOf(now, d.tz);
   const [step, setStep] = useState(0);
@@ -76,7 +76,7 @@ export function PostForm({ id, start, at, place, sells = false }: { /** Whether 
   const typed = useEffectEvent(() => { if (!byHand && !d.placeId) void locate(d.venue, d.address); });
   useEffect(() => { const wait = setTimeout(typed, 800); return () => clearTimeout(wait); }, [d.venue, d.address, d.placeId]);
   const [bad, setBad] = useState<{ field: string; error: string } | null>(null);
-  const [more, setMore] = useState(!!start && (start.price !== "0" || !!start.spots || !!start.link || start.ticketed));
+  const [more, setMore] = useState(!!every || !!start && (start.price !== "0" || !!start.spots || !!start.link || start.ticketed || start.audience !== "all"));
   const fail = (b: { field: string; error: string }) => { setBad(b); if (EXTRA.includes(b.field)) setMore(true); };
   const [sending, setSending] = useState(false);
   const [busy, go] = useTransition();
@@ -221,6 +221,7 @@ export function PostForm({ id, start, at, place, sells = false }: { /** Whether 
             {(sells || d.ticketed) && d.currency === "INR" && <label className="row-card"><span className="row-icon"><Icon name="ticket" size={26} /></span><span><b>{t("Sell tickets on hangnear")}</b><small>{t("People pay by UPI or card. You're paid after the event, minus our fee. If you cancel, everyone is refunded.")}</small></span><input type="checkbox" className="tick" checked={d.ticketed} onChange={(e) => set({ ticketed: e.target.checked })} /></label>}
             <Field label={t("Spots (optional)")} name="spots" error={err("spots")} hint={d.ticketed ? t("How many tickets there are. Empty means no limit.") : t("How many people can come. When it's full, others join a waitlist.")}>{(p) => <input {...p} inputMode="numeric" value={d.spots} maxLength={5} placeholder={t("No limit")} onChange={(e) => set({ spots: e.target.value.trim() })} />}</Field>
             <Field label={t("Link (optional)")} name="link" error={err("link")} hint={t("Tickets or more information.")}>{(p) => <input {...p} type="url" value={d.link} maxLength={300} onChange={(e) => set({ link: e.target.value })} placeholder="https://" />}</Field>
+            <Field label={t("Who is it for?")} name="audience" error={err("audience")} hint={badges.length ? undefined : t("For women-only or students-only events, get checked in your account first.")}>{(p) => <select {...p} value={d.audience} onChange={(e) => set({ audience: e.target.value as Audience })}><option value="all">{t("Everyone")}</option>{(badges.includes("women") || d.audience === "women") && <option value="women">{t("Women only")}</option>}{(badges.includes("students") || d.audience === "students") && <option value="students">{t("Students only")}</option>}</select>}</Field>
             {!id && <Field label={t("Repeat")} name="repeat" error={err("repeat")}>{(p) => <select {...p} value={d.every} onChange={(e) => set({ every: e.target.value as Draft["every"] })}><option value="">{t("Just once")}</option><option value="week">{t("Every week")}</option><option value="fortnight">{t("Every 2 weeks")}</option><option value="month">{t("Every month")}</option></select>}</Field>}
             {!id && d.every && d.startsAt && d.endsAt && <>
               <Field label={t("How many times")} name="times">{(p) => <select {...p} value={d.times} onChange={(e) => set({ times: e.target.value })}>{Array.from({ length: 11 }, (_, i) => <option key={i} value={i + 2}>{i + 2}</option>)}</select>}</Field>
@@ -231,7 +232,7 @@ export function PostForm({ id, start, at, place, sells = false }: { /** Whether 
           </>}
           {step === 1 && !d.placeId && !byHand && pin && !(pin.state === "found" && pin.how !== "area") && <p className="hint" role="status">{t("The pin may not be on the exact spot. Go back to check it on the map.")}</p>}
           {step === 1 && <p>{t("Anyone on the internet can see this as soon as you post it, and search engines can list it. You can change or delete it any time.")} <Link className="link" href="/terms">{t("What's allowed")}</Link></p>}
-          {bad && !["title", "category", "details", "price", "spots", "link", "repeat", "startsAt", "endsAt", "venue", "address", "lat", "photoId"].includes(bad.field) && <p className="error" role="alert">{t.known(bad.error)}</p>}
+          {bad && !["title", "category", "details", "price", "spots", "link", "repeat", "audience", "startsAt", "endsAt", "venue", "address", "lat", "photoId"].includes(bad.field) && <p className="error" role="alert">{t.known(bad.error)}</p>}
           <div className="pair">
             {step > 0 && <button type="button" className="btn light" onClick={() => { setBad(null); jump(step - 1); }}>{t("Back")}</button>}
             <button className="btn" disabled={busy || sending || reading}>{step < 1 ? t("Next") : busy ? t("Posting…") : id ? t("Save changes") : t("Post event")}</button>
