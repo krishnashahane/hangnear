@@ -54,7 +54,7 @@ test("only people who were there can add photos and rate", async ({ browser }) =
   const H = await join(host.page, "Hema Host"), T = await join(there.page, "Tara There"); await join(missed.page, "Mina Missed");
   const e = await post(host.page, name("Memories"));
   await come(there.page, e.id); await come(missed.page, e.id);
-  await expect(there.page.getByText("Photo memories")).toHaveCount(0); // not before it starts
+  await expect(there.page.getByText("Shared album")).toHaveCount(0); // not before it starts
   await sql("update going set checked_in_at = now() where event_id = $1 and user_id = $2", [e.id, T.id]);
   await sql("update events set starts_at = now() - interval '3 hours', ends_at = now() - interval '1 hour' where id = $1", [e.id]);
 
@@ -71,7 +71,8 @@ test("only people who were there can add photos and rate", async ({ browser }) =
   await expect.poll(async () => (await sql("select 1 from ratings where event_id = $1", [e.id])).length).toBe(1);
 
   await missed.page.goto(`/e/${e.id}`);
-  await expect(missed.page.getByAltText("Photo by Tara There")).toBeVisible();
+  await expect(missed.page.getByRole("heading", { level: 1 })).toBeVisible();
+  expect(await missed.page.content()).not.toContain("Photo by Tara There"); // the album is only for those who went
   await expect(missed.page.getByText("Add photo")).toHaveCount(0);
   await expect(missed.page.getByText("How was it?")).toHaveCount(0);
   await expect(missed.page.getByRole("button", { name: /Remove photo/ })).toHaveCount(0);
