@@ -30,6 +30,15 @@ test("a backup opens only with the private keys, restores exactly, and never ove
   await a.run(`insert into reactions values ('${M}', 'u2', '🎉')`); await a.run(`insert into chat_reads(event_id, user_id) values ('${E}', 'u2')`);
   await a.run(`insert into polls(id, owner_id, title) values ('${M}', 'u1', 'Sunday')`); await a.run(`insert into poll_events values ('${M}', '${E}')`); await a.run(`insert into poll_votes(poll_id, event_id, user_id) values ('${M}', '${E}', 'u2')`);
   await a.run("insert into free_tonight values ('u2', now())"); await a.run("insert into digests(user_id, area_id) values ('u2', 'c1')"); await a.run("insert into mutes(user_id, muted_id) values ('u1', 'u2')"); await a.run(`insert into invites(event_id, from_id, to_id) values ('${E}', 'u1', 'u2')`); await a.run("insert into payees(user_id, account_id) values ('u1', 'acc_madeUp12345')"); await a.run(`insert into orders(event_id, user_id, host_id, amount, fee, hold_until, ends_at) values ('${E}', 'u2', 'u1', 20000, 1000, now(), now())`); await a.run(`insert into event_views values ('${E}', '2026-12-27', 3)`);
+  // Everything friends do together, in the order the tables point at each other.
+  await a.run(`insert into link_asks(id, event_id, from_id, code) values ('${M}', '${E}', 'u1', 'code')`); await a.run(`insert into link_answers(ask_id, guest, name, answer) values ('${M}', 'g', 'Mo', 'yes')`);
+  await a.run(`insert into crews(id, owner_id, name) values ('${M}', 'u1', 'Football')`); await a.run(`insert into crew_people(crew_id, user_id) values ('${M}', 'u2')`);
+  await a.run(`insert into plans(id, owner_id, crew_id, title, starts_at, tz, chosen_id) values ('${M}', 'u1', '${M}', 'Friday', now(), 'Asia/Kolkata', '${E}')`); await a.run(`insert into plan_options(id, plan_id, event_id, name, n) values ('${E}', '${M}', '${E}', 'Chai', 0)`);
+  await a.run(`insert into plan_people(plan_id, user_id) values ('${M}', 'u2')`); await a.run(`insert into plan_votes(plan_id, option_id, user_id) values ('${M}', '${E}', 'u2')`);
+  await a.run("insert into home_safe(user_id, friend_id, what, tz, due_at) values ('u1', 'u2', 'Dinner', 'Asia/Kolkata', now())");
+  await a.run(`insert into going(event_id, user_id, state, code) values ('${E}', 'u2', 'going', 'pass') on conflict do nothing`); await a.run(`insert into solos(event_id, user_id, n) values ('${E}', 'u2', 1)`);
+  await a.run(`insert into splits(id, owner_id, what, total, upi) values ('${M}', 'u1', 'Dinner', 1000, 'z@bank')`); await a.run(`insert into split_people(split_id, user_id, amount) values ('${M}', 'u2', 500)`);
+  await a.run("insert into checks(user_id, kind) values ('u1', 'women')"); await a.run("insert into badges(user_id, kind) values ('u1', 'women')");
   const { box, counts } = await backup(a.run, keys.public);
   expect(counts).toMatchObject({ user: 2, mfa: 1, audit_log: 1 });
   expect(box.includes("test.invalid")).toBe(false);
@@ -42,6 +51,13 @@ test("a backup opens only with the private keys, restores exactly, and never ove
   await restore(b.run, got.tables);
   for (const t of TABLES) expect((await b.run(`select to_jsonb(t) r from "${t}" t order by 1`)).rows, t).toEqual((await a.run(`select to_jsonb(t) r from "${t}" t order by 1`)).rows);
   await expect(restore(b.run, got.tables)).rejects.toThrow("empty database");
+
+  // A backup from before a column was added still goes back in.
+  const c = await fresh(), old = structuredClone(got.tables) as Record<string, Record<string, unknown>[]>;
+  for (const r of old.events!) delete r.audience;
+  await restore(c.run, old as typeof got.tables);
+  expect((await c.run("select audience from events")).rows).toEqual([{ audience: "all" }]);
+
 
   for (const q of ["update audit_log set action = 'y'", "delete from audit_log", "truncate audit_log"]) await expect(b.run(q), q).rejects.toThrow("only be added to");
 }, 60_000);
