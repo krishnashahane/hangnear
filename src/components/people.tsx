@@ -135,6 +135,9 @@ export function FriendsView({ friends, asks, asked, suggested, blocked, free }: 
     <div className="narrow">
       <h1 className="page-title">{t("Friends")}</h1>
       {friends.length > 0 && <FreeTonight on={free.on} friends={free.friends} />}
+      <Link href="/plans" className="row-card vote-link"><span className="row-icon"><Icon name="calendar" size={28} /></span><span><b>{t("Plans and crews")}</b><small>{t("Pick an evening. It's on once enough of you say yes")}</small></span><Icon name="right" /></Link>
+      <Link href="/home-safe" className="row-card"><span className="row-icon"><Icon name="shield" size={28} /></span><span><b>{t("Home safe")}</b><small>{t("A friend is told if you don't say you're home")}</small></span><Icon name="right" /></Link>
+      <Link href="/split" className="row-card"><span className="row-icon"><Icon name="ticket" size={28} /></span><span><b>{t("Split the bill")}</b><small>{t("Friends pay you straight by UPI")}</small></span><Icon name="right" /></Link>
       <Link href="/vote" className="row-card vote-link"><span className="row-icon"><Icon name="check" size={28} /></span><span><b>{t("Pick something together")}</b><small>{t("Send friends a few events and let everyone vote")}</small></span><Icon name="right" /></Link>
       <FindPeople />
       {list(t("Want to be friends"), asks, "asks")}
