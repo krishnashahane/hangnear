@@ -19,7 +19,7 @@ export type Want = { do: "save" | "going" | "report" | "down"; id: string } | { 
 type Follow = Extract<Want, { do: "follow" }>;
 
 /** Pages that need an account. The server checks this itself; here it only decides when to ask. */
-export const PRIVATE = /^\/(post|account|notices|friends|vote|your-events|security|reports|u)(\/|\?|$)|^\/e\/[^/]+\/(chat|guests|door)/;
+export const PRIVATE = /^\/(post|account|notices|friends|vote|plans|crews|home-safe|split|verify|checks|your-events|security|reports|u)(\/|\?|$)|^\/e\/[^/]+\/(chat|guests|door)/;
 
 /*
  * What to finish after signing up waits in this tab only, for half an hour. It is never put in a web address,
