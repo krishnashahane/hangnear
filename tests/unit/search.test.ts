@@ -5,7 +5,7 @@ import type { EventItem } from "@/lib/types";
 
 const make = (p: Partial<EventItem>): EventItem => ({
   id: "1", city: "Pune", cc: "IN", country: "India", tz: "Asia/Kolkata", currency: "INR", category: "music", title: "Jazz evening", details: "A quartet plays.", placeId: null, venue: "Hall", address: "Camp", lat: 18, lng: 73,
-  startsAt: "2026-12-26T13:00:00Z", endsAt: "2026-12-26T15:00:00Z", price: 0, link: null, photo: "", thumb: "", color: "", host: "A", hostId: "a", verified: false, interested: 0, spots: null, ticketed: false, going: 0, seriesId: null, ...p,
+  startsAt: "2026-12-26T13:00:00Z", endsAt: "2026-12-26T15:00:00Z", price: 0, link: null, photo: "", thumb: "", color: "", host: "A", hostId: "a", verified: false, interested: 0, spots: null, ticketed: false, going: 0, seriesId: null, audience: "all", byVenue: false, ...p,
 });
 
 test("plain sentences become filters", () => {
