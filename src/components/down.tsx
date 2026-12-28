@@ -2,9 +2,12 @@
 
 import Link from "next/link";
 import { answerDown, askDown, setMute } from "@/lib/down-actions";
-import type { Ask, EventItem, Pal } from "@/lib/types";
+import { dropAskLink, makeAskLink } from "@/lib/link-actions";
+import { dayOf, when } from "@/lib/time";
+import type { Ask, EventItem, LinkAsk, Pal } from "@/lib/types";
 import { Icon } from "./icons";
 import { PersonRow, useDo } from "./people";
+import { useStore } from "./store";
 import { Dialog } from "./ui";
 import { useT } from "@/i18n/client";
 
@@ -29,12 +32,30 @@ export function MuteButton({ id, name, muted }: { id: string; name: string; mute
   return <button type="button" className="btn small light" aria-pressed={muted} disabled={busy} onClick={() => act(() => setMute(id, !muted), muted ? t("{0} can ask you along again", name) : t("You won't get invites from {0}", name))}>{muted ? t("Unmute invites") : t("Mute invites")}</button>;
 }
 
+/** For friends who aren't on hangnear: they answer from a link, without an account. */
+function LinkPart({ event: e, link }: { event: EventItem; link: LinkAsk | null }) {
+  const t = useT();
+  const { busy, act } = useDo();
+  const { now, say } = useStore();
+  if (!link) return <div className="menu"><button type="button" disabled={busy} onClick={() => act(() => makeAskLink(e.id))}><Icon name="chat" />{t("Ask on WhatsApp")}</button></div>;
+  const url = `${location.origin}/down/${link.code}`, text = t("I want to go to {0}, {1} at {2}. You in? Tap to say yes or no: {3}", e.title, when(e, dayOf(now, e.tz), t), e.venue, url);
+  const copy = async () => { try { await navigator.clipboard.writeText(url); say(t("Link copied")); } catch { say(t("Your link: {0}", url)); } };
+  return (
+    <>
+      <div className="menu"><a href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer"><Icon name="chat" />{t("Send it on WhatsApp")}</a><button type="button" onClick={copy}><Icon name="copy" />{t("Copy the link")}</button><button type="button" disabled={busy} onClick={() => act(() => dropAskLink(e.id), t("The link is off"))}><Icon name="close" />{t("Turn the link off")}</button></div>
+      <p className="hint">{t("They say yes or no from the link, no account needed. Anyone who has it can answer.")}</p>
+      {link.answers.length > 0 && <ul className="plain-list" aria-label={t("Answers from your link")}>{link.answers.map((a) => <li key={a.id} className="row-card"><span className="row-icon" aria-hidden="true"><b>{[...a.name][0]?.toUpperCase()}</b></span><span><b>{a.name}</b><small>{a.answer === "yes" ? t("Is in!") : t("Can't make it")}</small></span><Icon name={a.answer === "yes" ? "check" : "close"} size={24} /></li>)}</ul>}
+    </>
+  );
+}
+
 /** Picks a friend to ask along. The server checks that they really are friends, and that it's the first time. */
-export function DownDialog({ event: e, pals, open, onClose }: { event: EventItem; pals: Pal[]; open: boolean; onClose: () => void }) {
+export function DownDialog({ event: e, pals, link, open, onClose }: { event: EventItem; pals: Pal[]; link: LinkAsk | null; open: boolean; onClose: () => void }) {
   const t = useT();
   const { busy, act } = useDo();
   return (
     <Dialog open={open} onClose={onClose} title={t("Who's down?")}>
+      <LinkPart event={e} link={link} />
       {pals.length ? <>
         <p className="hint">{t("Pick a friend. They get one invite, and you hear back when they answer.")}</p>
         <ul className="plain-list">{pals.map(({ person: p, answer }) => (
