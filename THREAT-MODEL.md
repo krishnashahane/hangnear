@@ -28,12 +28,14 @@ browser → server (session, origin, limits, strict input) · server action → 
 | **Tampering** with data in requests | Ownership checked on the server, strict input, parameterised queries | |
 | **Tampering** with stored secrets | AES-256-GCM tied to the account; any change makes it unreadable | |
 | **Denying** an action | Chained, signed log with copies outside our servers | Up to about 15 minutes, or longer if GitHub is late, before the newest lines are signed |
-| **Leaking**: database copied | Hashed passwords, locked secrets, no exact locations | Names, emails, events and chats are readable in the live database |
+| **Leaking**: database copied | Hashed passwords, locked secrets, no exact locations | Names, emails, events, chats, plans, home times and UPI IDs are readable in the live database |
 | **Leaking**: backup copied, now or kept until quantum computers exist | X25519 + RSA-4096 + ML-KEM-1024 | Losing the private keys loses the backups |
 | **Leaking**: finding out who has an account | Same answers and timing for resets and sign-in | A failed sign-up is a hint |
 | **Blocking** the service | Limits, size caps, pause switch | A large flood depends on the host's protection |
 | **Gaining powers** | One policy, refuse by default, two-step sign-in for staff | Whoever controls hosting controls everything |
-| **Stalking** | Two-way blocks, only hosts see guest lists, activity sharing can be turned off | A host sees who is coming to their event |
+| **Stalking** | Two-way blocks, only hosts see guest lists, activity sharing can be turned off | A host sees who is coming to their event; a "Down?" link shows a first name to anyone it is passed to |
+| **Lying** to get into a women-only or students-only event | Checked by the owner, applied by the server, can be taken back | It rests on one person's judgement |
+| **Relying** on Home safe in real danger | Says plainly that it isn't an emergency service, and warns if nobody is watching | Alerts can be late or fail |
 | **Hostile package** | Locked versions, pinned build steps, audits, strict page policy | New attacks on known packages |
 
 ## Keys
