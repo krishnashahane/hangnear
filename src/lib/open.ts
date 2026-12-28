@@ -19,7 +19,7 @@ import { areaAt, areaById, inBox } from "./world";
 const fields = {
   id: events.id, title: events.title, details: events.details, category: events.category, venue: events.venue, address: events.address,
   city: events.city, cc: events.cc, country: events.country, tz: events.tz, currency: events.currency, placeId: events.placeId, lat: events.lat, lng: events.lng,
-  startsAt: events.startsAt, endsAt: events.endsAt, price: events.price, ticketed: events.ticketed, link: events.link, updatedAt: events.updatedAt,
+  startsAt: events.startsAt, endsAt: events.endsAt, price: events.price, ticketed: events.ticketed, audience: events.audience, link: events.link, updatedAt: events.updatedAt,
   photo: photos.url, thumb: photos.thumbUrl, color: photos.color,
   /** Only hosts the site owner has checked are named in public. */
   organiser: sql<string | null>`case when ${user.verifiedHost} then ${user.name} end`,
