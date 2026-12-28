@@ -29,7 +29,23 @@ export type EventItem = {
   photo: string; thumb: string; color: string; host: string; hostId: string; verified: boolean; interested: number;
   /** How many can come (null: no limit) and how many are coming. */
   spots: number | null; ticketed: boolean; going: number; seriesId: string | null;
+  audience: Audience;
+  /** Posted by the people who run the venue, as checked by the site owner. */
+  byVenue: boolean;
 };
+/** Who an event is for. */
+export type Audience = "all" | "women" | "students";
+
+export type LinkAsk = { code: string; answers: { id: string; name: string; answer: "yes" | "no" }[] };
+export type PlanBrief = { id: string; title: string; startsAt: string; tz: string; on: boolean; people: number };
+export type PlanOption = { id: string; name: string; /** Null once it's gone. */ event: EventItem | null; place: Place | null; voters: Person[]; mine: boolean };
+export type PlanPage = { id: string; title: string; startsAt: string; tz: string; goal: number; by: Person; mine: boolean; crew: { id: string; name: string } | null; chosen: string | null; over: boolean; options: PlanOption[]; people: { person: Person; out: boolean; voted: boolean }[] };
+export type Every = "week" | "fortnight" | "month";
+export type CrewBrief = { id: string; name: string; joined: boolean; people: number };
+export type CrewPage = { id: string; name: string; every: Every | null; by: Person; mine: boolean; joined: boolean; people: { person: Person; joined: boolean }[]; next: PlanBrief[]; past: PlanBrief[] };
+export type SafeTrip = { id: string; what: string; tz: string; dueAt: string; late: boolean; home: boolean; /** The friend watching, or the friend being watched over. */ person: Person };
+export type SplitBrief = { id: string; what: string; mine: boolean; by: string; /** In paise: what's still owed to me, or what I still owe. */ left: number };
+export type SplitPage = { id: string; what: string; total: number; upi: string; by: Person; mine: boolean; people: { person: Person; amount: number; paid: boolean }[] };
 
 export type EventStatus = "approved" | "hidden" | "rejected";
 export type MyEvent = EventItem & { status: EventStatus; note: string | null };
