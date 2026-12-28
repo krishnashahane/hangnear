@@ -32,7 +32,7 @@ function Form({ act, done, button, bad, children }: { act: Act; done: string; bu
   );
 }
 
-export function AccountView({ weekly, name, email, owner, posted, saved, going, privacy, unconfirmed, staff, mfa, secure }: { /** Null until emails are set up. */ weekly: { town: string | null } | null; unconfirmed: boolean; staff: boolean; mfa: boolean; secure: boolean; name: string; email: string; owner: boolean; posted: MyEvent[]; saved: EventItem[]; going: EventItem[]; privacy: { shareActivity: boolean; findable: boolean } }) {
+export function AccountView({ weekly, name, email, owner, posted, saved, going, privacy, unconfirmed, staff, mfa, secure, checks }: { /** Waiting for the site owner. */ checks: number; /** Null until emails are set up. */ weekly: { town: string | null } | null; unconfirmed: boolean; staff: boolean; mfa: boolean; secure: boolean; name: string; email: string; owner: boolean; posted: MyEvent[]; saved: EventItem[]; going: EventItem[]; privacy: { shareActivity: boolean; findable: boolean } }) {
   const t = useT();
   const { me, say } = useStore();
   const [open, setOpen] = useState<"name" | "password" | "delete" | null>(null);
@@ -43,6 +43,7 @@ export function AccountView({ weekly, name, email, owner, posted, saved, going, 
       {unconfirmed && <div className="notice"><p><b>{t("Confirm your email.")}</b> {t("We sent you a link. You need it to post, chat and add friends.")}</p><button type="button" className="btn small" onClick={async () => { const r = await attempt(sendConfirmAgain()); say(r.ok ? t("Sent. Check your inbox and spam.") : t.known(r.error)); }}>{t("Send it again")}</button></div>}
       {secure && <p className="notice" role="alert"><b>{t("One more step.")}</b> {mfa ? t("For your safety, sign out and in again, then try that within half an hour.") : t("Staff tools need two-step sign-in. Turn it on below, under Account.")}</p>}
       {owner && <Link href="/security" className="row-card"><span className="row-icon"><Icon name="shield" size={28} /></span><span><b>{t("Security")}</b><small>{t("Alerts, the audit log and emergency controls")}</small></span><Icon name="right" /></Link>}
+      {owner && <Link href="/checks" className="row-card"><span className="row-icon"><Icon name="check" size={28} /></span><span><b>{t("Requests to check")}</b><small>{checks ? t("{0} to read", checks) : t("Nothing to read")}</small></span><Icon name="right" /></Link>}
       {staff && <Link href="/reports" className="row-card"><span className="row-icon"><Icon name="shield" size={28} /></span><span><b>{t("Reports")}</b><small>{me?.waiting ? t("{0} to read", me.waiting) : t("Nothing to read")}</small></span><Icon name="right" /></Link>}
       <Link href="/friends" className="row-card"><span className="row-icon"><Icon name="community" size={28} /></span><span><b>{t("Friends")}</b><small>{me?.asks ? t(me.asks === 1 ? "{0} person wants to be friends" : "{0} people want to be friends", me.asks) : t("Find people, and see who you follow")}</small></span><Icon name="right" /></Link>
       <Link href="/notices" className="row-card"><span className="row-icon"><Icon name="bell" size={28} /></span><span><b>{t("Notifications")}</b><small>{me?.unread ? t("{0} new", me.unread) : t("Reminders and changes")}</small></span><Icon name="right" /></Link>
@@ -58,6 +59,7 @@ export function AccountView({ weekly, name, email, owner, posted, saved, going, 
         <div className="menu">
           <button type="button" onClick={() => setOpen("name")}><Icon name="edit" />{t("Change name")}</button>
           <button type="button" onClick={() => setOpen("password")}><Icon name="shield" />{t("Change password")}</button>
+          <Link href="/verify"><Icon name="shield" />{t("Get checked")}</Link>
           <TwoStep on={mfa} />
           <LangPicker />
           <a href="/api/me/export" download><Icon name="download" />{t("Download my data")}</a>
