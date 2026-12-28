@@ -54,7 +54,7 @@ export default async function Page({ params }: Props) {
       <p className="facts"><span><Icon name="calendar" size={18} /><time dateTime={e.startsAt}>{fullDay(e, t)}</time></span><span>{whenRange(e, dayOf(new Date(), e.tz), t)}</span></p>
       {ended ? <p className="notice">{t("This event has finished.")}</p>
         : <div className="pair"><Link className="btn sun" href={join} prefetch={false}>{e.ticketed ? t("Buy ticket · {0}", price(e.price, e.currency, t)) : t("I'm going")}</Link><Link className="btn light" href={join} prefetch={false}><Icon name="star" size={20} />{t("Interested")}</Link></div>}
-      <div className="row-card"><span className="row-icon"><CategoryIcon id={e.category} size={28} /></span><span><b>{t(categoryById(e.category).name)}</b><small>{price(e.price, e.currency, t)}{e.organiser && ` · ${t("Posted by {0}", e.organiser)}`}</small></span></div>
+      <div className="row-card"><span className="row-icon"><CategoryIcon id={e.category} size={28} /></span><span><b>{t(categoryById(e.category).name)}</b><small>{price(e.price, e.currency, t)}{e.organiser && ` · ${t("Posted by {0}", e.organiser)}`}{e.audience !== "all" && ` · ${e.audience === "women" ? t("Women only") : t("Students only")}`}</small></span></div>
       <div className="row-card">
         <span className="row-icon"><Icon name="pin" size={28} /></span>
         <span>{place ? <Link href={placePath(place)} prefetch={false}><b>{e.venue}</b></Link> : <b>{e.venue}</b>}<small>{e.address}{!e.address.includes(e.city) && `, ${e.city}`}{!e.address.includes(e.country) && `, ${e.country}`}</small></span>
