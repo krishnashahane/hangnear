@@ -3,10 +3,16 @@ import { and, count, desc, eq, gt, isNull, lt, ne, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { chatReads, events, follows, going, interests, notices, user } from "@/db/schema";
 import { clearOldChats } from "./chat";
+import { clearChecks } from "./checks";
+import { nudgeCrews } from "./crews";
 import { asksByNotice } from "./down";
+import { askAlbums } from "./host";
 import { allow } from "./limit";
 import { notBlocked } from "./people";
+import { clearPlans, plansSoon } from "./plans";
 import { pushUnsent } from "./push";
+import { chaseSafe, clearSafe } from "./safe";
+import { clearSplits } from "./splits";
 import { clearOld } from "./together";
 import { tidyOrders } from "./tickets";
 import { sendWeeklies } from "./weekly";
@@ -50,6 +56,7 @@ export async function tellFollowers(e: Ev & { ownerId: string; placeId: string |
 
 /** Reminders a day and an hour before. Safe to run as often as you like, even twice at once. */
 export async function tick() {
+  await chaseSafe().catch((e) => console.error("home safe failed", e instanceof Error ? e.name : "unknown")); // first, because someone may be waiting for it
   const now = Date.now();
   const soon = await db.select({ id: events.id, title: events.title, startsAt: events.startsAt, tz: events.tz, venue: events.venue }).from(events)
     .where(and(eq(events.status, "approved"), gt(events.startsAt, new Date(now)), lt(events.startsAt, new Date(now + 86_400_000)))).limit(5000);
@@ -61,6 +68,10 @@ export async function tick() {
   await db.delete(notices).where(lt(notices.createdAt, new Date(now - 60 * 86_400_000)));
   await clearOldChats();
   await clearOld();
+  await plansSoon();
+  await nudgeCrews();
+  await askAlbums();
+  await Promise.all([clearPlans(), clearSafe(), clearSplits(), clearChecks()]);
   const refunded = await tidyOrders();
   const pushed = await pushUnsent();
   return { events: soon.length, pushed, refunded, weekly: await sendWeeklies() };
