@@ -61,6 +61,7 @@ export async function rate(input: unknown): Promise<Result> {
   if (!(await allow("rate", me.id, 30, 86_400))) return SLOW;
   const e = await wasThere(v.data.eventId, me.id);
   if (!e || e.host) return NOT_THERE;
+  if (!e.checked) return fail("Only people the host checked in can rate it.");
   if (!e.ended) return fail("You can rate it once it's over.");
   await db.insert(ratings).values({ ...v.data, hostId: e.hostId, userId: me.id }).onConflictDoUpdate({ target: [ratings.eventId, ratings.userId], set: { stars: v.data.stars, body: v.data.body, createdAt: new Date() } });
   return done();
