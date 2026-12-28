@@ -9,7 +9,10 @@ import { memoriesOf, myRating, wasThere } from "@/lib/after-event";
 import { chatAccess, unreadIn } from "@/lib/chat";
 import { friendsAt } from "@/lib/people";
 import { myRsvp } from "@/lib/rsvp";
+import { fits } from "@/lib/checks";
 import { asksFor, palsFor } from "@/lib/down";
+import { linkFor } from "@/lib/link-ask";
+import { soloGroup } from "@/lib/solo";
 import { maybeViewer } from "@/lib/guard";
 import { address } from "@/lib/limit";
 import { eventPath } from "@/lib/slug";
@@ -45,6 +48,6 @@ export default async function Page(props: Props) {
   const later = item.seriesId ? laterInSeries(item.seriesId, item.startsAt, me?.id ?? null) : [];
   if (!me) return <EventView event={item} series={await later} status={status} ended={ended} />;
   const on = status === "approved" && !ended;
-  const [rsvp, friends, series, chat, memories, there, rated, asks, pals] = await Promise.all([myRsvp(item.id, me.id), friendsAt(me.id, [item.id]), later, chatAccess(item.id, me.id).then((c) => (c ? unreadIn(item.id, me.id) : null)), memoriesOf(item.id, me.id), wasThere(item.id, me.id), myRating(item.id, me.id), on ? asksFor(item.id, me.id) : [], on ? palsFor(item.id, item.hostId, me.id) : []]);
-  return <EventView event={item} rsvp={rsvp} friends={friends[item.id] ?? []} series={series} chat={chat} memories={memories} there={!!there} rated={rated} asks={asks} pals={pals} mine={mine} status={status} note={note} ended={ended} />;
+  const [rsvp, friends, series, chat, memories, there, rated, asks, pals, link, solo, may] = await Promise.all([myRsvp(item.id, me.id), friendsAt(me.id, [item.id]), later, chatAccess(item.id, me.id).then((c) => (c ? unreadIn(item.id, me.id) : null)), memoriesOf(item.id, me.id), wasThere(item.id, me.id), myRating(item.id, me.id), on ? asksFor(item.id, me.id) : [], on ? palsFor(item.id, item.hostId, me.id) : [], on ? linkFor(item.id, me.id) : null, on ? soloGroup(item.id, me.id) : null, fits(item.audience, me.id)]);
+  return <EventView event={item} rsvp={rsvp} friends={friends[item.id] ?? []} series={series} chat={chat} memories={there ? memories : []} there={!!there} checked={!!there?.checked} link={link} solo={on && rsvp?.state === "going" ? solo : undefined} fits={may} rated={rated} asks={asks} pals={pals} mine={mine} status={status} note={note} ended={ended} />;
 }
