@@ -9,6 +9,7 @@ import { allowed } from "./access";
 import { record } from "./audit";
 import { getViewer, mustConfirm } from "./auth";
 import { chatAccess } from "./chat";
+import { fits } from "./checks";
 import { allow } from "./limit";
 import { lockIfBad } from "./lock";
 import { tellChat, tellSpot } from "./notices";
@@ -24,6 +25,7 @@ const SIGN_IN = fail("Please sign in first.");
 const SLOW = fail("That's a lot at once. Please wait a little.");
 const CONFIRM = fail("Confirm your email first. You can get a new link in your account.");
 const CLOSED = fail("This chat is closed."), GONE_MESSAGE = fail("That message was deleted.");
+const NEEDS_BADGE = fail("This one is only for people we have checked. You can ask to be checked in your account.");
 const GONE = fail("That event isn't available any more.");
 
 export async function setGoing(eventId: string, on: boolean): Promise<Result & { state?: "going" | "waiting"; money?: "free" | "back" | "kept" }> {
@@ -44,6 +46,7 @@ export async function setGoing(eventId: string, on: boolean): Promise<Result & {
   if (e.ownerId === me.id) return fail("It's your event, so you're already on the list.");
   const state = await join(eventId, me.id);
   if (!state) return GONE;
+  if (state === "badge") return NEEDS_BADGE;
   revalidatePath("/", "layout");
   return { ok: true, state };
 }
@@ -55,8 +58,9 @@ export async function buyTicket(eventId: string): Promise<Result & { url?: strin
   if (!idSchema.safeParse(eventId).success) return GONE;
   if (mustConfirm(me)) return CONFIRM;
   if (!(await allow("buy", me.id, 10, 3600))) return SLOW;
-  const [e] = await db.select({ ownerId: events.ownerId }).from(events).where(eq(events.id, eventId));
+  const [e] = await db.select({ ownerId: events.ownerId, audience: events.audience }).from(events).where(eq(events.id, eventId));
   if (!e || await blockedEither(me.id, e.ownerId)) return GONE;
+  if (!(await fits(e.audience, me.id))) return NEEDS_BADGE;
   const r = await startOrder(eventId, me.id);
   if (typeof r === "object") return { ok: true, url: r.url };
   revalidatePath("/", "layout");
