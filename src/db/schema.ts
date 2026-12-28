@@ -97,6 +97,8 @@ export const events = pgTable("events", {
   spots: integer("spots"),
   /** Tickets are sold here, not at the door. Only for hosts the site owner has set up for payouts. */
   ticketed: boolean("ticketed").notNull().default(false),
+  /** Who it's for. Anyone but "all" needs a badge to join, checked on the server. */
+  audience: text("audience", { enum: ["all", "women", "students"] }).notNull().default("all"),
   /** Events made together by "repeat" share this. */
   seriesId: uuid("series_id"),
   /** "hidden" is automatic, after several reports, until the site owner decides. */
@@ -115,6 +117,7 @@ export const events = pgTable("events", {
   check("events_spots", sql`${t.spots} is null or ${t.spots} between 1 and 100000`),
   check("events_times", sql`${t.endsAt} > ${t.startsAt}`),
   check("events_price", sql`${t.price} >= 0`),
+  check("events_audience", sql`${t.audience} in ('all','women','students')`),
 ]);
 
 export const interests = pgTable("interests", {
@@ -332,6 +335,151 @@ export const digests = pgTable("digests", {
   sentFor: date("sent_for"),
   createdAt: time("created_at").notNull().defaultNow(),
 }, (t) => [index("digests_sent").on(t.sentFor)]);
+
+/** One link per person and event, for asking people who aren't on hangnear. Whoever has the link can answer. */
+export const linkAsks = pgTable("link_asks", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  eventId: uuid("event_id").notNull().references(() => events.id, { onDelete: "cascade" }),
+  fromId: text("from_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  /** Random, and the only way in. */
+  code: text("code").notNull().unique(),
+  createdAt: time("created_at").notNull().defaultNow(),
+}, (t) => [uniqueIndex("link_asks_once").on(t.eventId, t.fromId), index("link_asks_from").on(t.fromId)]);
+
+export const linkAnswers = pgTable("link_answers", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  askId: uuid("ask_id").notNull().references(() => linkAsks.id, { onDelete: "cascade" }),
+  /** A keyed code of a random cookie, so the same browser changes its answer instead of adding one. */
+  guest: text("guest").notNull(),
+  name: text("name").notNull(),
+  answer: text("answer", { enum: ["yes", "no"] }).notNull(),
+  createdAt: time("created_at").notNull().defaultNow(),
+}, (t) => [uniqueIndex("link_answers_once").on(t.askId, t.guest), check("link_answers_answer", sql`${t.answer} in ('yes','no')`), check("link_answers_name", sql`length(${t.name}) between 2 and 40`)]);
+
+/** A regular group of friends. */
+export const crews = pgTable("crews", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  ownerId: text("owner_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  /** How often to ask "when are we meeting?". Empty means never. */
+  every: text("every", { enum: ["week", "fortnight", "month"] }),
+  nudgedAt: time("nudged_at"),
+  createdAt: time("created_at").notNull().defaultNow(),
+}, (t) => [index("crews_owner").on(t.ownerId), check("crews_name", sql`length(${t.name}) between 2 and 40`), check("crews_every", sql`${t.every} in ('week','fortnight','month')`)]);
+
+/** Not joined yet means they were asked and haven't said yes. */
+export const crewPeople = pgTable("crew_people", {
+  crewId: uuid("crew_id").notNull().references(() => crews.id, { onDelete: "cascade" }),
+  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  joinedAt: time("joined_at"),
+  createdAt: time("created_at").notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.crewId, t.userId] }), index("crew_people_user").on(t.userId)]);
+
+/** An evening with friends: a few real options, and it's on once enough people pick the same one. */
+export const plans = pgTable("plans", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  ownerId: text("owner_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  crewId: uuid("crew_id").references(() => crews.id, { onDelete: "set null" }),
+  title: text("title").notNull(),
+  startsAt: time("starts_at").notNull(),
+  tz: text("tz").notNull(),
+  goal: integer("goal").notNull().default(4),
+  /** The option that won. If its event is later deleted, the plan is open again. */
+  chosenId: uuid("chosen_id"),
+  confirmedAt: time("confirmed_at"),
+  createdAt: time("created_at").notNull().defaultNow(),
+}, (t) => [index("plans_owner").on(t.ownerId), index("plans_crew").on(t.crewId, t.startsAt), index("plans_soon").on(t.startsAt), check("plans_title", sql`length(${t.title}) between 2 and 80`), check("plans_goal", sql`${t.goal} between 2 and 20`)]);
+
+export const planOptions = pgTable("plan_options", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  planId: uuid("plan_id").notNull().references(() => plans.id, { onDelete: "cascade" }),
+  eventId: uuid("event_id").references(() => events.id, { onDelete: "cascade" }),
+  placeId: text("place_id"),
+  /** The place's name when it was picked. */
+  name: text("name").notNull(),
+  n: integer("n").notNull(),
+}, (t) => [uniqueIndex("plan_options_order").on(t.planId, t.n), index("plan_options_event").on(t.eventId), check("plan_options_one", sql`(${t.eventId} is null) <> (${t.placeId} is null)`)]);
+
+export const planPeople = pgTable("plan_people", {
+  planId: uuid("plan_id").notNull().references(() => plans.id, { onDelete: "cascade" }),
+  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  /** They said they can't come at all. */
+  out: boolean("out").notNull().default(false),
+}, (t) => [primaryKey({ columns: [t.planId, t.userId] }), index("plan_people_user").on(t.userId)]);
+
+export const planVotes = pgTable("plan_votes", {
+  planId: uuid("plan_id").notNull(),
+  optionId: uuid("option_id").notNull().references(() => planOptions.id, { onDelete: "cascade" }),
+  userId: text("user_id").notNull(),
+  createdAt: time("created_at").notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.optionId, t.userId] }), index("plan_votes_person").on(t.planId, t.userId),
+  foreignKey({ columns: [t.planId, t.userId], foreignColumns: [planPeople.planId, planPeople.userId] }).onDelete("cascade")]);
+
+/** "Home safe": one friend is told if someone doesn't say they're home by the time they set. */
+export const homeSafe = pgTable("home_safe", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  friendId: text("friend_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  what: text("what").notNull(),
+  tz: text("tz").notNull(),
+  dueAt: time("due_at").notNull(),
+  askedAt: time("asked_at"),
+  lateAt: time("late_at"),
+  doneAt: time("done_at"),
+  createdAt: time("created_at").notNull().defaultNow(),
+}, (t) => [uniqueIndex("home_safe_one").on(t.userId).where(sql`${t.doneAt} is null`), index("home_safe_due").on(t.dueAt).where(sql`${t.doneAt} is null`), index("home_safe_friend").on(t.friendId), check("home_safe_two", sql`${t.userId} <> ${t.friendId}`), check("home_safe_what", sql`length(${t.what}) between 2 and 80`)]);
+
+/** People going to an event alone who want to meet others doing the same, in small groups. Leaving the event leaves the group. */
+export const solos = pgTable("solos", {
+  eventId: uuid("event_id").notNull(),
+  userId: text("user_id").notNull(),
+  n: integer("n").notNull(),
+  createdAt: time("created_at").notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.eventId, t.userId] }), index("solos_group").on(t.eventId, t.n),
+  foreignKey({ columns: [t.eventId, t.userId], foreignColumns: [going.eventId, going.userId] }).onDelete("cascade")]);
+
+/** A shared bill in India. People pay each other in their own UPI app; hangnear never touches the money. */
+export const splits = pgTable("splits", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  ownerId: text("owner_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  what: text("what").notNull(),
+  /** In paise. */
+  total: integer("total").notNull(),
+  upi: text("upi").notNull(),
+  createdAt: time("created_at").notNull().defaultNow(),
+}, (t) => [index("splits_owner").on(t.ownerId), check("splits_what", sql`length(${t.what}) between 2 and 80`), check("splits_total", sql`${t.total} between 100 and 50000000`)]);
+
+export const splitPeople = pgTable("split_people", {
+  splitId: uuid("split_id").notNull().references(() => splits.id, { onDelete: "cascade" }),
+  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  amount: integer("amount").notNull(),
+  /** They say they paid. Only the person owed can tell for sure. */
+  paidAt: time("paid_at"),
+}, (t) => [primaryKey({ columns: [t.splitId, t.userId] }), index("split_people_user").on(t.userId), check("split_people_amount", sql`${t.amount} > 0`)]);
+
+/** Someone asking the site owner to check who they are, or that a place is theirs. The note is erased once it's decided. */
+export const checks = pgTable("checks", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  kind: text("kind", { enum: ["host", "place", "women", "students"] }).notNull(),
+  /** Empty unless it's about a place. */
+  placeId: text("place_id").notNull().default(""),
+  placeName: text("place_name").notNull().default(""),
+  note: text("note").notNull().default(""),
+  state: text("state", { enum: ["open", "yes", "no"] }).notNull().default("open"),
+  decidedAt: time("decided_at"),
+  createdAt: time("created_at").notNull().defaultNow(),
+}, (t) => [uniqueIndex("checks_once").on(t.userId, t.kind, t.placeId), uniqueIndex("checks_place").on(t.placeId).where(sql`${t.kind} = 'place' and ${t.state} = 'yes'`), index("checks_open").on(t.state, t.createdAt),
+  check("checks_kind", sql`${t.kind} in ('host','place','women','students')`), check("checks_state", sql`${t.state} in ('open','yes','no')`), check("checks_about", sql`(${t.kind} = 'place') = (${t.placeId} <> '')`)]);
+
+/** Lets someone join and host events for women or for students. Never shown to anyone else. */
+export const badges = pgTable("badges", {
+  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  kind: text("kind", { enum: ["women", "students"] }).notNull(),
+  /** People stop being students, so that one runs out. */
+  until: time("until"),
+  createdAt: time("created_at").notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.userId, t.kind] }), check("badges_kind", sql`${t.kind} in ('women','students')`)]);
 
 /** How often an event was opened each day. Only totals: never who looked. */
 export const eventViews = pgTable("event_views", {
