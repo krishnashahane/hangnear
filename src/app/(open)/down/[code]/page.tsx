@@ -30,7 +30,7 @@ export default async function Page({ params }: Props) {
       <p className="hint ask-facts"><b>{a.title}</b><br />{whenRange(a, dayOf(new Date(), a.tz), t)}<br />{a.venue}, {a.city} · {price(a.price, a.currency, t)}</p>
       {a.audience !== "all" && <p className="notice">{a.audience === "women" ? t("Women only") : t("Students only")}</p>}
       {a.yes > 0 && <p className="hint">{t(a.yes === 1 ? "{0} person is in" : "{0} people are in", a.yes)}</p>}
-      {me?.id === a.fromId ? <p className="notice">{t("This is your own invite. Send the link to a friend.")}</p> : <AnswerLink code={code} from={a.from} name={me?.name ?? ""} />}
+      {me?.id === a.fromId ? <p className="notice">{t("This is your own invite. Send the link to a friend.")}</p> : <AnswerLink code={code} from={a.from} name={me?.name.split(/\s+/)[0] ?? ""} />}
       <p className="ask-more"><Link className="link" href={`/e/${a.eventId}`} prefetch={false}>{t("See the event")}</Link></p>
     </>
   );
