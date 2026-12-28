@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const title = `${p.name}${city && !p.name.includes(city.name) ? `, ${city.name}` : ""}: ${p.kind.toLowerCase()} and events`, url = placePath(p);
   const about = p.about || `${p.name}: ${p.kind}${city ? ` in ${city.name}, ${city.country}` : ""}.`, description = about.length > 158 ? `${about.slice(0, 157).replace(/\s+\S*$/, "")}…` : about;
   // Text that is only Wikipedia's adds nothing to a search, until something is on there.
-  return { title, description, alternates: { canonical: url }, ...((p.osm || p.article) && !events.length && { robots: { index: false } }), openGraph: { siteName: "hangnear", type: "website", url, title, description, images: [{ url: p.image, alt: p.name }] }, twitter: { card: "summary_large_image", title, description, images: [p.image] } };
+  return { title, description, alternates: { canonical: url }, ...((p.osm || p.article) && !events.length && { robots: { index: false } }), openGraph: { siteName: "hangnear", type: "website", url, title, description, images: [{ url: p.image, alt: p.osm ? "Example photo" : p.name }] }, twitter: { card: "summary_large_image", title, description, images: [p.image] } };
 }
 
 export default async function Page({ params }: Props) {
@@ -28,9 +28,10 @@ export default async function Page({ params }: Props) {
   const [events, city] = await Promise.all([openEventsAt(p.id), cityOf(p)]);
   return (
     <article className="detail">
-      <GuestHero photo={p.image} color={p.color} alt={p.name} />
+      <GuestHero photo={p.image} color={p.color} alt={p.osm ? t("Example photo") : p.name} />
       <h1>{p.name}</h1>
       <p className="facts"><span>{t(p.kind)}</span>{p.area && <span>{p.area}</span>}</p>
+      {p.osm && <p className="hint example">{t("We don't have a photo of this place yet, so this one shows another of the same kind.")}</p>}
       <div className="quick">
         <a href={directions(p)} target="_blank" rel="noopener noreferrer"><Icon name="arrow" size={24} />{t("Directions")}</a>
         {p.website && <a href={p.website} target="_blank" rel="noopener noreferrer"><Icon name="globe" size={24} />{t("Website")}</a>}
