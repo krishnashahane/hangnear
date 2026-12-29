@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { MotionConfig } from "motion/react";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useVisits } from "./hero";
 import { Icon, type IconName, Mark } from "./icons";
 import { JoinDialog, PRIVATE } from "./join";
@@ -67,10 +67,14 @@ export function AppShell({ nonce: given, children }: { nonce?: string; children:
   );
 }
 
+/** Asked once a visit, not on every page. */
+let asked = false;
+
 export function TopBar({ children }: { children?: React.ReactNode }) {
   const t = useT();
   const { area, me, here } = useStore(), path = usePathname();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(!!area.unsure && !asked);
+  useEffect(() => { if (area.unsure) asked = true; }, [area.unsure]);
   return (
     <header className="top">
       <button type="button" className="city" onClick={() => setOpen(true)} aria-haspopup="dialog">
