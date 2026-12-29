@@ -1189,5 +1189,6 @@ const book: Book = {
   "cafes": "कैफ़े",
   "workshops": "कार्यशाला",
   "friday evening": "शुक्रवार शाम",
+  "Be the first to host here": "यहाँ के पहले मेज़बान बनें",
 };
 export default book;
