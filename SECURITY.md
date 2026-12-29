@@ -65,6 +65,7 @@ Found and fixed:
 - **Sign-up reveals little but not nothing.** A failed sign-up suggests the address may already have an account. Closing this fully needs email verification.
 - **Nobody checks events before they appear.** The word filter can be dodged with new spellings and can't judge photos. A scam or a rude post stays up until someone reports it and the owner acts. Posting is limited to 20 saves a day for each account.
 - **Wikimedia sees visitors' internet addresses** when photos of famous places load from it.
+- **Searching for famous places worldwide** sends the typed words to Wikipedia, only when someone presses the button. Searches further away never look at host names for a guest, and leave out blocked and hidden events. Recent searches stay in the browser and are cleared on signing out.
 - **Street search depends on a free public service** that can be slow, refuse requests or go away. `GEOCODER_URL` can point to another copy. Searching cities, regions and countries does not depend on it.
 - **Two-step sign-in is optional for members**, and app codes can be phished by a convincing fake site. Passkeys would be stronger.
 - **Someone who controls the hosting account controls everything**, including the root key. Protect the Vercel, Neon and GitHub accounts with two-step sign-in too.
