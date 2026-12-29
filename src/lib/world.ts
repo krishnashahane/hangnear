@@ -4,6 +4,7 @@ import { cookies, headers } from "next/headers";
 import { cache } from "react";
 import { db } from "@/db";
 import { areaNames, areas, countries, states } from "@/db/schema";
+import { HOME } from "./env";
 import { fold } from "./fold";
 import { box, isPoint, km } from "./geo";
 import { LABEL, round } from "./spot-key";
@@ -52,13 +53,26 @@ export async function areaFrom(key: string | undefined): Promise<Area | null> {
   return { ...around, ...p, id: key, name: label ?? around.name, sub: label && label !== around.name ? `${around.name}, ${around.country}` : around.sub };
 }
 
+const biggest = new Map<string, Area>();
+async function biggestCity(cc: string | null): Promise<Area | null> {
+  const had = biggest.get(cc ?? "");
+  if (had) return had;
+  const [r] = await select().where(cc ? eq(areas.cc, cc) : undefined).orderBy(desc(areas.population), asc(areas.id)).limit(1);
+  if (r) biggest.set(cc ?? "", toArea(r));
+  return r ? toArea(r) : null;
+}
+
 /** Where this visitor is looking: the place they chose, or a guess at their city from their connection. */
 export const currentArea = cache(async (): Promise<Area> => {
   const chosen = await areaFrom((await cookies()).get("area")?.value);
   if (chosen) return chosen;
   const h = await headers();
   const guess = { lat: Number(h.get("x-vercel-ip-latitude") ?? NaN), lng: Number(h.get("x-vercel-ip-longitude") ?? NaN) };
-  return isPoint(guess) ? areaAt(round(guess.lat), round(guess.lng)) : areaAt(18.52, 73.855);
+  if (isPoint(guess)) return areaAt(round(guess.lat), round(guess.lng));
+  if (isPoint(HOME)) return areaAt(HOME.lat, HOME.lng);
+  // Only the country is known, or nothing at all: show its biggest city, and ask.
+  const cc = h.get("x-vercel-ip-country") ?? "", biggest = await biggestCity(/^[A-Z]{2}$/.test(cc) ? cc : null) ?? await biggestCity(null);
+  return biggest ? { ...biggest, unsure: true } : areaAt(0, 0);
 });
 
 const SHORT: Record<string, string> = { usa: "united states", us: "united states", america: "united states", uk: "united kingdom", england: "united kingdom", uae: "united arab emirates" };
