@@ -16,7 +16,7 @@
 .chips.two { display: grid; grid-template-rows: auto auto; grid-auto-flow: column; justify-content: start; }
 .two .chip { min-height: 50px; border-radius: 22px; font-size: 16px; }
 
-.first { margin-top: 18px; }
+.first { margin-top: 18px; } .first b { display: block; margin-bottom: 10px; font-size: 18px; }
 .foot { display: flex; flex-wrap: wrap; gap: 4px 20px; justify-content: center; margin-top: 34px; color: var(--soft); font-size: 15px; } .foot a { padding: 11px 0; }
 
 .search-box { display: flex; align-items: center; gap: 12px; background: var(--card); border-radius: 28px; padding: 0 6px 0 20px; min-height: 60px; box-shadow: var(--shadow); margin-bottom: 10px; } .search-box:focus-within { outline: 3px solid #2f6fed; } .search-box input { flex: 1; min-width: 0; border: 0; background: none; outline: 0; height: 58px; font-size: 18px; font-weight: 600; } .search-box input::placeholder { color: var(--soft); font-weight: 500; } .search-box input::-webkit-search-cancel-button { display: none; } .search-box svg { flex: none; }
