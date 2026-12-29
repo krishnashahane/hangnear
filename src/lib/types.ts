@@ -1,7 +1,7 @@
 export type CategoryId = "food" | "nightlife" | "music" | "culture" | "fitness" | "outdoors" | "learning" | "markets" | "community";
 
 /** Somewhere on Earth, from a country's capital down to one street corner. */
-export type Area = { id: string; name: string; sub: string; lat: number; lng: number; tz: string; cc: string; country: string; state: string | null; currency: string };
+export type Area = { id: string; name: string; sub: string; lat: number; lng: number; tz: string; cc: string; country: string; state: string | null; currency: string; /** Nobody chose it and we couldn't tell, so the app asks. */ unsure?: boolean };
 export type Match = { type: "country" | "state" | "city"; id: string; name: string; sub: string };
 export type Address = { name: string; sub: string; lat: number; lng: number };
 
