@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, count, desc, eq, gt, inArray, isNull, lt, or, type SQL, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, inArray, isNull, like, lt, or, type SQL, sql } from "drizzle-orm";
 import { cache } from "react";
 import { db } from "@/db";
 import { areas, checks, events, going, interests, photos, reports, user } from "@/db/schema";
@@ -51,6 +51,12 @@ export async function eventsNear(at: Point, me: string | null) {
 export const eventsAtPlace = async (placeId: string, me: string | null) => (await select(and(upcoming(), allowedTo(me), eq(events.placeId, placeId))).orderBy(asc(events.startsAt)).limit(100)).map(show(me));
 export const eventsIn = async (cc: string, state: string | null, me: string | null) =>
   (await select(and(upcoming(), allowedTo(me), eq(events.cc, cc), state ? eq(events.state, state) : undefined)).orderBy(asc(events.startsAt)).limit(24)).map(show(me));
+/** Upcoming events further away that may fit these words. Host names aren't searched, because guests aren't told them. */
+export async function eventsNamed(words: string[], kinds: CategoryId[], me: string | null) {
+  const has = (w: string) => { const p = `%${w.replace(/[\\%_]/g, "\\$&")}%`; return or(...[events.title, events.venue, events.address, events.city, events.details].map((c) => like(sql`lower(${c})`, p))); };
+  const rows = await select(and(upcoming(), allowedTo(me), or(and(...words.map(has)), kinds.length ? inArray(events.category, kinds) : undefined))).orderBy(asc(events.startsAt)).limit(200);
+  return rows.map(show(me));
+}
 /** Upcoming events in each country, for the world page. */
 export const eventCounts = () => db.select({ cc: events.cc, n: count() }).from(events).where(upcoming()).groupBy(events.cc);
 
