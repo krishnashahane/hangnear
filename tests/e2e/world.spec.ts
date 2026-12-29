@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect } from "@playwright/test";
-import { join, openWhere, photo, sql, travel, visitor, test } from "./help";
+import { join, openWhere, photo, post, sql, travel, visitor, test } from "./help";
 
 test("go to another country, look around, and post there in local time and money", async ({ browser }) => {
   const host = await visitor(browser), near = await visitor(browser), far = await visitor(browser);
@@ -149,4 +149,27 @@ test("the pin follows the venue and address as they are typed, until it is place
   const [e] = await sql<{ lat: number; lng: number }>("select lat, lng from events where title = $1", [title]);
   expect(e!.lat).toBeCloseTo(18.5089, 4); expect(e!.lng).toBeCloseTo(73.8492, 4);
   expect(problems.filter((p) => !/status of 503/.test(p))).toEqual([]);
+});
+
+test("events come before places, with who posted them, and nobody is sent to a city they didn't choose", async ({ browser }) => {
+  const host = await visitor(browser), me = await visitor(browser), out = await visitor(browser);
+  await join(host.page, "Ravi Hosts"); await join(me.page, "Mina Looks");
+  const title = `First on the list ${randomUUID().slice(0, 8)}`, e = await post(host.page, title);
+  await me.page.goto("/explore");
+  await expect(me.page.getByRole("heading", { name: "Coming up" })).toBeVisible();
+  const heads = await me.page.getByRole("heading", { level: 2 }).allTextContents();
+  expect(heads.indexOf("Coming up")).toBeLessThan(heads.indexOf("Places in Pune"));
+  await me.page.goto(`/search?q=${encodeURIComponent(title)}`);
+  await expect(me.page.getByRole("link", { name: title })).toContainText("Posted by Ravi Hosts");
+  await out.page.goto(`/search?q=${encodeURIComponent(title)}`); // guests are only told about checked hosts
+  await expect(out.page.getByRole("link", { name: title })).toBeVisible();
+  await expect(out.page.getByText("Ravi Hosts")).toHaveCount(0);
+  expect(await (await out.context.request.get(`/e/${e.id}`)).text()).not.toContain("Ravi Hosts");
+  // The connection says where someone is.
+  const tokyo = await out.context.request.get("/calendar", { headers: { "x-vercel-ip-latitude": "35.68", "x-vercel-ip-longitude": "139.69" } });
+  expect(await tokyo.text()).toContain("Tokyo");
+  await out.page.goto("/explore");
+  await travel(out.page, "reykjavik", /Reykjav/);
+  await out.page.goto("/explore");
+  await expect(out.page.getByText("Be the first to host here")).toBeVisible();
 });
