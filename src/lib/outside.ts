@@ -10,6 +10,7 @@ import { allow } from "./limit";
 import { bestAddress, bestVenue, type Found, type Pin, shorter } from "./match";
 import { placeById, placesNear } from "./places";
 import { isPoi, learnPois, poiById, poisNear } from "./pois";
+import { split } from "./search";
 import { WONDERS } from "./wonders";
 import type { Address, CategoryId, Place, Point } from "./types";
 
@@ -100,6 +101,33 @@ export async function placesAround(p: Point) {
   const [known, map] = await Promise.all([knownNear(p), poisNear(p)]);
   const more = (list: Place[], max: number) => list.filter((x) => !names.has(x.name.toLowerCase()) && names.add(x.name.toLowerCase())).slice(0, max);
   return { places: [...own, ...more(known.places, 60), ...more(map.monuments, 12), ...more(map.bars, 40)], fresh: known.fresh && map.fresh };
+}
+
+/** Famous places anywhere by name. It asks Wikipedia, so it only runs when someone presses the button. Null means it's busy. */
+export async function famousNamed(query: string): Promise<Place[] | null> {
+  const q = split(query).slice(0, 8).join(" ").slice(0, 80);
+  if (q.length < 3) return [];
+  const key = `find:w1:${q}`, old = await recall(key);
+  let ids = old && Date.now() - old.fetchedAt.getTime() < 30 * DAYS ? old.value as string[] : null;
+  if (!ids) {
+    if (!(await allow("wiki", "all", 60, 60)) || !(await allow("wiki-day", "all", 2000, 86_400))) return null;
+    try {
+      // Only letters and digits get here, so nothing typed can act as one of Wikipedia's search commands.
+      const j = await ask(wiki({ generator: "search", gsrsearch: q, gsrlimit: "30", gsrnamespace: "0", ...CARD })) as { error?: unknown; query?: { pages?: (Page & { index: number })[] } };
+      if (j.error) throw new Error("wikipedia refused");
+      const found = cards((j.query?.pages ?? []).sort((a, b) => a.index - b.index).filter((x) => kindOf(x.description))).slice(0, 12);
+      await keep(found);
+      await remember(key, ids = found.map((x) => x.id));
+    } catch (e) { console.warn("place search failed:", e instanceof Error ? e.message : "unknown"); return null; }
+  }
+  const at = new Map((ids.length ? await db.select().from(spots).where(inArray(spots.id, ids)) : []).map((x) => [x.id, x]));
+  return ids.flatMap((id) => (at.has(id) ? [toPlace(at.get(id)!)] : []));
+}
+/** Places we already know anywhere whose name has every word. */
+export async function knownNamed(words: string[]): Promise<Place[]> {
+  if (!words.some((w) => w.length > 2)) return [];
+  const rows = await db.select().from(spots).where(and(...words.slice(0, 8).map((w) => like(sql`lower(${spots.name})`, `%${w.replace(/[\\%_]/g, "\\$&")}%`)))).limit(60);
+  return rows.map(toPlace);
 }
 
 /** Learns what is near here, if nobody has looked yet. A failure is quiet: the next visit tries again. */
