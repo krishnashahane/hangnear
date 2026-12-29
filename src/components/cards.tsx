@@ -11,13 +11,16 @@ import { Icon } from "./icons";
 import { useStore } from "./store";
 import { useT } from "@/i18n/client";
 
+/** A photo that can't load leaves its plain tile, not a broken picture. It may have failed before the page was ready to notice. */
+const blank = (img: HTMLImageElement | null) => { if (img?.complete && !img.naturalWidth) img.style.visibility = "hidden"; };
+
 /** Only the tapped card's photo takes part in the transition, so an item can safely appear in several lists. */
 function Shell({ href, morph, hotKey, className, children }: { href: string; morph: string; hotKey: string; className: string; children: (img: (src: string) => React.ReactNode) => React.ReactNode }) {
   const [armed, arm] = useState(false);
   const { setHot } = useStore();
   const photo = (src: string) => {
     // eslint-disable-next-line @next/next/no-img-element -- already sized when stored
-    const img = <img className="thumb" src={src} alt="" width={320} height={320} loading="lazy" decoding="async" />;
+    const img = <img className="thumb" src={src} alt="" width={320} height={320} loading="lazy" decoding="async" ref={blank} onError={(e) => blank(e.currentTarget)} />;
     return armed ? <ViewTransition name={morph} share="morph" default="none">{img}</ViewTransition> : img;
   };
   return (
@@ -44,7 +47,7 @@ export function EventCard({ event: e, plain }: { event: EventItem; plain?: boole
             {e.interested > 0 && <span><Icon name="flame" size={15} />{e.interested}<span className="sr">{t("interested")}</span></span>}
             {d !== null && <span><Icon name="pin" size={15} />{distance(d)}</span>}
           </span>
-          <span className="meta second"><span>{e.venue}</span><span>{price(e.price, e.currency, t)}</span></span>
+          <span className="meta second"><span>{e.venue}</span><span>{price(e.price, e.currency, t)}</span>{e.host && <span>{t("Posted by {0}", e.host)}</span>}</span>
           {pals && <span className="meta"><span><Icon name="community" size={15} />{pals[0]}{pals.length > 1 && t(" and {0} more", pals.length - 1)}</span></span>}
         </span>
       </>}
