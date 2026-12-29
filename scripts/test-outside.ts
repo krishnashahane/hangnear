@@ -88,6 +88,10 @@ export const outside = (port: number) => createServer(async (q, r) => {
   if (p.get("titles")?.includes("|")) { const names = p.get("titles")!.split("|"); return send({ query: { pages: PLACES.filter((x) => names.includes(x.title)).map(card) } }); }
   const near = /nearcoord:15km,(-?[\d.]+),(-?[\d.]+)/.exec(p.get("gsrsearch") ?? "");
   if (near) return send({ query: { pages: PLACES.filter((x) => Math.abs(x.at[0]! - Number(near[1])) < 0.3 && Math.abs(x.at[1]! - Number(near[2])) < 0.3).map(card) } });
+  // A search by name. "busy" is refused, as Wikipedia sometimes does.
+  const name = p.get("gsrsearch");
+  if (name === "busybusy") { r.statusCode = 429; return void r.end(); }
+  if (name) return send({ query: { pages: PLACES.filter((x) => x.title.toLowerCase().includes(name)).map(card) } });
   if (p.get("pageids")) return send({ query: { pages: [{ extract: "A famous <b>place</b> in Paris.", thumbnail: { source: "https://upload.wikimedia.org/big.jpg" } }] } });
   return send({ query: { pages: [{ imageinfo: [{ extmetadata: { Artist: { value: "<a href='x'>A. Photographer</a>" }, LicenseShortName: { value: "CC BY-SA 4.0" }, LicenseUrl: { value: "https://creativecommons.org/licenses/by-sa/4.0" } } }] }] } });
 }).listen(port, "127.0.0.1");
