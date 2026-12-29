@@ -109,13 +109,15 @@ export function SearchView() {
   };
   const type = (v: string, now?: boolean) => { setText(v); clearTimeout(wait.current); if (now) save(v); else wait.current = setTimeout(() => save(v), 400); };
   useEffect(() => () => clearTimeout(wait.current), []);
-  // A link or the back button changed the address: the box follows it.
+  // A link or the back button changed the address: the box follows it. React can be a step behind while someone types, so the browser's own address decides.
   useEffect(() => {
-    if (asked === wrote.current) return;
+    if (location.pathname !== "/search") return;
+    const real = (new URLSearchParams(location.search).get("q") ?? "").slice(0, 80);
+    if (real === wrote.current) return;
     clearTimeout(wait.current);
-    wrote.current = asked;
-    setText(asked);
-  }, [asked]);
+    wrote.current = real;
+    setText(real);
+  }, [params]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key === "/" && !(e.target instanceof Element && e.target.closest("input,textarea,select,dialog"))) { e.preventDefault(); box.current?.focus(); }
