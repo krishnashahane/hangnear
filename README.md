@@ -24,7 +24,7 @@ Events are only ever added by the people who use hangnear. It never invents even
 
 **Find something**
 - Calendar, map, explore and search, all sharing one set of filters
-- Search that understands phrases such as "free this weekend"
+- Search that understands "friday evening", "under 500", "31 december" and "pubs in mumbai", in English, Hindi, Marathi and Spanish. It forgives typing slips, looks further away, and always offers a next step
 - About 238,000 cities and towns, searchable in any alphabet, plus streets
 - Landmarks, pubs, bars and monuments around the world
 - "Tonight near me": the next few hours on one screen, and who's going
