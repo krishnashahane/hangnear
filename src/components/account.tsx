@@ -11,6 +11,7 @@ import { forgetDevice } from "./notices";
 import { PrivacyChoices } from "./people";
 import { TwoStep } from "./security";
 import { WeeklyChoice } from "./weekly";
+import { forgetSearches } from "@/lib/recent";
 import { useStore } from "./store";
 import { Dialog, Field } from "./ui";
 import { LangPicker, useT } from "@/i18n/client";
@@ -63,7 +64,7 @@ export function AccountView({ weekly, name, email, owner, posted, saved, going, 
           <TwoStep on={mfa} />
           <LangPicker />
           <a href="/api/me/export" download><Icon name="download" />{t("Download my data")}</a>
-          <form action={async () => { await forgetDevice(); const r = await attempt(signOut()); if (!r.ok) say(t.known(r.error)); }}><button><Icon name="forward" />{t("Sign out")}</button></form>
+          <form action={async () => { forgetSearches(); await forgetDevice(); const r = await attempt(signOut()); if (!r.ok) say(t.known(r.error)); }}><button><Icon name="forward" />{t("Sign out")}</button></form>
           <button type="button" className="danger" onClick={() => setOpen("delete")}><Icon name="trash" />{t("Delete account")}</button>
         </div></section>
       <footer className="foot"><Link href="/privacy">{t("Privacy")}</Link><Link href="/terms">{t("Terms")}</Link><Link href="/credits">{t("Photo credits")}</Link></footer>
