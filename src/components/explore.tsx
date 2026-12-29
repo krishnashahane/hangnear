@@ -35,10 +35,6 @@ export function ExploreView({ followed, likes, famous }: { famous: Place[]; foll
       <div className="chips two" role="group" aria-label={t("Browse by category")}>
         {CATEGORIES.map((c) => <Link key={c.id} href={`/search?c=${c.id}`} className="chip"><CategoryIcon id={c.id} size={20} />{t(c.name)}</Link>)}
       </div>
-      {!places.length && <p className="hint finding" role="status">{fresh ? t("We don't know any famous places around {0} yet. The map still has every street.", area.name) : t("Finding places around {0}…", area.name)}</p>}
-      {pictured.length > 0 && <Shelf title={here ? t("Places near you") : t("Places in {0}", area.name)} href="/map" label={t("See places on the map")}><div className="posters">{pictured.map((p) => <PlacePoster key={p.id} place={p} />)}</div></Shelf>}
-      {bars.length > 0 && <Shelf title={t("Pubs and bars")} href="/search?q=bars" label={t("See all pubs and bars")}><Spots places={bars} /></Shelf>}
-      {monuments.length > 0 && <Shelf title={t("Monuments and landmarks")} href="/search?q=monuments" label={t("See all monuments and landmarks")}><Spots places={monuments} /></Shelf>}
       <Link href="/tonight" className="row-card"><span className="row-icon"><Icon name="flame" size={28} /></span><span><b>{t("Tonight near me")}</b><small>{t("What's on in the next few hours, and who's going")}</small></span><Icon name="right" /></Link>
       {soon.length > 0 && <Shelf title={t("Happening now")} href="/map" label={t("See what's on now on the map")}><Slides events={soon} /></Shelf>}
       {picks.length > 0 && <Shelf title={t("Picked for your weekend")}><Slides events={picks} /></Shelf>}
@@ -46,8 +42,12 @@ export function ExploreView({ followed, likes, famous }: { famous: Place[]; foll
       {followed.length > 0 && <Shelf title={t("From who you follow")}><Slides events={followed} /></Shelf>}
       {tonight.length > 0 && <Shelf title={t("On today")} href="/calendar" label={t("Open today in the calendar")}><Slides events={tonight} /></Shelf>}
       {popular.length > 0 && <Shelf title={t("People are keen on")}><Slides events={popular} /></Shelf>}
-      {events.length > 0 ? <Shelf title={t("Coming up")} href="/search" label={t("See all upcoming events")}><Slides events={events} /></Shelf> : <p className="first"><Link href="/post" className="btn small sun"><Icon name="plus" size={18} />{t("Post event")}</Link></p>}
+      {events.length > 0 ? <Shelf title={t("Coming up")} href="/search" label={t("See all upcoming events")}><Slides events={events} /></Shelf> : <p className="first"><b>{t("Be the first to host here")}</b><Link href="/post" className="btn small sun"><Icon name="plus" size={18} />{t("Post event")}</Link></p>}
       {free.length > 0 && <Shelf title={t("Free to join")} href="/search?q=free" label={t("See all free events")}><Slides events={free} /></Shelf>}
+      {!places.length && <p className="hint finding" role="status">{fresh ? t("We don't know any famous places around {0} yet. The map still has every street.", area.name) : t("Finding places around {0}…", area.name)}</p>}
+      {pictured.length > 0 && <Shelf title={here ? t("Places near you") : t("Places in {0}", area.name)} href="/map" label={t("See places on the map")}><div className="posters">{pictured.map((p) => <PlacePoster key={p.id} place={p} />)}</div></Shelf>}
+      {bars.length > 0 && <Shelf title={t("Pubs and bars")} href="/search?q=bars" label={t("See all pubs and bars")}><Spots places={bars} /></Shelf>}
+      {monuments.length > 0 && <Shelf title={t("Monuments and landmarks")} href="/search?q=monuments" label={t("See all monuments and landmarks")}><Spots places={monuments} /></Shelf>}
       {near.some((p) => p.tags.includes("outdoors")) && <Shelf title={t("Out in the open")}><div className="slides" data-rows="2">{near.filter((p) => p.tags.includes("outdoors")).map((p) => <PlaceCard key={p.id} place={p} />)}</div></Shelf>}
       {famous.length > 0 && <Shelf title={t("Famous around the world")} href="/world" label={t("Browse the world")}><div className="posters">{famous.map((p) => <PlacePoster key={p.id} place={p} />)}</div></Shelf>}
       {area.id.startsWith("c") && <div className="row-card"><span className="row-icon"><Icon name="pin" size={28} /></span><span><b>{area.name}</b><small>{t("Follow it to see its events wherever you are")}</small></span><FollowButton kind="city" target={area.id} /></div>}
