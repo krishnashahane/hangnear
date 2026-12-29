@@ -57,6 +57,15 @@ test("the box, the address and the back button agree", async ({ browser }) => {
   await expect(p).toHaveURL(/\/search$/);
   await expect(box(p)).toHaveValue("");
 
+  // The same without a pause, again and again: the link always wins.
+  for (const word of ["fort", "park", "temple"]) {
+    await p.goto("/search?c=culture");
+    await box(p).fill(word);
+    await p.getByRole("link", { name: "Show everything" }).click();
+    await expect(p).toHaveURL(/\/search$/);
+    await expect(box(p)).toHaveValue("");
+  }
+
   await box(p).fill("kelkar"); // opened at once, before the address has caught up
   await p.getByRole("link", { name: /Kelkar Museum/ }).click();
   await p.waitForURL("**/p/**");
